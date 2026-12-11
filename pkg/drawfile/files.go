@@ -16,9 +16,31 @@ type files struct {
 	roots []*os.Root
 }
 
-func newFiles(dir string, allow []string) (*files, error) {
+// maxParents bounds --allow-parents (T-1, D-10).
+const maxParents = 8
+
+// newFiles opens dir, the directory parents levels above it, and allow.
+func newFiles(dir string, allow []string, parents int) (*files, error) {
+	if parents < 0 || parents > maxParents {
+		return nil, fmt.Errorf("--allow-parents: 0 to %d levels", maxParents)
+	}
+	dirs := []string{dir}
+	if parents > 0 {
+		up, err := filepath.Abs(dir)
+		if err != nil {
+			return nil, err
+		}
+		for range parents {
+			next := filepath.Dir(up)
+			if next == up {
+				return nil, fmt.Errorf("--allow-parents %d reaches the root of the file system", parents)
+			}
+			up = next
+		}
+		dirs = append(dirs, up)
+	}
 	f := &files{}
-	for _, d := range append([]string{dir}, allow...) {
+	for _, d := range append(dirs, allow...) {
 		abs, err := filepath.Abs(d)
 		if err != nil {
 			return nil, err
@@ -52,7 +74,7 @@ func (f *files) resolve(name string) (*os.Root, string, error) {
 			return f.roots[i], rel, nil
 		}
 	}
-	return nil, "", fmt.Errorf("%s is outside the Drawfile's directory (see --allow-paths)", name)
+	return nil, "", fmt.Errorf("%s is outside the Drawfile's directory (see --allow-paths and --allow-parents)", name)
 }
 
 func (f *files) open(name string) (io.ReadCloser, error) {

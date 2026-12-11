@@ -8,7 +8,7 @@ A Drawfile may come from someone else, like a Dockerfile from the Internet: `rap
 
 |_T-1_ A path in the Drawfile (`WRITE TO ../../.bashrc`, `DRAW image (path: /etc/shadow)`), also through an argument
 |Overwrite or probe files outside the project
-|Every file is opened through `os.Root` on the Drawfile's directory: absolute paths and `..` that leave it, and symbolic links that do, are errors. `--allow-paths` adds a directory, by the user's choice.
+|Every file is opened through `os.Root` on the Drawfile's directory: absolute paths and `..` that leave it, and symbolic links that do, are errors. `--allow-paths` adds a directory, and `--allow-parents=N` (at most 8, never up to the root of the file system) the directory N levels above, by the user's choice.
 
 |_T-2_ A huge canvas, many layers, a decompression bomb, a large blur, many points
 |Memory or CPU exhaustion

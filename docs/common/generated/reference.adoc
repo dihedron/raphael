@@ -2018,6 +2018,11 @@ Run a Drawfile.
 |—
 |+Let the Drawfile read and write in this directory too (repeatable)+
 
+|`allow-parents`
+|integer
+|`+0+`
+|+Let the Drawfile's paths climb up to this many directories above its own with .. (at most 8)+
+
 |`max-pixels`
 |integer
 |`+100000000+`

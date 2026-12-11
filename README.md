@@ -92,7 +92,7 @@ raphael run --check card.raph     # check it, draw nothing
 - `ARG name=default` declares an argument; `${name}` uses it; `--arg name=value` sets it.
 - `WRITE TO <file>` or `WRITE TO stdout (format: jpeg)` writes the image; there may be several.
 
-A Drawfile reads and writes only inside its own directory, unless `--allow-paths` adds another. Canvases and images are limited to 100 megapixels (`--max-pixels`), and there are at most 32 layers (`--max-layers`). The whole Drawfile is checked before anything is drawn; errors name the line. See `.specs/raphael-drawfile.md` for the full language, and `_test/card.raph` for an example.
+A Drawfile reads and writes only inside its own directory, unless `--allow-paths` adds another or `--allow-parents=N` lets its paths climb up to N levels with `..`. Canvases and images are limited to 100 megapixels (`--max-pixels`), and there are at most 32 layers (`--max-layers`). The whole Drawfile is checked before anything is drawn; errors name the line. See `.specs/raphael-drawfile.md` for the full language, and `_test/card.raph` for an example.
 
 ## Go packages
 

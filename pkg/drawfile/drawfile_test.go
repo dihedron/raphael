@@ -365,3 +365,46 @@ func FuzzParse(f *testing.F) {
 		_, _ = Compile(instrs, Options{Dir: t.TempDir(), Limits: document.DefaultLimits})
 	})
 }
+
+// --allow-parents lets paths climb that many levels, and no more (AC-8, D-10).
+func TestAllowParents(t *testing.T) {
+	top := t.TempDir()
+	dir := filepath.Join(top, "a", "b")
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	try := func(src string, parents int) error {
+		instrs, err := Parse(strings.NewReader(src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		prog, err := Compile(instrs, Options{Dir: dir, Parents: parents, Limits: document.DefaultLimits, Args: map[string]string{}})
+		if err != nil {
+			return err
+		}
+		return prog.Run()
+	}
+	if err := try("FROM scratch (size: 4,4)\nWRITE TO ../x.png", 0); err == nil || !strings.Contains(err.Error(), "--allow-parents") {
+		t.Errorf("0 levels: %v", err)
+	}
+	if err := try("FROM scratch (size: 4,4)\nWRITE TO ../x.png", 1); err != nil {
+		t.Errorf("1 level: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(top, "a", "x.png")); err != nil {
+		t.Error(err)
+	}
+	if err := try("FROM ../x.png\nWRITE TO ../../y.png", 1); err == nil || !strings.Contains(err.Error(), "outside") {
+		t.Errorf("2 levels with 1: %v", err)
+	}
+	if err := try("FROM ../x.png\nWRITE TO ../../y.png", 2); err != nil {
+		t.Errorf("2 levels: %v", err)
+	}
+	if err := try("FROM scratch (size: 4,4)\nWRITE TO a.png", 9); err == nil || !strings.Contains(err.Error(), "0 to 8") {
+		t.Errorf("9: %v", err)
+	}
+	// a climb that reaches the root of the file system
+	root := filepath.VolumeName(dir) + string(filepath.Separator)
+	if _, err := newFiles(root, nil, 1); err == nil || !strings.Contains(err.Error(), "root of the file system") {
+		t.Errorf("to the root: %v", err)
+	}
+}
