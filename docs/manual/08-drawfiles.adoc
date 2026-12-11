@@ -41,7 +41,7 @@ image::card.png[The card that the example draws,pdfwidth=80%]
 raphael run [DRAWFILE] [--check] [--arg name=value]... [--allow-paths DIR]... [--max-pixels N] [--max-layers N]
 ----
 
-`DRAWFILE` defaults to `./Drawfile`; `-` reads it from standard input. raphael first reads the whole Drawfile, substitutes the arguments and checks every step: unknown instructions or parameters, bad values, missing parameters, undefined arguments and steps that would act on the base layer are errors, with their line, and nothing is drawn. `--check` stops there. Then the steps run in order.
+A Drawfile is a text file ending in `.raph`. `DRAWFILE` names it; without it, raphael runs the only `.raph` file of the current directory, and refuses if there is none or more than one. `-` reads the Drawfile from standard input. raphael first reads the whole Drawfile, substitutes the arguments and checks every step: unknown instructions or parameters, bad values, missing parameters, undefined arguments and steps that would act on the base layer are errors, with their line, and nothing is drawn. `--check` stops there. Then the steps run in order.
 
 === Syntax
 
