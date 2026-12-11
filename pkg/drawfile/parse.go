@@ -18,6 +18,7 @@ const (
 
 // Instruction is one instruction as written: KEYWORD words (params).
 type Instruction struct {
+	File    string // the INCLUDEd file it comes from; "" for the Drawfile itself
 	Line    int
 	Keyword string // in capitals
 	Words   []string
@@ -31,16 +32,21 @@ type Param struct {
 
 // Error is an error at a line of the Drawfile.
 type Error struct {
+	File string // the INCLUDEd file; "" for the Drawfile itself
 	Line int
 	What string // the instruction, if known: "DRAW rectangle"
 	Err  error
 }
 
 func (e *Error) Error() string {
-	if e.What != "" {
-		return fmt.Sprintf("%d: %s: %v", e.Line, e.What, e.Err)
+	at := fmt.Sprint(e.Line)
+	if e.File != "" {
+		at = e.File + ":" + at
 	}
-	return fmt.Sprintf("%d: %v", e.Line, e.Err)
+	if e.What != "" {
+		return fmt.Sprintf("%s: %s: %v", at, e.What, e.Err)
+	}
+	return fmt.Sprintf("%s: %v", at, e.Err)
 }
 
 func (e *Error) Unwrap() error { return e.Err }

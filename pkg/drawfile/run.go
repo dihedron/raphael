@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/dihedron/raphael/pkg/document"
@@ -21,7 +23,7 @@ type Options struct {
 	Limits     document.Limits
 	Stdin      io.Reader // nil when the Drawfile itself came from standard input
 	Stdout     io.Writer
-	Warn       func(line int, msg string)
+	Warn       func(file string, line int, msg string) // file is "" for the Drawfile itself
 }
 
 // state is a Drawfile as it runs.
@@ -33,6 +35,7 @@ type state struct {
 
 // step is a checked instruction.
 type step struct {
+	file string
 	line int
 	what string
 	run  func(s *state) error
@@ -171,6 +174,10 @@ type writeParams struct {
 // Compile substitutes the arguments, parses every instruction's parameters
 // and checks the layer sequence (FR-3), before anything is drawn.
 func Compile(instrs []Instruction, opts Options) (*Program, error) {
+	instrs, err := expand(instrs, opts)
+	if err != nil {
+		return nil, err
+	}
 	prog := &Program{opts: opts}
 	args := map[string]*string{} // declared; nil: no value
 	used := map[string]bool{}
@@ -186,7 +193,7 @@ func Compile(instrs []Instruction, opts Options) (*Program, error) {
 	}
 	from, writes, stdout, depth := false, 0, false, 0
 	for _, in := range instrs {
-		fail := func(what string, err error) error { return &Error{Line: in.Line, What: what, Err: err} }
+		fail := func(what string, err error) error { return &Error{File: in.File, Line: in.Line, What: what, Err: err} }
 		what := in.Keyword
 		if len(in.Words) > 0 && in.Keyword != "ARG" {
 			what += " " + in.Words[0]
@@ -245,7 +252,7 @@ func Compile(instrs []Instruction, opts Options) (*Program, error) {
 			if err != nil {
 				return nil, fail(what, err)
 			}
-			st.line, st.what = in.Line, what
+			st.file, st.line, st.what = in.File, in.Line, what
 			prog.steps = append(prog.steps, st)
 		case "WRITE":
 			if len(words) != 2 || !strings.EqualFold(words[0], "TO") {
@@ -276,8 +283,8 @@ func Compile(instrs []Instruction, opts Options) (*Program, error) {
 				wp.Format = f
 			}
 			writes++
-			line := in.Line
-			prog.steps = append(prog.steps, step{line: line, what: what, run: func(s *state) error { return s.write(line, target, wp) }})
+			file, line := in.File, in.Line
+			prog.steps = append(prog.steps, step{file: file, line: line, what: what, run: func(s *state) error { return s.write(file, line, target, wp) }})
 		default:
 			op, err := compileOp(in.Keyword, words, params)
 			if err != nil {
@@ -308,7 +315,7 @@ func Compile(instrs []Instruction, opts Options) (*Program, error) {
 			if depth+1 > opts.Limits.MaxLayers {
 				return nil, fail(what, fmt.Errorf("more than the limit of %d layers", opts.Limits.MaxLayers))
 			}
-			prog.steps = append(prog.steps, step{line: in.Line, what: what, run: func(s *state) error { return op.Apply(s.doc) }})
+			prog.steps = append(prog.steps, step{file: in.File, line: in.Line, what: what, run: func(s *state) error { return op.Apply(s.doc) }})
 		}
 	}
 	for name := range opts.Args {
@@ -323,6 +330,72 @@ func Compile(instrs []Instruction, opts Options) (*Program, error) {
 		return nil, errors.New("no WRITE: the image would go nowhere")
 	}
 	return prog, nil
+}
+
+// maxIncludes bounds the nesting of INCLUDE (T-3).
+const maxIncludes = 8
+
+// expand puts the instructions of every INCLUDE where it stands (§4.10). The
+// included files are read now, through the same confinement as every path
+// (T-1), so that the check sees every step.
+func expand(instrs []Instruction, opts Options) ([]Instruction, error) {
+	if !slices.ContainsFunc(instrs, func(in Instruction) bool { return in.Keyword == "INCLUDE" }) {
+		return instrs, nil
+	}
+	f, err := newFiles(opts.Dir, opts.AllowPaths)
+	if err != nil {
+		return nil, err
+	}
+	defer f.close()
+	var out []Instruction
+	var walk func(instrs []Instruction, chain []string) error
+	walk = func(instrs []Instruction, chain []string) error {
+		for _, in := range instrs {
+			if in.Keyword != "INCLUDE" {
+				if len(out) == maxInstructions {
+					return &Error{File: in.File, Line: in.Line, Err: fmt.Errorf("more than %d instructions, included files counted", maxInstructions)}
+				}
+				out = append(out, in)
+				continue
+			}
+			fail := func(what string, err error) error { return &Error{File: in.File, Line: in.Line, What: what, Err: err} }
+			if len(in.Words) != 1 || in.Params != nil {
+				return fail("INCLUDE", errors.New("INCLUDE <file>"))
+			}
+			name := filepath.ToSlash(filepath.Clean(in.Words[0]))
+			what := "INCLUDE " + name
+			switch {
+			case slices.Contains(chain, name):
+				return fail(what, fmt.Errorf("%s includes itself", name))
+			case len(chain) == maxIncludes:
+				return fail(what, fmt.Errorf("more than %d nested INCLUDEs", maxIncludes))
+			}
+			r, err := f.open(name)
+			if err != nil {
+				return fail(what, err)
+			}
+			sub, err := Parse(r)
+			_ = r.Close()
+			if err != nil {
+				var e *Error
+				if errors.As(err, &e) {
+					return fail(what, fmt.Errorf("%s:%w", name, err))
+				}
+				return fail(what, fmt.Errorf("%s: %w", name, err))
+			}
+			for i := range sub {
+				sub[i].File = name
+			}
+			if err := walk(sub, append(slices.Clone(chain), name)); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if err := walk(instrs, nil); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func compileFrom(words []string, params []Param, hasParams bool) (step, error) {
@@ -406,9 +479,9 @@ func (p *Program) Run() (err error) {
 	defer f.close()
 	s := &state{files: f, opts: &p.opts}
 	for _, st := range p.steps {
-		slog.Debug("drawfile step", "line", st.line, "instruction", st.what)
+		slog.Debug("drawfile step", "file", st.file, "line", st.line, "instruction", st.what)
 		if err := s.step(st); err != nil {
-			return &Error{Line: st.line, What: st.what, Err: err}
+			return &Error{File: st.file, Line: st.line, What: st.what, Err: err}
 		}
 	}
 	return nil
@@ -428,9 +501,9 @@ func (s *state) step(st step) (err error) {
 	return st.run(s)
 }
 
-func (s *state) write(line int, target string, wp writeParams) (err error) {
+func (s *state) write(file string, line int, target string, wp writeParams) (err error) {
 	if names := s.doc.Unmerged(); len(names) > 0 && s.opts.Warn != nil {
-		s.opts.Warn(line, fmt.Sprintf("%d layers not merged (%s)", len(names), strings.Join(names, ", ")))
+		s.opts.Warn(file, line, fmt.Sprintf("%d layers not merged (%s)", len(names), strings.Join(names, ", ")))
 	}
 	img := s.doc.Flatten()
 	if target == "stdout" {

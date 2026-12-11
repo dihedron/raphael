@@ -16,7 +16,7 @@ A Drawfile may come from someone else, like a Dockerfile from the Internet: `rap
 
 |_T-3_ A huge or hostile Drawfile or argument
 |The parser loops or allocates without bound
-|At most 1 MiB and 10,000 instructions; a substituted value at most 64 KiB; substitutions are not read again, so arguments cannot expand recursively; the parser and the path-data parser are fuzzed.
+|At most 1 MiB a file and 10,000 instructions in all, included files counted; at most 8 nested `INCLUDE`s, none that loops; a substituted value at most 64 KiB; substitutions are not read again, so arguments cannot expand recursively; the parser and the path-data parser are fuzzed.
 
 |_T-4_ A crafted image or font
 |A decoder or the font parser panics

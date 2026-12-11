@@ -193,6 +193,17 @@ WRITE TO out.png
 	if _, err := run(t, nil, "run", filepath.Join(dir, "missing")); err == nil {
 		t.Error("a missing Drawfile was accepted")
 	}
+	// an error in an included file names that file, not the one that runs
+	if err := os.WriteFile(filepath.Join(dir, "frame.raph"), []byte("LAYER\nDRAW rectangle (colur: #FFF)\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	inc := filepath.Join(dir, "inc.raph")
+	if err := os.WriteFile(inc, []byte("FROM scratch (size: 4,4)\nINCLUDE frame.raph\nWRITE TO out.png\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(t, nil, "run", "--check", inc); err == nil || !strings.HasPrefix(err.Error(), `frame.raph:2: DRAW rectangle: unknown parameter "colur"`) {
+		t.Errorf("included error %v", err)
+	}
 	_, err = run(t, []byte("FROM scratch (size: 4,4)\nDRAW rectangle (colur: #FFF)\nWRITE TO stdout"), "run", "-")
 	if err == nil || !strings.HasPrefix(err.Error(), "stdin:2: DRAW rectangle: unknown parameter") {
 		t.Errorf("error %v", err)
