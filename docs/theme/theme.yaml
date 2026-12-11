@@ -1,44 +1,44 @@
-# The look of raphael's documents: A4, Source Sans 3 for the text and the
-# headings, JetBrains Mono for code (both SIL OFL 1.1, with their licences in
-# fonts/), and pencil and paper colours around the logo (Raphael's
-# self-portrait, docs/common/artwork/logo.png): Prussian ink, ultramarine for marks and links, vermilion for warnings.
-name: raphael-docs
+# The look of the raphael Manual: the Aldine theme of the aldvs manual
+# (github.com/dihedron/aldvs, docs/manual/theme), with its name changed. A5,
+# one serif face (Cardo, after the types of Griffo and Aldus, SIL OFL 1.1, in
+# fonts/ with its licence and checksums), black ink on white paper, and one
+# rubric red as the printers used it for marks and initials.
+# tag::manifest[]
+name: raphael-manual
 version: 1.0.0
-description: The theme of the raphael Manual.
+description: An Aldine book, for the manual of raphael (the theme of the aldvs manual).
 author: Andrea Funtò <dihedron.dev@gmail.com>
 extends: default
+# end::manifest[]
 
+# tag::fonts[]
 fonts:
-  source-sans:
-    regular: SourceSans3-Regular.ttf
-    bold: SourceSans3-Bold.ttf
-    italic: SourceSans3-It.ttf
-    bold-italic: SourceSans3-BoldIt.ttf
-  jetbrains-mono:
-    regular: JetBrainsMono-Regular.ttf
-    bold: JetBrainsMono-Bold.ttf
-    italic: JetBrainsMono-Italic.ttf
+  cardo:
+    regular: Cardo-Regular.ttf
+    bold: Cardo-Bold.ttf
+    italic: Cardo-Italic.ttf
+# end::fonts[]
 
+# The names the default theme uses, set again: everything that takes them follows.
+# tag::colours[]
 colours:
-  ink: "#1b2a41"
-  ultramarine: "#2e5eaa"
-  vermilion: "#c2452d"
-  ochre: "#b7862b"
+  ink: "#1b1a18"
+  rubric: "#8c2a1e"
   paper-tint: "#f4f1ea"
-  stripe: "#f8f6f1"
-  rule: "#c9c2b4"
-  muted: "#5c6474"
+  rule: "#b9b1a3"
+  muted: "#6b665c"
   default-text-colour: ink
   default-heading-colour: ink
   default-code-background: paper-tint
   default-rule-colour: rule
   default-border-colour: rule
-  default-note-colour: ultramarine
-  default-tip-colour: ochre
-  default-important-colour: vermilion
-  default-warning-colour: vermilion
-  default-caution-colour: vermilion
-  default-link-colour: ultramarine
+  default-note-colour: rubric
+  default-tip-colour: rubric
+  default-important-colour: rubric
+  default-warning-colour: rubric
+  default-caution-colour: rubric
+  default-link-colour: rubric
   default-muted-colour: muted
+# end::colours[]
 
 pdf: pdf.yaml

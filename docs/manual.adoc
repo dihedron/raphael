@@ -6,7 +6,7 @@ raphael
 :toclevels: 1
 :sectnums:
 :imagesdir: common/artwork
-:title-logo-image: image:logo.png[width=220pt]
+:title-logo-image: image:logo.png[width=150pt]
 :description: raphael draws and edits images from the command line or a Drawfile: getting started, installing, compiling, how it works, and every command and Drawfile instruction
 
 [preface]
@@ -14,7 +14,7 @@ raphael
 
 It describes raphael version {revnumber}, built on {revdate}.
 
-raphael draws and edits images from the command line or a Drawfile: https://github.com/dihedron/raphael[]. Copyright © 2025–2026 Andrea Funtò; the software is licensed under the MIT License. The built-in Go fonts are under the BSD licence of `golang.org/x/image`; Source Sans 3 and JetBrains Mono, the faces of this manual, under the SIL Open Font License 1.1.
+raphael draws and edits images from the command line or a Drawfile: https://github.com/dihedron/raphael[]. Copyright © 2025–2026 Andrea Funtò; the software is licensed under the MIT License. The built-in Go fonts are under the BSD licence of `golang.org/x/image`; Cardo, the face of this manual, under the SIL Open Font License 1.1. The manual is set by aldvs, in the Aldine theme of the aldvs manual.
 
 include::manual/01-what-raphael-is.adoc[]
 
