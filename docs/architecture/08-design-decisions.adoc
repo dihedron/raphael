@@ -1,0 +1,19 @@
+== Design decisions
+
+_One struct per operation, parsed by go-flags in both front ends._ The alternative, a Drawfile grammar of its own, would have needed a second definition of every parameter, its default and its type, kept in step by hand.
+
+_Our own compositor._ `gg` offers four blend modes; `bild` reads premultiplied pixels as straight. About 200 lines, each mode tested.
+
+_Layers as straight-alpha images of one size._ Every layer has the canvas's size, so merges need no offsets, and an image-wide transform applies to all layers at once. The cost is memory: an unused corner of a layer still takes its four bytes a pixel.
+
+_Check, then run._ Parsing every parameter before the first step means that a typo on line 40 does not cost the drawing of lines 1 to 39, and that `--check` is a real check. Files are opened only when their step runs, since an earlier step may write them.
+
+_`os.Root` for confinement._ Since Go 1.24 the standard library confines file access to a directory, symbolic links included, without the races of checking paths by hand.
+
+_Geometry apart from paint._ A shape's geometry is shared by `Draw`, `Mask` and `Crop`, so the three accept the same parameters and a new shape costs one struct.
+
+_`LOWER` and `RAISE` take steps._ As first designed, both swapped the top two layers. With a count they are inverse rotations of the top layers, and with the default of 1 both still swap.
+
+_No backward compatibility before it is worth it._ Version 2.0.0 replaced the 1.x command line (`transform`, `info`, ...) with `<action> <object>` without aliases: one way to say each thing.
+
+_Open issues._ WebP and TIFF output would need a new dependency; an `INCLUDE` to share steps between Drawfiles needs its own threat analysis (include loops, confinement); fonts by family name need a lookup per platform. None is planned.

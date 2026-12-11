@@ -173,7 +173,13 @@ sboms:
     artifacts: package
     disable: false
 
+checksum:
+  extra_files:
+    - glob: ./build/docs/*.pdf
+
 release:
+  extra_files:
+    - glob: ./build/docs/*.pdf
   footer: |
     ---
     Released by [GoReleaser](https://github.com/goreleaser/goreleaser).

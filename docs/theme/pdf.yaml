@@ -1,0 +1,104 @@
+# The PDF look of raphael's documents. What is not here is the default theme's.
+page:
+  size: A4
+  margin:
+    top: 27mm
+    right: 22mm
+    bottom: 24mm
+    left: 22mm
+
+text:
+  font: source-sans
+  size: 10.5pt
+  leading: 14.5pt
+  colour: ink
+  align: justify
+  space-after: 6pt
+  hyphenate: true
+
+title:
+  font: source-sans
+  colour: ink
+  size: 30pt
+  leading: 36pt
+  space-after: 16pt
+
+block:
+  padding: 6pt
+  border-colour: rule
+  border-width: 0.5pt
+
+  heading:
+    font: source-sans
+    colour: ink
+    levels:
+      - { size: 26pt, leading: 31pt, space-before: 0pt,  space-after: 14pt }
+      - { size: 22pt, leading: 27pt, space-before: 0pt,  space-after: 14pt }
+      - { size: 14pt, leading: 18pt, space-before: 16pt, space-after: 6pt }
+      - { size: 12pt, leading: 16pt, space-before: 12pt, space-after: 4pt }
+      - { size: 10.5pt, leading: 14.5pt, space-before: 10pt, space-after: 3pt }
+      - { size: 10.5pt, leading: 14.5pt, space-before: 8pt, space-after: 3pt }
+
+  code:
+    font: jetbrains-mono
+    size: 8.5pt
+    leading: 11.5pt
+    background: paper-tint
+    space-after: 7pt
+    highlight: github
+
+  list:
+    indent: 16pt
+    space: 2pt
+
+  admonition:
+    padding: 6pt
+    bar-width: 2.5pt
+    background: paper-tint
+
+  table:
+    border-colour: rule
+    border-width: 0.5pt
+    padding: 3.5pt
+    header-background: paper-tint
+    stripe-background: stripe
+    stripes: even
+
+  image:
+    caption:
+      size: 9pt
+      leading: 12pt
+      colour: muted
+
+footnote:
+  size: 8.5pt
+  leading: 11pt
+
+header:                 # the logo in the middle of the running head
+  font: source-sans
+  size: 8.5pt
+  colour: muted
+  distance: 14mm
+  recto: { left: "{doctitle}", center: "", right: "image:logo.png[height=11pt]" }
+  verso: { left: "{doctitle}", center: "", right: "image:logo.png[height=11pt]" }
+  rule:
+    thickness: 0.4pt
+    colour: rule
+    gap: 3mm
+
+footer:
+  font: source-sans
+  size: 9pt
+  colour: muted
+  distance: 12mm
+  recto: { left: "{section-title}", center: "", right: "{page-number}" }
+  verso: { left: "{section-title}", center: "", right: "{page-number}" }
+
+title-page:
+  top: 40mm
+  title-size: 34pt
+  title-leading: 40pt
+  detail-size: 12pt
+  gap: 12pt
+  logo-width: 220pt
+  logo-gap: 30pt

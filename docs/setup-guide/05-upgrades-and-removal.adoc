@@ -1,0 +1,18 @@
+== Upgrades and removal
+
+raphael keeps no state: upgrading replaces the program, removing it leaves nothing behind.
+
+=== Upgrading
+
+Install the new package or archive over the old one, as in chapter 3 (`dpkg -i`, `rpm -U`, `apk add`, or the new file in place of the old). Read the release notes first: the _Before upgrading_ section of the README of the release lists the changes that need a change in your commands or Drawfiles. Version 2.0.0 changed the command line (`raphael <action> <object>`); later 2.x versions only add.
+
+=== Removing
+
+[source,bash]
+----
+dpkg -r raphael        # Debian, Ubuntu
+rpm -e raphael         # Fedora, RHEL, SUSE
+apk del raphael        # Alpine
+----
+
+From an archive: delete the program (`/usr/local/bin/raphael`, or `raphael.exe` and its directory on Windows, and the directory's entry in `Path`).

@@ -1,0 +1,83 @@
+== Drawfiles
+
+=== An example
+
+[source,text]
+----
+# a card with a round photo, a shadow and a caption
+ARG name="Hello"
+ARG photo=portrait.jpg
+ARG brand="linear 0%,0% 100%,100% #FF8800@0 #8800FF@1"
+
+FROM scratch (size: 800,400; fill: #F4F1EA)
+
+LAYER (name: photo)
+DRAW image (path: ${photo}; point: 5%,10%; size: 320,320)
+MASK circle (point: 25%,50%; radius: 160)
+APPLY shadow (offset: 8,8; radius: 12; fill: #00000080)
+MERGE
+
+LAYER (name: glow; blend: screen; opacity: 0.6)
+DRAW circle (point: 25%,50%; radius: 200; fill: "radial 25%,50% 200 #FFFFFF@0 #FFFFFF00@1")
+MERGE
+
+DRAW text (point: 50%,30%; text: ${name}; font: go-bold; font-size: 72; fill: #1B2A41)
+DRAW rectangle (point: 75%,50%; size: 100,350; rotate: 45; fill: ${brand}; stroke: #112233AA; stroke-width: 4)
+DRAW star (point: 90%,15%; points: 5; radius: 40,16; fill: #FFC800)
+
+WRITE TO card.png
+WRITE TO stdout (format: jpeg; quality: 85)
+----
+
+image::card.png[The card that the example draws,pdfwidth=80%]
+
+`raphael run --arg name=Ada --arg photo=ada.jpg` draws the same card for someone else.
+
+=== Running
+
+[source,bash]
+----
+raphael run [DRAWFILE] [--check] [--arg name=value]... [--allow-paths DIR]... [--max-pixels N] [--max-layers N]
+----
+
+`DRAWFILE` defaults to `./Drawfile`; `-` reads it from standard input. raphael first reads the whole Drawfile, substitutes the arguments and checks every step: unknown instructions or parameters, bad values, missing parameters, undefined arguments and steps that would act on the base layer are errors, with their line, and nothing is drawn. `--check` stops there. Then the steps run in order.
+
+=== Syntax
+
+* One instruction a line: a keyword, maybe words, maybe parameters in parentheses, `name: value` separated by `;`. The parameters may span several lines; nothing else does.
+* Keywords are case-insensitive and written in capitals by convention; objects and parameter names are lower case.
+* `+#+` starts a comment only at the start of a line, so `+fill: #112233+` needs no quotes.
+* A value with `;`, `)`, or a space at its start or end is quoted: `"..."`, with `\"`, `\\` and `\$` inside.
+* Paths are relative to the Drawfile's directory (to the current directory for a Drawfile on standard input).
+
+=== Arguments
+
+`ARG name` or `ARG name=default` declares an argument, anywhere before it is used. `+${name}+` in a value, or in the words after a keyword (`+WRITE TO ${out}+`), is replaced by its value: from `--arg name=value`, else the default. An argument used without a value is an error, and so is `--arg` for a name the Drawfile does not declare. `\$` is a literal `$`; a value is not read again for `+${+`, so arguments cannot expand each other. An argument may hold a gradient: `+fill: ${brand}+`.
+
+=== The start and the ends
+
+`FROM` comes first (after the `ARG`s) and once:
+
+[cols="2*",options="header"]
+|===
+|Form |Meaning
+
+|`FROM scratch (size; fill)`
+|a new canvas; `fill` defaults to `none`, transparent
+
+|`FROM <file>`
+|an image file; its size is the canvas size
+
+|`FROM stdin`
+|an image from standard input (not with `raphael run -`)
+|===
+
+A file named `scratch` or `stdin` is written `./scratch`.
+
+`WRITE TO <file> (quality)` writes the image as it is at that point, in the format of the extension; `WRITE TO stdout (format; quality)` writes it to standard output, PNG unless `format` says otherwise, at most once. There is at least one `WRITE`; there may be several, along the way. Layers left unmerged at a `WRITE` are flattened into the file, and a warning names them.
+
+=== The steps
+
+`DRAW`, `MASK`, `CROP`, `APPLY`, `ROTATE image`, `FLIP image`, `SCALE image`, `EXTEND image`, `MOVE layer` and `SHEAR layer` take the parameters of their commands (chapter 3). `DRAW`, `MASK` and `APPLY` and the layer transforms act on the top layer; `CROP` and the image transforms on every layer, since all layers keep one size. The instructions on layers are in chapter 5.
+
+`LOAD <file> (point; size; name; opacity; blend)` pushes a new layer holding an image, its top-left corner at `point`, scaled to `size` (a side of `0` keeps the ratio); with `into: top` it draws the image into the top layer instead, which is the base when no layer was pushed.

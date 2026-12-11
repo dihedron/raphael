@@ -1,0 +1,31 @@
+= Operator's Guide
+raphael
+:doctype: book
+:lang: en
+:toc:
+:toclevels: 1
+:sectnums:
+:imagesdir: common/artwork
+:title-logo-image: image:logo.png[width=220pt]
+:description: Drawing with raphael: the commands, the Drawfile language and how to run Drawfiles safely
+
+[preface]
+== About this guide
+
+Drawing with raphael: the commands, the Drawfile language and how to run Drawfiles safely. It describes raphael version {revnumber}, built on {revdate}; how to install it is in the _Setup Guide_, how it is built in _Architecture and Design_.
+
+raphael draws and edits images from the command line or a Drawfile: https://github.com/dihedron/raphael[]. Copyright © 2025–2026 Andrea Funtò; the software is licensed under the MIT License. The built-in Go fonts are under the BSD licence of `golang.org/x/image`; Source Sans 3 and JetBrains Mono, the faces of this guide, under the SIL Open Font License 1.1.
+
+include::operators-guide/01-how-raphael-works.adoc[]
+
+include::operators-guide/02-values.adoc[]
+
+include::operators-guide/03-commands.adoc[]
+
+include::operators-guide/04-drawfiles.adoc[]
+
+include::operators-guide/05-layers-and-blend-modes.adoc[]
+
+include::operators-guide/06-running-drawfiles-safely.adoc[]
+
+include::operators-guide/07-errors-and-troubleshooting.adoc[]

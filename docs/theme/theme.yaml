@@ -1,0 +1,44 @@
+# The look of raphael's documents: A4, Source Sans 3 for the text and the
+# headings, JetBrains Mono for code (both SIL OFL 1.1, with their licences in
+# fonts/), and the colours of the logo (docs/common/artwork/logo.Drawfile):
+# Prussian ink, ultramarine for marks and links, vermilion for warnings.
+name: raphael-docs
+version: 1.0.0
+description: The theme of raphael's Setup, Operator's and Architecture guides.
+author: Andrea Funtò <dihedron.dev@gmail.com>
+extends: default
+
+fonts:
+  source-sans:
+    regular: SourceSans3-Regular.ttf
+    bold: SourceSans3-Bold.ttf
+    italic: SourceSans3-It.ttf
+    bold-italic: SourceSans3-BoldIt.ttf
+  jetbrains-mono:
+    regular: JetBrainsMono-Regular.ttf
+    bold: JetBrainsMono-Bold.ttf
+    italic: JetBrainsMono-Italic.ttf
+
+colours:
+  ink: "#1b2a41"
+  ultramarine: "#2e5eaa"
+  vermilion: "#c2452d"
+  ochre: "#b7862b"
+  paper-tint: "#f4f1ea"
+  stripe: "#f8f6f1"
+  rule: "#c9c2b4"
+  muted: "#5c6474"
+  default-text-colour: ink
+  default-heading-colour: ink
+  default-code-background: paper-tint
+  default-rule-colour: rule
+  default-border-colour: rule
+  default-note-colour: ultramarine
+  default-tip-colour: ochre
+  default-important-colour: vermilion
+  default-warning-colour: vermilion
+  default-caution-colour: vermilion
+  default-link-colour: ultramarine
+  default-muted-colour: muted
+
+pdf: pdf.yaml

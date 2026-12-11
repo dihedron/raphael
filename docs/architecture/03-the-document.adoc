@@ -1,0 +1,15 @@
+== The document and the compositor
+
+A `document.Document` is a stack of layers of one size. Each `Layer` is an `+*image.NRGBA+` (straight, non-premultiplied alpha), with a name, an opacity and a blend mode; `Layers[0]` is the base. The document also carries its `Limits` (pixels and layers) and the function that opens the files operations read, which the Drawfile runner replaces with one confined to its directories.
+
+* `Draw(fn)` gives `fn` a `gg` context over the top layer, and keeps what it drew.
+* `Transform(fn)` replaces every layer with `fn` of it, and checks the new size against the limits before keeping anything.
+* `Push`, `Duplicate`, `Merge`, `Lower`, `Raise` and `Drop` change the stack; none acts on the base.
+* `Flatten` composites a copy of the stack for `WRITE`, without changing it.
+* `Decode` reads an image's header with `image.DecodeConfig`, checks the size it claims, and only then decodes it.
+
+=== The compositor
+
+`Merge` and `Flatten` use one function, `composite(dst, src, opacity, mode)`, with the formulas of the W3C's _Compositing and Blending Level 1_: source-over compositing, with the separable modes applied per channel and the four component modes (`hue`, `saturation`, `colour`, `luminosity`) through the specification's luminosity and saturation functions; `erase` is destination-out and `inside` source-atop. Four Photoshop modes (`linear-burn`, `linear-light`, `vivid-light`, `pin-light`) and `add`, `subtract`, `divide` follow their usual definitions.
+
+It is our own rather than a library's. `gg`'s drawing context offers four modes. `bild`'s blend functions read premultiplied pixels as if they were straight, which is wrong as soon as a pixel is semi-transparent, the normal case for layers. Each mode is tested against values worked out by hand: multiply of `+#808080+` over `+#FF0000+` is `+#800000+`; red at half opacity over white is `+#FF8080+`.

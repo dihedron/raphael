@@ -1,0 +1,45 @@
+== Checking that it works
+
+=== The version
+
+[source,bash]
+----
+raphael version
+raphael version --verbose
+----
+
+The first prints one line with the version, the Go version and the platform; the second adds the licence, the author, and the commit, time and tools of the build.
+
+=== A first image
+
+[source,bash]
+----
+raphael draw canvas --size=400,200 --fill=#1B2A41 \
+  | raphael draw text --point=50%,50% --anchor=centre --font=go-bold --font-size=48 \
+      --fill=#F4F1EA --text="It works" --output=check.png
+----
+
+`check.png` is 400 by 200 pixels, with the text in the middle. `raphael show size --input=check.png` prints `400x200`.
+
+On Windows, in PowerShell, write each command on one line or end the lines with a backtick (`+`+`) instead of a backslash; the pipe works the same way.
+
+=== A first Drawfile
+
+Save these lines as `Drawfile`:
+
+[source,text]
+----
+FROM scratch (size: 400,200; fill: #F4F1EA)
+DRAW star (point: 50%,50%; points: 5; radius: 80,32; fill: #E0553A)
+WRITE TO star.png
+----
+
+Then:
+
+[source,bash]
+----
+raphael run --check     # checks the Drawfile, draws nothing
+raphael run             # draws star.png
+----
+
+Both print nothing and end with status 0. An error names the file and the line, as in `Drawfile:2: DRAW star: unknown parameter "pionts"`, and ends with status 1.

@@ -1,0 +1,17 @@
+== Environment reference
+
+raphael has no configuration file. It reads these environment variables, whose prefix is the name of the program in capitals (`+RAPHAEL_+` unless you renamed it; `-` becomes `+_+`, and `.exe` is left out).
+
+RAPHAEL_LOG_LEVEL::
+The log's level: `debug`, `info`, `warn`, `error` or `off`. Default: `off`, no log. The log is for diagnosis: the errors a command reports are printed whatever the level.
+
+RAPHAEL_LOG_STREAM::
+Where the log goes: `stderr` (the default), `stdout`, or `file`, which writes `raphael-<process id>.log` in the current directory. Do not send it to `stdout` when an image goes there too: the log would corrupt the image.
+
+RAPHAEL_CPU_PROFILE::
+A file to write a Go CPU profile to, for `go tool pprof`. For developers.
+
+RAPHAEL_MEM_PROFILE::
+A file to write a Go memory profile to, at the end of the run. For developers.
+
+Exit status: 0 when the command succeeded (and for `--help`), 1 on any error. Warnings, such as layers left unmerged in a Drawfile, go to standard error and do not change the status.

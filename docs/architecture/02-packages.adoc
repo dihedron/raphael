@@ -1,0 +1,58 @@
+== Packages
+
+.The packages and what they use
+[mermaid]
+----
+flowchart TD
+    main["cmd/raphael<br/>logging, profiles, go-flags"]
+    cmd["internal/command<br/>raphael &lt;action&gt; &lt;object&gt;, run"]
+    df["pkg/drawfile<br/>parse, check, run; os.Root"]
+    ops["pkg/ops<br/>shapes, masks, filters, layers, transforms"]
+    doc["pkg/document<br/>layers, compositor, limits, codecs"]
+    val["pkg/value<br/>lengths, points, paints, path data"]
+    gg["gogpu/gg<br/>paths, gradients, text"]
+    bild["bild<br/>crop, rotate, resize, filters"]
+    xi["golang.org/x/image<br/>affine transforms, BMP, Go fonts"]
+    main --> cmd
+    cmd --> df
+    cmd --> ops
+    df --> ops
+    ops --> doc
+    ops --> val
+    df --> doc
+    doc --> gg
+    ops --> gg
+    ops --> bild
+    ops --> xi
+    val --> gg
+----
+
+[cols="2*",options="header"]
+|===
+|Package |Holds
+
+|`cmd/raphael`
+|the program: logging from the environment, profiles, the go-flags parser, the exit status
+
+|`internal/command`
+|the command line: one generic `Command[T]` turns each operation into `raphael <action> <object>` with `--input` and `--output`; `run`, `show`, `version`
+
+|`pkg/drawfile`
+|the Drawfile: lexer and parser, the checker (`Compile`), the runner, and file access through `os.Root`
+
+|`pkg/ops`
+|the operations: shapes, text, images, masks, crops, filters, layer operations and transforms
+
+|`pkg/document`
+|an image as raphael edits it: a stack of layers, the compositor and its 25 blend modes, the limits, decoding and encoding
+
+|`pkg/value`
+|the parameter types, each parsing itself: lengths with percentages, points, sizes, radii, ranges, colours, paints and gradients, dashes, points, pairs, borders, SVG path data
+
+|`pkg/metadata`
+|the build's metadata, set by the linker
+|===
+
+The engine is public (`pkg/`), so that other Go programs can parse and run Drawfiles or apply operations to a `document.Document`; the command line is private.
+
+Dependencies: `gogpu/gg` draws paths, gradients and text; `anthonynsimon/bild` crops, rotates and resizes, and provides most filters; `golang.org/x/image` provides the affine transforms, the BMP codec and the Go fonts; `jessevdk/go-flags` parses the command line and the Drawfile's parameters. All are pure Go: the program is built with `+CGO_ENABLED=0+`.
