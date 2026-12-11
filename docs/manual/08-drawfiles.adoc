@@ -83,6 +83,22 @@ A file named `scratch` or `stdin` is written `./scratch`.
 
 `LOAD <file> (point; size; name; opacity; blend)` pushes a new layer holding an image, its top-left corner at `point`, scaled to `size` (a side of `0` keeps the ratio); with `into: top` it draws the image into the top layer instead, which is the base when no layer was pushed.
 
+=== Fonts by name
+
+`LOAD "name" FROM <file>` loads a TrueType or OpenType font file under a name; `font: name` in `DRAW text`, `MASK text` and `CROP text` then uses it, as it uses a built-in font:
+
+[source,text]
+----
+LOAD "Economica" FROM fonts/Economica-Bold.ttf
+FROM scratch (size: 800,200; fill: #F4F1EA)
+DRAW text (point: 50%,50%; anchor: centre; text: Hello; font: Economica; font-size: 72)
+WRITE TO hello.png
+----
+
+* The name is quoted when it has spaces; it is looked up before the built-in fonts and the paths, it cannot be the name of a built-in font, and it is given once.
+* The line may come before `FROM`, like `ARG`; a name is known from its line on.
+* The file is read when the line runs, through the same confinement as every path (<<safety>>), at most 32 MiB, and must be a font.
+
 === Including other Drawfiles
 
 `INCLUDE <file>` puts the instructions of another Drawfile where it stands, as if they were written there. They share the arguments, the stack of layers and the checks with the file that includes them, so one file can hold the `ARG`s of a series of images, another a frame drawn on each of them:

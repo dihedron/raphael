@@ -30,6 +30,7 @@ type Options struct {
 // state is a Drawfile as it runs.
 type state struct {
 	doc   *document.Document
+	fonts map[string][]byte // LOAD "name" FROM
 	files *files
 	opts  *Options
 }
@@ -196,6 +197,7 @@ func Compile(instrs []Instruction, opts Options) (*Program, error) {
 		return *v, nil
 	}
 	from, writes, stdout, depth := false, 0, false, 0
+	fontNames := map[string]bool{}
 	for _, in := range instrs {
 		fail := func(what string, err error) error { return &Error{File: in.File, Line: in.Line, What: what, Err: err} }
 		what := in.Keyword
@@ -219,6 +221,27 @@ func Compile(instrs []Instruction, opts Options) (*Program, error) {
 				}
 				params[i] = Param{Name: p.Name, Value: v}
 			}
+		}
+		// LOAD "name" FROM <file> loads a font; it may come before FROM
+		if in.Keyword == "LOAD" && len(words) >= 2 && strings.EqualFold(words[1], "FROM") {
+			name, file := words[0], ""
+			if len(words) == 3 {
+				file = words[2]
+			}
+			what = "LOAD " + name + " FROM " + file
+			switch {
+			case len(words) != 3 || file == "" || in.Params != nil:
+				return nil, fail(what, errors.New(`LOAD "name" FROM <file>, without parameters`))
+			case name == "":
+				return nil, fail(what, errors.New("a font name is needed"))
+			case ops.BuiltinFont(name):
+				return nil, fail(what, fmt.Errorf("%s is a built-in font", name))
+			case fontNames[name]:
+				return nil, fail(what, fmt.Errorf("the font %s is loaded twice", name))
+			}
+			fontNames[name] = true
+			prog.steps = append(prog.steps, step{file: in.File, line: in.Line, what: what, run: func(s *state) error { return s.loadFont(name, file) }})
+			continue
 		}
 		if !from && in.Keyword != "ARG" && in.Keyword != "FROM" {
 			return nil, fail(what, errors.New("the first instruction (after ARG) is FROM"))
@@ -501,8 +524,28 @@ func (s *state) step(st step) (err error) {
 	}()
 	if s.doc != nil {
 		s.doc.Open = s.files.open
+		s.doc.Fonts = s.fonts
 	}
 	return st.run(s)
+}
+
+// loadFont reads a font file, through the Drawfile's confinement (T-1), and
+// gives it a name.
+func (s *state) loadFont(name, file string) error {
+	f, err := s.files.open(file)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = f.Close() }()
+	data, err := ops.ReadFont(f, file)
+	if err != nil {
+		return err
+	}
+	if s.fonts == nil {
+		s.fonts = map[string][]byte{}
+	}
+	s.fonts[name] = data
+	return nil
 }
 
 func (s *state) write(file string, line int, target string, wp writeParams) (err error) {

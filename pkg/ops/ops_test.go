@@ -302,3 +302,9 @@ func TestTransforms(t *testing.T) {
 		t.Error("--pivot with --resize was accepted")
 	}
 }
+
+func TestBuiltinFont(t *testing.T) {
+	if !BuiltinFont("go-bold") || BuiltinFont("economica.ttf") {
+		t.Error("BuiltinFont")
+	}
+}

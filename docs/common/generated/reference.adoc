@@ -818,7 +818,7 @@ Write text.
 |`font`
 |text
 |`+go+`
-|+A font file, or a built-in Go font: go, go-bold, go-italic, go-bold-italic, go-medium, go-mono, go-mono-bold, go-smallcaps+
+|+A font file, a built-in Go font (go, go-bold, go-italic, go-bold-italic, go-medium, go-mono, go-mono-bold, go-smallcaps) or, in a Drawfile, a name given with LOAD "name" FROM+
 
 |`font-size`
 |number
@@ -1282,7 +1282,7 @@ Keep the inside of the letters.
 |`font`
 |text
 |`+go+`
-|+A font file, or a built-in Go font: go, go-bold, go-italic, go-bold-italic, go-medium, go-mono, go-mono-bold, go-smallcaps+
+|+A font file, a built-in Go font (go, go-bold, go-italic, go-bold-italic, go-medium, go-mono, go-mono-bold, go-smallcaps) or, in a Drawfile, a name given with LOAD "name" FROM+
 
 |`font-size`
 |number
@@ -1607,7 +1607,7 @@ Cut the image to the letters.
 |`font`
 |text
 |`+go+`
-|+A font file, or a built-in Go font: go, go-bold, go-italic, go-bold-italic, go-medium, go-mono, go-mono-bold, go-smallcaps+
+|+A font file, a built-in Go font (go, go-bold, go-italic, go-bold-italic, go-medium, go-mono, go-mono-bold, go-smallcaps) or, in a Drawfile, a name given with LOAD "name" FROM+
 
 |`font-size`
 |number
@@ -2079,6 +2079,12 @@ Push a transparent layer.
 |`+normal+`
 |+How the layer mixes with the ones below+
 |===
+
+===== `LOAD "name" FROM <file>`
+
+Load a font file under a name, for the `font` of `DRAW text`, `MASK text` and `CROP text`; it may come before `FROM`.
+
+No parameters.
 
 ===== `LOAD <file>`
 

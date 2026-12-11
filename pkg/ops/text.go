@@ -34,6 +34,27 @@ var fonts = map[string][]byte{
 // maxFont bounds a font file read into memory.
 const maxFont = 32 << 20
 
+// BuiltinFont tells whether name is one of the built-in Go fonts.
+func BuiltinFont(name string) bool { _, ok := fonts[name]; return ok }
+
+// ReadFont reads a font file of at most 32 MiB and checks that it is a font;
+// name is for the errors.
+func ReadFont(r io.Reader, name string) ([]byte, error) {
+	data, err := io.ReadAll(io.LimitReader(r, maxFont+1))
+	if err != nil {
+		return nil, fmt.Errorf("font %s: %w", name, err)
+	}
+	if len(data) > maxFont {
+		return nil, fmt.Errorf("font %s: larger than %d bytes", name, maxFont)
+	}
+	src, err := text.NewFontSource(data)
+	if err != nil {
+		return nil, fmt.Errorf("font %s: %w", name, err)
+	}
+	_ = src.Close()
+	return data, nil
+}
+
 // anchors give where the point is on the text: the fraction of its width
 // from the left, and of its height from the top (gg's convention).
 var anchors = map[string][2]float64{
@@ -47,7 +68,7 @@ var anchors = map[string][2]float64{
 type Text struct {
 	Point       value.Point  `long:"point" description:"Where the text is, as x,y (see --anchor)" required:"true"`
 	Text        string       `long:"text" description:"The text" required:"true"`
-	Font        string       `long:"font" description:"A font file, or a built-in Go font: go, go-bold, go-italic, go-bold-italic, go-medium, go-mono, go-mono-bold, go-smallcaps" default:"go"`
+	Font        string       `long:"font" description:"A font file, a built-in Go font (go, go-bold, go-italic, go-bold-italic, go-medium, go-mono, go-mono-bold, go-smallcaps) or, in a Drawfile, a name given with LOAD \"name\" FROM" default:"go"`
 	FontSize    float64      `long:"font-size" description:"The size of the font, in points" default:"12"`
 	Anchor      string       `long:"anchor" description:"Which part of the text is at the point" choice:"top-left" choice:"top" choice:"top-right" choice:"left" choice:"centre" choice:"right" choice:"bottom-left" choice:"bottom" choice:"bottom-right" default:"top-left"`
 	Width       value.Length `long:"width" description:"Wrap the text to this width"`
@@ -64,18 +85,18 @@ type DrawText struct {
 }
 
 func (o *Text) face(d *document.Document) (*text.FontSource, error) {
-	data, ok := fonts[o.Font]
+	data, ok := d.Fonts[o.Font]
+	if !ok {
+		data, ok = fonts[o.Font]
+	}
 	if !ok {
 		f, err := d.Open(o.Font)
 		if err != nil {
 			return nil, fmt.Errorf("font: %w", err)
 		}
 		defer func() { _ = f.Close() }()
-		if data, err = io.ReadAll(io.LimitReader(f, maxFont+1)); err != nil {
-			return nil, fmt.Errorf("font %s: %w", o.Font, err)
-		}
-		if len(data) > maxFont {
-			return nil, fmt.Errorf("font %s: larger than %d bytes", o.Font, maxFont)
+		if data, err = ReadFont(f, o.Font); err != nil {
+			return nil, err
 		}
 	}
 	src, err := text.NewFontSource(data)
