@@ -1,7 +1,7 @@
 # raphael: the Drawfile, and one command line for every operation
 
-- **Document version:** `0.6.0`
-- **Status:** Approved by the owner on 2026-12-11, with `LOAD` (§4.6) added; built in the order of OI-7: steps 1 to 3 in `v2.0.0`, step 4 (every group of §4) in `v2.1.0`. 0.4.0 gives `LOWER` and `RAISE` a `steps` count (D-8). 0.5.0 adds `INCLUDE` (§4.10, D-9), asked by the owner on 2026-12-11. 0.6.0 adds `--allow-parents` (T-1, D-10).
+- **Document version:** `0.7.0`
+- **Status:** Approved by the owner on 2026-12-11, with `LOAD` (§4.6) added; built in the order of OI-7: steps 1 to 3 in `v2.0.0`, step 4 (every group of §4) in `v2.1.0`. 0.4.0 gives `LOWER` and `RAISE` a `steps` count (D-8). 0.5.0 adds `INCLUDE` (§4.10, D-9), asked by the owner on 2026-12-11. 0.6.0 adds `--allow-parents` (T-1, D-10). 0.7.0 adds named fonts, `LOAD "name" FROM <file>` (§4.6, D-12).
 - **Baseline:** `.specs/raphael_specification.md`, `.specs/raphael-fixes.md`.
 - **Version:** the command line changes (§7), so the release is `v2.0.0`.
 
@@ -167,6 +167,7 @@ The whole image (every layer) is cut to the shape's bounding box; pixels outside
 | :--- | :--- |
 | `LAYER (name; opacity; blend)` | Push a new transparent layer. |
 | `LOAD <path> (point; size; name; opacity; blend)` | Push a new layer holding the image, its top-left corner at `point` (default `0,0`), scaled to `size` if given (one side `0` keeps the ratio). |
+| `LOAD "name" FROM <path>` | Load a font file (TrueType or OpenType) under a name, which `font:` of `DRAW text`, `MASK text` and `CROP text` then uses: `font: my font`. The name is not one of the built-in Go fonts and is given once; the step may come before `FROM`, like `ARG`. The file is read and checked when the step runs, through the same confinement as every path (T-1), at most 32 MiB. |
 | `LOAD <path> (into: top; point; size)` | Draw the image into the top layer instead, which is the base canvas when no layer was pushed: `DRAW image` with the path as a word. |
 | `DUPLICATE (name; opacity; blend)` | Push a copy of the top layer. |
 | `MERGE` | Composite the top layer onto the one below, with its opacity and blend mode. |
@@ -309,6 +310,7 @@ A Drawfile may come from someone else, like a Dockerfile from the Internet. `rap
 - **AC-10** Two layers left at `WRITE` give one warning naming them, and exit 0.
 - **AC-12** `LOAD a.png (point: 10,10)` pushes a layer with the image at `10,10`, the rest transparent; with `into: top` after `FROM scratch` the image is on the base canvas and the stack has one layer.
 - **AC-13** A Drawfile that `INCLUDE`s a file of `ARG`s and one of steps gives the same image as the same instructions written out; a typo in the included file is reported with its name and line; an include outside the directory, one that includes itself, and nesting deeper than 8 fail at `--check`.
+- **AC-14** `LOAD "Economica" FROM economica.ttf` then `DRAW text (font: Economica)` gives the image of `DRAW text (font: economica.ttf)`; a name loaded twice, the name of a built-in font, `LOAD x FROM` without a file, and a file that is not a font are errors with their line.
 - **AC-11** Fuzz targets for the Drawfile parser and the SVG path parser; their seeds (the Drawfiles and paths in `testdata/`) run in `go test`.
 
 ## 11. Decisions and open issues
@@ -327,6 +329,7 @@ Open:
 - **D-8** (step 4) As written in 0.3.0, `LOWER` and `RAISE` did the same thing (both swap the top two layers). They now take `steps` and are inverse rotations of the top `steps + 1` layers; with `steps: 1` both swap.
 - **D-7** (OI-7) Order of work, approved: (1) value types, the compositor and the document; (2) the Drawfile parser, checker and runner with `ARG`, `FROM`, `DRAW` of today's shapes, `LAYER`, `MERGE`, `WRITE`; (3) the commands moved to `<action> <object>`; (4) the rest of §4, a group at a time. `v2.0.0` after (3); the groups of (4) in minor releases. Step 2 also has `LOAD`, and the ported transforms (`CROP rectangle`, `ROTATE`, `FLIP`, `SCALE image`).
 - **OI-8 More output formats.** WebP and TIFF encoders are not in `golang.org/x/image` (it decodes WebP only); a pure-Go encoder would be a new dependency. Leave out?
+- **D-12** Named fonts, asked by the owner on 2026-12-11: `LOAD "name" FROM <file>`; the name is looked up before the built-in fonts and the paths. It answers part of OI-10 (fonts by name, without a system lookup).
 - **D-11** The file is called `Drawfile` (owner, 2026-12-11): `raphael run` without a name reads `./Drawfile`; another Drawfile is named on the command line, by convention `name.Drawfile`. A `.raph` extension was tried and reverted before any release.
 - **D-10** `--allow-parents N`, asked by the owner on 2026-12-11: a Drawfile may read and write up to N directories above its own (siblings included, as `../shared/x.png`), at most 8, never the root of the file system.
 - **D-9** (OI-9) `INCLUDE <file>` (§4.10), decided by the owner on 2026-12-11: a literal path, expanded at the check, the rest of the rules unchanged.

@@ -105,6 +105,7 @@ var drawfileOnly = []struct {
 }{
 	{"INCLUDE <file>", "Put the instructions of another Drawfile here.", &struct{}{}, nil},
 	{"LAYER", "Push a transparent layer.", &ops.Layer{}, nil},
+	{"LOAD \"name\" FROM <file>", "Load a font file under a name, for the `font` of `DRAW text`, `MASK text` and `CROP text`; it may come before `FROM`.", &struct{}{}, nil},
 	{"LOAD <file>", "Push a layer holding an image file, or draw it into the top layer (`into: top`).", &ops.Load{}, []string{"path"}},
 	{"DUPLICATE", "Push a copy of the top layer.", &ops.Duplicate{}, nil},
 	{"MERGE", "Composite the top layer onto the one below, with its opacity and blend mode.", &ops.Merge{}, nil},

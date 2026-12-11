@@ -39,6 +39,9 @@ type Layer struct {
 type Document struct {
 	Layers []*Layer
 	Limits Limits
+	// Fonts are the fonts loaded under a name (LOAD "name" FROM in a
+	// Drawfile), which DRAW text looks up first.
+	Fonts map[string][]byte
 	// Open opens the files the operations read (images, fonts); os.Open
 	// unless the caller confines it (T-1).
 	Open func(name string) (io.ReadCloser, error)
