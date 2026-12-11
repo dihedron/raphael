@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/common/artwork/logo-dark.png">
+    <img alt="raphael: Raphael's self-portrait as a youth, in pencil" src="docs/common/artwork/logo.png" width="220">
+  </picture>
+</p>
+
 # raphael - draw and edit images from the command line or a Drawfile
 
 Raphael draws shapes, text and images onto a picture, transforms it, and composes layers with blend modes. Use it one command at a time, chained in a shell pipe, or describe a whole image in a **Drawfile**, the way a Dockerfile describes a container.
@@ -121,4 +128,4 @@ Every release carries the **raphael Manual** in PDF: what raphael is, getting st
 
 ## Licences
 
-The tests use the `Economica` font (Copyright (c) 2012, Vicente Lamonaca). The built-in Go fonts are under the BSD licence of `golang.org/x/image`. The manual uses Source Sans 3 and JetBrains Mono (SIL Open Font License 1.1, licences in `docs/theme/fonts`).
+The tests use the `Economica` font (Copyright (c) 2012, Vicente Lamonaca). The built-in Go fonts are under the BSD licence of `golang.org/x/image`. The logo is Raphael's self-portrait as a youth (black chalk, about 1499, Ashmolean Museum, Oxford; public domain, from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Raphael_colonna_01.jpg)), cleaned up and cut around the head; `docs/common/artwork/logo-full.png` and `logo-dark-full.png` (white, for dark backgrounds) are the full-size versions, `logo.png` and `logo-dark.png` the reduced ones. The manual uses Source Sans 3 and JetBrains Mono (SIL Open Font License 1.1, licences in `docs/theme/fonts`).
