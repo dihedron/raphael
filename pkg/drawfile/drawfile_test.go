@@ -196,6 +196,63 @@ func TestArgsFromTheCommandLine(t *testing.T) {
 	}
 }
 
+// The example of the spec (§1), with every group of step 4.
+func TestStep4(t *testing.T) {
+	dir, prog, err := setup(t, `
+ARG name="Hello"
+FROM scratch (size: 200,100; fill: #F4F1EA)
+LAYER (name: photo)
+DRAW image (path: red.png; point: 10,10; size: 80,80)
+MASK circle (point: 50,50; radius: 40)
+APPLY shadow (offset: 4,4; radius: 3; fill: #00000080)
+MERGE
+LAYER (name: glow; blend: screen; opacity: 0.6)
+DRAW circle (point: 50,50; radius: 45; fill: "radial 50,50 45 #FFFFFF@0 #FFFFFF00@1")
+MERGE
+DRAW text (point: 100,20; text: ${name}; font: go-bold; font-size: 20; fill: #1B2A41)
+DRAW star (point: 180,15; points: 5; radius: 12,5; fill: #FFC800)
+DRAW path (d: "M120 60 l20 0 l-10 20 z"; fill: #00F)
+DUPLICATE (name: copy)
+MOVE layer (offset: 0,0)
+SET layer (opacity: 0.5)
+LAYER
+DRAW ring (point: 160,70; radius: 20,10; fill: #0F0)
+ROTATE layer (angle: 10)
+SCALE layer (factor: 0.9)
+FLIP layer (axis: vertical)
+SHEAR layer (angle: 5,0)
+APPLY blur (radius: 1)
+LOWER
+RAISE
+DROP
+MERGE
+EXTEND image (border: 10; fill: #000)
+CROP auto
+WRITE TO card.png
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var warnings []string
+	prog.opts.Warn = func(line int, msg string) { warnings = append(warnings, msg) }
+	if err := prog.Run(); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(dir, "card.png")
+	if got := pixel(t, out, 0, 0); got != (color.NRGBA{0, 0, 0, 255}) {
+		t.Errorf("border %v", got)
+	}
+	if got := pixel(t, out, 60, 60); got.R < 200 || got.G > 180 {
+		t.Errorf("the masked photo at its centre: %v", got)
+	}
+	if got := pixel(t, out, 12, 12); got.R < 200 || got.G < 200 {
+		t.Errorf("the photo's corner was not masked: %v", got)
+	}
+	if len(warnings) != 0 {
+		t.Errorf("warnings: %v", warnings)
+	}
+}
+
 func TestCheckErrors(t *testing.T) {
 	for src, want := range map[string]string{
 		"FROM scratch (size: 4,4)\nDRAW rectangle (size: 1,1; colur: #FFF)\nWRITE TO a.png": `2: DRAW rectangle: unknown parameter "colur"`,
@@ -203,8 +260,15 @@ func TestCheckErrors(t *testing.T) {
 		"FROM scratch (size: 4,4)\nDRAW rectangle (size: x)\nWRITE TO a.png":                "2: DRAW rectangle: invalid value for size",
 		"FROM scratch (size: 4,4)\nDRAW square (size: 1,1)\nWRITE TO a.png":                 `unknown instruction "DRAW square"`,
 		"FROM scratch (size: 4,4)\nDRAW rectangle (size: ${x})\nWRITE TO a.png":             "argument x is not declared",
-		"FROM scratch (size: 4,4)\nMERGE\nWRITE TO a.png":                                   "2: MERGE: no layer to merge",
-		"FROM scratch (size: 4,4)\nLAYER\nMERGE\nMERGE\nWRITE TO a.png":                     "4: MERGE: no layer to merge",
+		"FROM scratch (size: 4,4)\nMERGE\nWRITE TO a.png":                                   "2: MERGE: would act on the base layer",
+		"FROM scratch (size: 4,4)\nLAYER\nMERGE\nMERGE\nWRITE TO a.png":                     "4: MERGE: would act on the base layer",
+		"FROM scratch (size: 4,4)\nDROP\nWRITE TO a.png":                                    "2: DROP: would act on the base layer",
+		"FROM scratch (size: 4,4)\nSET layer (name: x)\nWRITE TO a.png":                     "2: SET layer: would act on the base layer",
+		"FROM scratch (size: 4,4)\nLAYER\nLOWER\nWRITE TO a.png":                            "3: LOWER: would act on the base layer",
+		"FROM scratch (size: 4,4)\nLAYER\nLAYER\nRAISE (steps: 2)\nWRITE TO a.png":          "4: RAISE: would act on the base layer",
+		"FROM scratch (size: 4,4)\nLAYER\nDROP\nMERGE\nWRITE TO a.png":                      "4: MERGE: would act on the base layer",
+		"FROM scratch (size: 4,4)\nAPPLY glow\nWRITE TO a.png":                              `unknown instruction "APPLY glow"`,
+		"FROM scratch (size: 4,4)\nDRAW path (d: M0 0 X)\nWRITE TO a.png":                   "invalid path data",
 		"FROM scratch (size: 4,4)\n":                                                        "no WRITE",
 		"DRAW rectangle (size: 1,1)":                                                        "the first instruction (after ARG) is FROM",
 		"ARG a\nARG a":                                                                      "declared twice",

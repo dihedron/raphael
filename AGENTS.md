@@ -50,7 +50,7 @@
 ## Project Notes
 * **Untrusted Drawfiles:** a Drawfile may come from someone else. It reads and writes only inside its directory and `--allow-paths` (`os.Root`), and canvases, decoded images, layers, instructions, substituted values, arc segments and font files are capped (`.specs/raphael-drawfile.md`, threat model). Keep every new file access and allocation behind these checks.
 * **Check before drawing:** `drawfile.Compile` checks the whole Drawfile before any step runs; a new instruction must fail there, with its line, rather than half-way through a render.
-* **gg v0.43.1 quirks:** `DrawEllipticalArc` draws a dot (arcs are built from segments in `pkg/ops/shapes.go`); text is drawn only in a solid colour (gradient text goes through a mask); `DrawStringAnchored` counts the vertical anchor from the top. Recheck them when gg is updated.
+* **gg quirks (still in v0.52.9):** `DrawEllipticalArc` draws a dot (arcs are built from segments in `pkg/ops/shapes.go`); text is drawn only in a solid colour (gradient text goes through a mask); `DrawStringAnchored` counts the vertical anchor from the top. Recheck them when gg is updated.
 * **Blending:** bild's blend functions read premultiplied pixels as straight alpha, so they are wrong on semi-transparent pixels; the compositor in `pkg/document/blend.go` is our own. bild is used only for crop, rotate, flip and resize.
 
 ## Command line

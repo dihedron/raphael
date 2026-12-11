@@ -108,6 +108,64 @@ func (d *Document) Merge() error {
 	return nil
 }
 
+// Duplicate pushes a copy of the top layer, with its own settings.
+func (d *Document) Duplicate(name string, opacity float64, blend Blend) error {
+	src := d.Top().Image
+	l, err := d.Push(name, opacity, blend)
+	if err == nil {
+		copy(l.Image.Pix, src.Pix)
+	}
+	return err
+}
+
+// above checks that n layers above the base are there to act on.
+func (d *Document) above(n int, what string) error {
+	if n < 1 || len(d.Layers)-1 < n {
+		return fmt.Errorf("%s needs %d layers above the base: there are %d", what, n, len(d.Layers)-1)
+	}
+	return nil
+}
+
+// Lower moves the top layer down n places; the layer that was below it is
+// now the top.
+func (d *Document) Lower(n int) error {
+	if n < 1 {
+		return errors.New("the steps are at least 1")
+	}
+	if err := d.above(n+1, "lowering"); err != nil {
+		return err
+	}
+	top := len(d.Layers) - 1
+	l := d.Layers[top]
+	copy(d.Layers[top-n+1:], d.Layers[top-n:top])
+	d.Layers[top-n] = l
+	return nil
+}
+
+// Raise moves the layer n places below the top to the top: Lower(n) undone.
+func (d *Document) Raise(n int) error {
+	if n < 1 {
+		return errors.New("the steps are at least 1")
+	}
+	if err := d.above(n+1, "raising"); err != nil {
+		return err
+	}
+	top := len(d.Layers) - 1
+	l := d.Layers[top-n]
+	copy(d.Layers[top-n:top], d.Layers[top-n+1:])
+	d.Layers[top] = l
+	return nil
+}
+
+// Drop discards the top layer.
+func (d *Document) Drop() error {
+	if err := d.above(1, "dropping"); err != nil {
+		return err
+	}
+	d.Layers = d.Layers[:len(d.Layers)-1]
+	return nil
+}
+
 // Unmerged gives the names of the layers above the base.
 func (d *Document) Unmerged() []string {
 	var names []string
