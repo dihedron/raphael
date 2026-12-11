@@ -2,6 +2,25 @@
 
 Raphael draws shapes, text and images onto a picture, transforms it, and composes layers with blend modes. Use it one command at a time, chained in a shell pipe, or describe a whole image in a **Drawfile**, the way a Dockerfile describes a container.
 
+## Status
+
+Version **2.0.0**.
+
+New in 2.0.0:
+
+- **Drawfiles** (`raphael run`): `ARG`, `FROM`, `DRAW`, `LOAD`, `LAYER`, `MERGE`, `CROP rectangle`, `ROTATE`/`FLIP`/`SCALE image`, `WRITE TO`, checked as a whole before anything is drawn, and confined to their directory.
+- **Layers** with opacity and 25 blend modes.
+- **Values** with percentages, gradient paints (linear, radial, conic) and dashes.
+- **Windows** builds, tested in CI.
+
+Before upgrading: the command line is now `raphael <action> <object>`. `transform` and `info` are gone (`crop`, `rotate`, `flip`, `scale image`; `show size`, `show pixel`); `zoom` is `scale image`; `circular-arc` and `elliptical-arc` are `arc`; `--colour`, `--fill` and `--stroke` are now `--fill` and `--stroke` paints and `--stroke-width`; `draw image --image` is `--path`; a rectangle's corner radius is `--corner`.
+
+Known limits (open issues of `.specs/raphael-drawfile.md`):
+
+- Output only in PNG, JPEG, GIF and BMP (OI-8).
+- No `INCLUDE` to share steps between Drawfiles (OI-9).
+- Fonts by path or the built-in Go fonts, not by family name (OI-10).
+
 ## Commands
 
 The command line is `raphael <action> <object>`. Each command reads one image (`--input`, a file or `-` for standard input, the default) and writes one (`--output`, a file whose extension gives the format, or `-` for standard output with `--format`).
