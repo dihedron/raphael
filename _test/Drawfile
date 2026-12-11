@@ -1,6 +1,6 @@
 # A card: a round photo with a shadow on a gradient, a glow, a caption and
 # a few shapes.
-# raphael run _test/card.raph --arg title=Hello --arg out=card.png
+# raphael run _test/Drawfile --arg title=Hello --arg out=card.png
 ARG title="Hello, world"
 ARG out=card.png
 ARG brand="linear 0,0 100%,0 #FF8800@0 #8800FF@1"

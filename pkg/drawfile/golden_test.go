@@ -14,12 +14,12 @@ import (
 
 var update = flag.Bool("update", false, "rewrite the golden images")
 
-// card runs testdata/card/card.raph in a copy of its directory, and gives the
+// card runs testdata/card/Drawfile in a copy of its directory, and gives the
 // PNG it writes and what it writes to standard output.
 func card(t *testing.T, args map[string]string) (*image.NRGBA, []byte) {
 	t.Helper()
 	dir := t.TempDir()
-	for _, name := range []string{"card.raph", "portrait.jpg"} {
+	for _, name := range []string{"Drawfile", "portrait.jpg"} {
 		data, err := os.ReadFile(filepath.Join("testdata", "card", name))
 		if err != nil {
 			t.Fatal(err)
@@ -28,7 +28,7 @@ func card(t *testing.T, args map[string]string) (*image.NRGBA, []byte) {
 			t.Fatal(err)
 		}
 	}
-	src, _ := os.ReadFile(filepath.Join(dir, "card.raph")) //nolint:gosec // a test file
+	src, _ := os.ReadFile(filepath.Join(dir, "Drawfile")) //nolint:gosec // a test file
 	instrs, err := Parse(bytes.NewReader(src))
 	if err != nil {
 		t.Fatal(err)

@@ -133,34 +133,9 @@ func TestCommands(t *testing.T) {
 	}
 }
 
-// Without a name, run takes the only .raph file of the current directory.
-func TestRunDefault(t *testing.T) {
-	dir := t.TempDir()
-	t.Chdir(dir)
-	if _, err := run(t, nil, "run"); err == nil || !strings.Contains(err.Error(), "no .raph file") {
-		t.Errorf("no file: %v", err)
-	}
-	src := []byte("FROM scratch (size: 4,4)\nWRITE TO out.png\n")
-	if err := os.WriteFile("star.raph", src, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := run(t, nil, "run"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat("out.png"); err != nil {
-		t.Error("star.raph was not run")
-	}
-	if err := os.WriteFile("card.raph", src, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := run(t, nil, "run"); err == nil || !strings.Contains(err.Error(), "card.raph, star.raph") {
-		t.Errorf("two files: %v", err)
-	}
-}
-
 func TestRun(t *testing.T) {
 	dir := t.TempDir()
-	df := filepath.Join(dir, "card.raph")
+	df := filepath.Join(dir, "Drawfile")
 	src := `ARG fill=#00F
 FROM scratch (size: 20,20; fill: #FFF)
 LAYER (name: top)

@@ -41,16 +41,16 @@ Every step that makes sense on a single image is also a command, with the same n
 
 ## 2. Requirements
 
-- **FR-1** `raphael run [FILE]` runs a Drawfile. A Drawfile is a file ending in `.raph` (2026-12-11; it was a file named `Drawfile`). Without FILE, the only `.raph` file of the current directory runs; none or several is an error. `-` reads it from standard input.
+- **FR-1** `raphael run [FILE]` runs a Drawfile. FILE defaults to `./Drawfile`; `-` reads it from standard input.
 - **FR-2** `raphael run --check [FILE]` reads and checks the Drawfile, then stops without drawing.
 - **FR-3** The whole Drawfile is read, its arguments substituted and every step checked before the first step runs: unknown instructions, objects or parameters, bad values, missing required parameters, undefined arguments and a broken layer sequence (§5) are reported with the line. Nothing is drawn or written.
 - **FR-4** One canvas size for the whole run, set by `FROM`. Every layer has that size. Only `CROP` and the image-wide transforms (§4.8) change it, for all layers at once.
 - **FR-5** Layers form a stack (§4.6). Drawing, masking, filters and layer transforms act on the top layer. `WRITE` flattens a copy of the stack; the run is not changed.
 - **FR-6** At least one `WRITE`, anywhere after `FROM`; each writes the image as it is at that point. At most one `WRITE TO stdout`.
-- **FR-7** Layers left unmerged at a `WRITE` are flattened, and a warning names them: `card.raph:31: warning: 2 layers not merged (photo, shadow)`. Warnings go to standard error and do not change the exit status.
+- **FR-7** Layers left unmerged at a `WRITE` are flattened, and a warning names them: `Drawfile:31: warning: 2 layers not merged (photo, shadow)`. Warnings go to standard error and do not change the exit status.
 - **FR-8** Each instruction that changes one image has a command (§7), with parameters equal to the flags.
 - **FR-9** Arguments: `ARG name[=default]` declares one; `${name}` in a value is replaced by it; `raphael run --arg name=value` (repeatable) sets it. An argument used but neither declared with a default nor set is an error; `--arg` for an undeclared name is an error.
-- **FR-10** Errors name the file, the line and the instruction: `card.raph:12: DRAW rectangle: unknown parameter "colur"`.
+- **FR-10** Errors name the file, the line and the instruction: `Drawfile:12: DRAW rectangle: unknown parameter "colur"`.
 
 ## 3. Syntax
 
