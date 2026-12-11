@@ -1,10 +1,10 @@
 package transform
 
 import (
-	"github.com/dihedron/overlay/command/transform/crop"
-	"github.com/dihedron/overlay/command/transform/flip"
-	"github.com/dihedron/overlay/command/transform/rotate"
-	"github.com/dihedron/overlay/command/transform/zoom"
+	"github.com/dihedron/raphael/command/transform/crop"
+	"github.com/dihedron/raphael/command/transform/flip"
+	"github.com/dihedron/raphael/command/transform/rotate"
+	"github.com/dihedron/raphael/command/transform/zoom"
 )
 
 // Commands is the set of root transform command groups.

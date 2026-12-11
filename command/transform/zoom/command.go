@@ -5,7 +5,7 @@ import (
 	"log/slog"
 
 	"github.com/anthonynsimon/bild/transform"
-	"github.com/dihedron/overlay/command/base"
+	"github.com/dihedron/raphael/command/base"
 )
 
 // Zoom zooms an image.
@@ -13,9 +13,9 @@ type Zoom struct {
 	base.InputCommand
 	base.OutputCommand
 	// Pivot is the point around which the image will be zoomed.
-	Pivot base.Size `short:"p" long:"pivot" description:"The point around which the image will be zoomed, as an (x,y) point" optional:"true"`
+	Pivot base.Size `short:"p" long:"pivot" description:"The point around which the image will be zoomed, as an (x,y) point"`
 	// Factor determines the factor by which the image will be zoomed (>1.0 zooms in, <1.0 zooms out).
-	Factor float64 `short:"f" long:"factor" description:"The factor by which the image will be zoomed (>1.0 zooms in, <1.0 zooms out)" optional:"true" default:"2.0"`
+	Factor float64 `short:"f" long:"factor" description:"The factor by which the image will be zoomed (>1.0 zooms in, <1.0 zooms out)" default:"2.0"`
 }
 
 // Execute is the real implementation of the Zoom command.

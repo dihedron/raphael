@@ -1,28 +1,29 @@
 package main
 
 import (
+	"errors"
 	"os"
 
-	"github.com/dihedron/overlay/command"
+	"github.com/dihedron/raphael/command"
 	"github.com/jessevdk/go-flags"
 )
 
 func main() {
+	os.Exit(run())
+}
+
+// run parses the command line and runs the command; it returns the exit
+// status, so that cleanup runs before the process exits.
+func run() int {
 	defer cleanup()
 
 	options := command.Commands{}
 	if _, err := flags.NewParser(&options, flags.Default).Parse(); err != nil {
-		switch flagsErr := err.(type) {
-		case flags.ErrorType:
-			if flagsErr == flags.ErrHelp {
-				os.Exit(0)
-			}
-			os.Exit(1)
-		case *flags.Error:
-			//fmt.Fprintf(os.Stderr, "error: %s (%T)\n", err, err)
-			os.Exit(1)
-		default:
-			os.Exit(1)
+		var flagsErr *flags.Error
+		if errors.As(err, &flagsErr) && flagsErr.Type == flags.ErrHelp {
+			return 0
 		}
+		return 1
 	}
+	return 0
 }

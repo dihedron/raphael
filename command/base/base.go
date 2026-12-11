@@ -19,7 +19,7 @@ import (
 // InputCommand is the base command for commands that take an input file.
 type InputCommand struct {
 	// Input is the name of the input file.
-	Input flags.Filename `short:"i" long:"input" description:"The name of the input file or - for STDIN" optional:"true" default:"-"`
+	Input flags.Filename `short:"i" long:"input" description:"The name of the input file or - for STDIN" default:"-"`
 }
 
 // ReadInput reads the input image from the input stream.
@@ -39,7 +39,7 @@ func (cmd *InputCommand) ReadInput() (image.Image, error) {
 			slog.Error("error opening input file", "name", cmd.Input, "error", err)
 			return nil, err
 		}
-		defer input.(io.ReadCloser).Close()
+		defer func() { _ = input.(io.ReadCloser).Close() }()
 	}
 
 	// decode the base image
@@ -55,20 +55,17 @@ func (cmd *InputCommand) ReadInput() (image.Image, error) {
 // OutputCommand is the base command for commands that produce an output file.
 type OutputCommand struct {
 	// Output is the name of the output file.
-	Output flags.Filename `short:"o" long:"output" description:"The name of the output file or - for STDOUT" optional:"true" default:"-"`
+	Output flags.Filename `short:"o" long:"output" description:"The name of the output file or - for STDOUT" default:"-"`
 	// Format is the output format, if an output filename is not specified; it is used for chaining.
-	Format string `short:"x" long:"format" description:"Format of the output image" optional:"true" choice:"jpeg" choice:"jpg" choice:"png" choice:"gif" choice:"bmp" default:"png"`
-	// DPI is the image resolution in Dots Per Inch.
-	DPI float64 `short:"d" long:"dpi" description:"The image resolution in DPI - Dots Per Inch" optional:"true" default:"72"`
+	Format string `short:"x" long:"format" description:"Format of the output image" choice:"jpeg" choice:"jpg" choice:"png" choice:"gif" choice:"bmp" default:"png"`
 }
 
 // OutputStream returns an io.Writer for the output file.
-func (cmd *OutputCommand) WriteOutput(img image.Image) error {
+// The error of closing the output file is returned too: a full disk may only
+// show there.
+func (cmd *OutputCommand) WriteOutput(img image.Image) (err error) {
 	// open the output stream
-	var (
-		output io.Writer
-		err    error
-	)
+	var output io.Writer
 
 	if cmd.Output == "-" {
 		// writing image to standard output
@@ -93,11 +90,18 @@ func (cmd *OutputCommand) WriteOutput(img image.Image) error {
 		slog.Debug("writing output to file", "name", cmd.Output, "format", cmd.Format)
 
 		// open the output file
-		if output, err = os.Create(string(cmd.Output)); err != nil {
+		var f *os.File
+		if f, err = os.Create(string(cmd.Output)); err != nil {
 			slog.Error("error opening output file", "name", cmd.Output, "error", err)
 			return err
 		}
-		defer output.(io.WriteCloser).Close()
+		defer func() {
+			if cerr := f.Close(); cerr != nil && err == nil {
+				slog.Error("error closing output file", "name", cmd.Output, "error", cerr)
+				err = cerr
+			}
+		}()
+		output = f
 	}
 
 	// encode the output image

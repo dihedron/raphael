@@ -1,10 +1,10 @@
 package info
 
 import (
-	"github.com/dihedron/overlay/command/info/height"
-	"github.com/dihedron/overlay/command/info/sample"
-	"github.com/dihedron/overlay/command/info/size"
-	"github.com/dihedron/overlay/command/info/width"
+	"github.com/dihedron/raphael/command/info/height"
+	"github.com/dihedron/raphael/command/info/sample"
+	"github.com/dihedron/raphael/command/info/size"
+	"github.com/dihedron/raphael/command/info/width"
 )
 
 // Commands is the set of root info command groups.

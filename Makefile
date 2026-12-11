@@ -1,4 +1,4 @@
-_APPLICATION_NAME := overlay
+_APPLICATION_NAME := raphael
 _APPLICATION_VERSION_MAJOR := 1
 _APPLICATION_VERSION_MINOR := 1
 _APPLICATION_VERSION_PATCH := 0
@@ -16,5 +16,6 @@ _APPLICATION_METADATA_PACKAGE=$$(grep "module .*" go.mod | sed 's/module //gi')/
 
 include help.mk
 include go.mk
+include release.mk
 -include custom.mk
 -include _test/test.mk

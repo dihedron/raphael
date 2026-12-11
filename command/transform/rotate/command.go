@@ -5,7 +5,7 @@ import (
 	"log/slog"
 
 	"github.com/anthonynsimon/bild/transform"
-	"github.com/dihedron/overlay/command/base"
+	"github.com/dihedron/raphael/command/base"
 )
 
 // Rotate rotates an image.
@@ -13,11 +13,11 @@ type Rotate struct {
 	base.InputCommand
 	base.OutputCommand
 	// Angle is the angle in degrees to rotate the image.
-	Angle float64 `short:"a" long:"angle" description:"The angle in degrees to rotate the image" optional:"true" default:"90"`
+	Angle float64 `short:"a" long:"angle" description:"The angle in degrees to rotate the image" default:"90"`
 	// Pivot is the point around which the image will be rotated.
-	Pivot base.Size `short:"p" long:"pivot" description:"The point around which the image will be rotated, as an (x,y) point" optional:"true"`
+	Pivot base.Size `short:"p" long:"pivot" description:"The point around which the image will be rotated, as an (x,y) point"`
 	// ResizeBounds determines whether the output image should be resized to fit the rotated image.
-	ResizeBounds bool `short:"r" long:"resize-bounds" description:"Whether the output image should be resized to fit the rotated image" optional:"true"`
+	ResizeBounds bool `short:"r" long:"resize-bounds" description:"Whether the output image should be resized to fit the rotated image"`
 }
 
 // Execute is the real implementation of the Rotate command.
