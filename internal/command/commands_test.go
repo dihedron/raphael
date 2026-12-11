@@ -169,18 +169,18 @@ WRITE TO out.png
 		t.Error("a missing Drawfile was accepted")
 	}
 	// an error in an included file names that file, not the one that runs
-	if err := os.WriteFile(filepath.Join(dir, "frame.raph"), []byte("LAYER\nDRAW rectangle (colur: #FFF)\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "frame.Drawfile"), []byte("LAYER\nDRAW rectangle (colur: #FFF)\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	inc := filepath.Join(dir, "inc.raph")
-	if err := os.WriteFile(inc, []byte("FROM scratch (size: 4,4)\nINCLUDE frame.raph\nWRITE TO out.png\n"), 0o600); err != nil {
+	inc := filepath.Join(dir, "inc.Drawfile")
+	if err := os.WriteFile(inc, []byte("FROM scratch (size: 4,4)\nINCLUDE frame.Drawfile\nWRITE TO out.png\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := run(t, nil, "run", "--check", inc); err == nil || !strings.HasPrefix(err.Error(), `frame.raph:2: DRAW rectangle: unknown parameter "colur"`) {
+	if _, err := run(t, nil, "run", "--check", inc); err == nil || !strings.HasPrefix(err.Error(), `frame.Drawfile:2: DRAW rectangle: unknown parameter "colur"`) {
 		t.Errorf("included error %v", err)
 	}
 	// --allow-parents lets the Drawfile write one level up
-	up := filepath.Join(dir, "sub", "up.raph")
+	up := filepath.Join(dir, "sub", "up.Drawfile")
 	if err := os.MkdirAll(filepath.Dir(up), 0o750); err != nil {
 		t.Fatal(err)
 	}

@@ -239,7 +239,7 @@ They act on every layer.
 
 - The path is literal (no `${...}`), relative to the directory of the Drawfile that runs, and confined like every other path (T-1, `--allow-paths`). An included file may include others.
 - Included files are read when the Drawfile is checked, not when it runs, so that `--check` and §5 see every step.
-- Errors and warnings in an included file name that file and its line: `frame.raph:3: DRAW rectangle: unknown parameter "colur"`.
+- Errors and warnings in an included file name that file and its line: `frame.Drawfile:3: DRAW rectangle: unknown parameter "colur"`.
 - Limits (T-3): at most 8 nested includes; a file that includes itself, directly or through others, is an error; each file at most 1 MiB, and at most 10,000 instructions in all, includes counted.
 
 ## 5. The layer sequence, checked before the run
@@ -327,6 +327,7 @@ Open:
 - **D-8** (step 4) As written in 0.3.0, `LOWER` and `RAISE` did the same thing (both swap the top two layers). They now take `steps` and are inverse rotations of the top `steps + 1` layers; with `steps: 1` both swap.
 - **D-7** (OI-7) Order of work, approved: (1) value types, the compositor and the document; (2) the Drawfile parser, checker and runner with `ARG`, `FROM`, `DRAW` of today's shapes, `LAYER`, `MERGE`, `WRITE`; (3) the commands moved to `<action> <object>`; (4) the rest of §4, a group at a time. `v2.0.0` after (3); the groups of (4) in minor releases. Step 2 also has `LOAD`, and the ported transforms (`CROP rectangle`, `ROTATE`, `FLIP`, `SCALE image`).
 - **OI-8 More output formats.** WebP and TIFF encoders are not in `golang.org/x/image` (it decodes WebP only); a pure-Go encoder would be a new dependency. Leave out?
+- **D-11** The file is called `Drawfile` (owner, 2026-12-11): `raphael run` without a name reads `./Drawfile`; another Drawfile is named on the command line, by convention `name.Drawfile`. A `.raph` extension was tried and reverted before any release.
 - **D-10** `--allow-parents N`, asked by the owner on 2026-12-11: a Drawfile may read and write up to N directories above its own (siblings included, as `../shared/x.png`), at most 8, never the root of the file system.
 - **D-9** (OI-9) `INCLUDE <file>` (§4.10), decided by the owner on 2026-12-11: a literal path, expanded at the check, the rest of the rules unchanged.
 - **OI-10 System fonts.** `font` by family name (`font: "DejaVu Sans"`) needs a font lookup per platform; the built-in Go fonts and paths may be enough.
