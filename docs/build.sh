@@ -47,14 +47,15 @@ out=build/docs stage=build/docs/theme
 rm -rf "$out"
 mkdir -p "$stage/fonts" "$stage/images" "$out/themes"
 cp docs/theme/*.yaml "$stage/"
-cp docs/theme/fonts/* "$stage/fonts/"
+(cd docs/theme/fonts && sha256sum -c --quiet SHA256SUMS)
+cp docs/theme/fonts/*.ttf docs/theme/fonts/OFL-Cardo.txt "$stage/fonts/"
 cp docs/common/artwork/logo.png "$stage/images/"
 "$aldvs" theme pack --force -o "$out/themes" "$stage" >/dev/null
 
 for d in "${documents[@]}"; do
 	pdf="$out/raphael-${FILE_NAMES[$d]}-$version.pdf"
 	echo "docs: $pdf"
-	"$aldvs" document convert -q -b pdf -O pdfua=1 --theme-dir "$out/themes" --theme raphael-docs \
+	"$aldvs" document convert -q -b pdf -O pdfua=1 --theme-dir "$out/themes" --theme raphael-manual \
 		-a revnumber="$version" -a revdate="$date" -o "$pdf" "docs/$d.adoc"
 done
 rm -rf "$stage" "$out/themes"

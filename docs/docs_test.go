@@ -77,7 +77,7 @@ func table(b *strings.Builder, opts []*flags.Option, skip ...string) {
 		b.WriteString("No parameters.\n\n")
 		return
 	}
-	b.WriteString("[cols=\"3,3,2,6\",options=\"header\"]\n|===\n|Parameter |Value |Default |Meaning\n\n")
+	b.WriteString("[cols=\"4,3,2,5\",options=\"header\"]\n|===\n|Parameter |Value |Default |Meaning\n\n")
 	b.WriteString(strings.Join(rows, "\n\n") + "\n|===\n\n")
 }
 
