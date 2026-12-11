@@ -23,7 +23,6 @@ New in 2.1.0:
 Known limits (open issues of `.specs/raphael-drawfile.md`):
 
 - Output only in PNG, JPEG, GIF and BMP (OI-8).
-- No `INCLUDE` to share steps between Drawfiles (OI-9).
 - Fonts by path or the built-in Go fonts, not by family name (OI-10).
 - Blurs and feathers fade slightly (by about 2/255) near the edge of the canvas.
 
@@ -89,6 +88,7 @@ raphael run --check card.raph     # check it, draw nothing
 - `DRAW`, `MASK`, `CROP`, `APPLY` and `ROTATE`, `FLIP`, `SCALE`, `EXTEND image` take the same parameters as the commands, as `name: value`. `MASK` and `APPLY` act on the top layer.
 - `LAYER` pushes a transparent layer, and `LOAD <file>` pushes a layer holding an image (`into: top` draws it into the current layer instead). `MERGE` composites the top layer onto the one below, with its `opacity` and one of 25 blend modes (`multiply`, `screen`, `overlay`, `soft-light`, `difference`, `hue`, `erase`, ...).
 - `DUPLICATE` copies the top layer, `DROP` discards it, `LOWER`/`RAISE (steps)` reorder the stack, `SET layer (opacity; blend; name)` changes it, and `MOVE`, `ROTATE`, `SCALE`, `FLIP`, `SHEAR layer` transform its content inside the canvas.
+- `INCLUDE <file>` puts the instructions of another Drawfile where it stands, to share arguments and steps.
 - `ARG name=default` declares an argument; `${name}` uses it; `--arg name=value` sets it.
 - `WRITE TO <file>` or `WRITE TO stdout (format: jpeg)` writes the image; there may be several.
 

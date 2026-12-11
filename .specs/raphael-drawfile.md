@@ -1,7 +1,7 @@
 # raphael: the Drawfile, and one command line for every operation
 
-- **Document version:** `0.4.0`
-- **Status:** Approved by the owner on 2026-12-11, with `LOAD` (§4.6) added; built in the order of OI-7: steps 1 to 3 in `v2.0.0`, step 4 (every group of §4) in `v2.1.0`. 0.4.0 gives `LOWER` and `RAISE` a `steps` count (D-8).
+- **Document version:** `0.5.0`
+- **Status:** Approved by the owner on 2026-12-11, with `LOAD` (§4.6) added; built in the order of OI-7: steps 1 to 3 in `v2.0.0`, step 4 (every group of §4) in `v2.1.0`. 0.4.0 gives `LOWER` and `RAISE` a `steps` count (D-8). 0.5.0 adds `INCLUDE` (§4.10, D-9), asked by the owner on 2026-12-11.
 - **Baseline:** `.specs/raphael_specification.md`, `.specs/raphael-fixes.md`.
 - **Version:** the command line changes (§7), so the release is `v2.0.0`.
 
@@ -233,6 +233,15 @@ They act on every layer.
 - `WRITE TO <path> (quality)`: the format comes from the extension (`.png`, `.jpg`, `.jpeg`, `.gif`, `.bmp`); `quality` is for JPEG (1 to 100, default 90).
 - `WRITE TO stdout (format; quality)`: `format` defaults to `png`.
 
+### 4.10 `INCLUDE`
+
+`INCLUDE <file>` puts the instructions of another Drawfile where it stands, as if they were written there: they share the arguments, the stack and the rules of §5 with the including file, so a shared file of `ARG`s, a frame of steps or a whole tail of `MERGE`s and `WRITE`s can be included.
+
+- The path is literal (no `${...}`), relative to the directory of the Drawfile that runs, and confined like every other path (T-1, `--allow-paths`). An included file may include others.
+- Included files are read when the Drawfile is checked, not when it runs, so that `--check` and §5 see every step.
+- Errors and warnings in an included file name that file and its line: `frame.raph:3: DRAW rectangle: unknown parameter "colur"`.
+- Limits (T-3): at most 8 nested includes; a file that includes itself, directly or through others, is an error; each file at most 1 MiB, and at most 10,000 instructions in all, includes counted.
+
 ## 5. The layer sequence, checked before the run
 
 The checker counts the stack along the file. These are errors, with the line: a `MERGE`, `LOWER`, `RAISE`, `DROP` or `SET layer` that would act on the base layer; more layers than the limit (T-2); no `WRITE`; two `WRITE TO stdout`; `FROM` missing, repeated or not first. Unmerged layers at a `WRITE` are a warning (FR-7).
@@ -282,7 +291,7 @@ A Drawfile may come from someone else, like a Dockerfile from the Internet. `rap
 | :--- | :--- | :--- |
 | **T-1** A path in the Drawfile (`WRITE TO ../../.bashrc`, `DRAW image (path: /etc/shadow)`), also through an `ARG` | Overwrite or probe files outside the project. | All paths are opened through `os.Root` on the Drawfile's directory: absolute paths and `..` that leave it are errors. `--allow-paths=DIR` (repeatable) adds a directory. |
 | **T-2** A huge canvas, many layers, a decompression bomb, a large blur or many points | Memory or CPU exhaustion. | Limits, each with a flag: canvas at most 100 megapixels (`--max-pixels`), checked again after every `SCALE`, `EXTEND` and `ROTATE image`; at most 32 layers (`--max-layers`); an image's size is read with `image.DecodeConfig` and checked before it is decoded; blur radius at most 250; at most 10,000 points in `points` and `d`. Measured by `BenchmarkLimits` (pkg/ops): a 250-pixel blur, feather or shadow costs about 0.63 s and 25 MB per megapixel (16 cores), about a minute and 2.5 GB at the canvas limit; the time of a whole Drawfile is bounded by the caller. |
-| **T-3** A huge or hostile Drawfile or argument | The parser loops or allocates without bound. | At most 1 MiB of Drawfile and 10,000 instructions; a value after substitution at most 64 KiB; the replacement is not read again, so arguments cannot expand recursively; the parser is fuzzed (AC-11). |
+| **T-3** A huge or hostile Drawfile or argument | The parser loops or allocates without bound. | At most 1 MiB a Drawfile and 10,000 instructions in all, `INCLUDE`d files counted; at most 8 nested `INCLUDE`s, and none that loops; a value after substitution at most 64 KiB; the replacement is not read again, so arguments cannot expand recursively; the parser is fuzzed (AC-11). |
 | **T-4** A crafted image or font | The decoder or the font parser panics. | Dependencies kept current (`govulncheck`); a panic in a step is recovered and reported as that step's error. |
 | **T-5** Error messages | Quoting a file's content. | Messages name the path and the error, never the content. |
 
@@ -299,6 +308,7 @@ A Drawfile may come from someone else, like a Dockerfile from the Internet. `rap
 - **AC-9** `FROM scratch (size: 20000,20000)` fails with the pixel limit; so does `SCALE image (factor: 100)` on a 2000×2000 canvas; a PNG header claiming 100,000×100,000 fails before decoding.
 - **AC-10** Two layers left at `WRITE` give one warning naming them, and exit 0.
 - **AC-12** `LOAD a.png (point: 10,10)` pushes a layer with the image at `10,10`, the rest transparent; with `into: top` after `FROM scratch` the image is on the base canvas and the stack has one layer.
+- **AC-13** A Drawfile that `INCLUDE`s a file of `ARG`s and one of steps gives the same image as the same instructions written out; a typo in the included file is reported with its name and line; an include outside the directory, one that includes itself, and nesting deeper than 8 fail at `--check`.
 - **AC-11** Fuzz targets for the Drawfile parser and the SVG path parser; their seeds (the Drawfiles and paths in `testdata/`) run in `go test`.
 
 ## 11. Decisions and open issues
@@ -317,5 +327,5 @@ Open:
 - **D-8** (step 4) As written in 0.3.0, `LOWER` and `RAISE` did the same thing (both swap the top two layers). They now take `steps` and are inverse rotations of the top `steps + 1` layers; with `steps: 1` both swap.
 - **D-7** (OI-7) Order of work, approved: (1) value types, the compositor and the document; (2) the Drawfile parser, checker and runner with `ARG`, `FROM`, `DRAW` of today's shapes, `LAYER`, `MERGE`, `WRITE`; (3) the commands moved to `<action> <object>`; (4) the rest of §4, a group at a time. `v2.0.0` after (3); the groups of (4) in minor releases. Step 2 also has `LOAD`, and the ported transforms (`CROP rectangle`, `ROTATE`, `FLIP`, `SCALE image`).
 - **OI-8 More output formats.** WebP and TIFF encoders are not in `golang.org/x/image` (it decodes WebP only); a pure-Go encoder would be a new dependency. Leave out?
-- **OI-9 Reuse.** `INCLUDE file` to share steps between Drawfiles; later?
+- **D-9** (OI-9) `INCLUDE <file>` (§4.10), decided by the owner on 2026-12-11: a literal path, expanded at the check, the rest of the rules unchanged.
 - **OI-10 System fonts.** `font` by family name (`font: "DejaVu Sans"`) needs a font lookup per platform; the built-in Go fonts and paths may be enough.

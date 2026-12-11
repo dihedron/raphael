@@ -145,7 +145,7 @@ WRITE TO stdout (format: jpeg; quality: 80)
 	var stdout bytes.Buffer
 	var warnings []string
 	prog.opts.Stdout = &stdout
-	prog.opts.Warn = func(line int, msg string) { warnings = append(warnings, msg) }
+	prog.opts.Warn = func(_ string, line int, msg string) { warnings = append(warnings, msg) }
 	if err := prog.Run(); err != nil {
 		t.Fatal(err)
 	}
@@ -234,7 +234,7 @@ WRITE TO card.png
 		t.Fatal(err)
 	}
 	var warnings []string
-	prog.opts.Warn = func(line int, msg string) { warnings = append(warnings, msg) }
+	prog.opts.Warn = func(_ string, line int, msg string) { warnings = append(warnings, msg) }
 	if err := prog.Run(); err != nil {
 		t.Fatal(err)
 	}

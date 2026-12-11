@@ -2045,6 +2045,12 @@ Show the version and exit.
 
 ==== Instructions without a command
 
+===== `INCLUDE <file>`
+
+Put the instructions of another Drawfile here.
+
+No parameters.
+
 ===== `LAYER`
 
 Push a transparent layer.
