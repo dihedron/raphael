@@ -818,7 +818,7 @@ Write text.
 |`font`
 |text
 |`+go+`
-|+A font file, a built-in Go font (go, go-bold, go-italic, go-bold-italic, go-medium, go-mono, go-mono-bold, go-smallcaps) or, in a Drawfile, a name given with LOAD "name" FROM+
+|+A font file, a built-in Go font (go, go-bold, go-italic, go-bold-italic, go-medium, go-mono, go-mono-bold, go-smallcaps), a family name in the font directories ("DejaVu Sans Bold") or, in a Drawfile, a font loaded with LOAD FROM+
 
 |`font-size`
 |number
@@ -1282,7 +1282,7 @@ Keep the inside of the letters.
 |`font`
 |text
 |`+go+`
-|+A font file, a built-in Go font (go, go-bold, go-italic, go-bold-italic, go-medium, go-mono, go-mono-bold, go-smallcaps) or, in a Drawfile, a name given with LOAD "name" FROM+
+|+A font file, a built-in Go font (go, go-bold, go-italic, go-bold-italic, go-medium, go-mono, go-mono-bold, go-smallcaps), a family name in the font directories ("DejaVu Sans Bold") or, in a Drawfile, a font loaded with LOAD FROM+
 
 |`font-size`
 |number
@@ -1607,7 +1607,7 @@ Cut the image to the letters.
 |`font`
 |text
 |`+go+`
-|+A font file, a built-in Go font (go, go-bold, go-italic, go-bold-italic, go-medium, go-mono, go-mono-bold, go-smallcaps) or, in a Drawfile, a name given with LOAD "name" FROM+
+|+A font file, a built-in Go font (go, go-bold, go-italic, go-bold-italic, go-medium, go-mono, go-mono-bold, go-smallcaps), a family name in the font directories ("DejaVu Sans Bold") or, in a Drawfile, a font loaded with LOAD FROM+
 
 |`font-size`
 |number
@@ -2018,6 +2018,16 @@ Run a Drawfile.
 |—
 |+Let the Drawfile read and write in this directory too (repeatable)+
 
+|`font-dir`
+|text, repeatable
+|—
+|+Find fonts by name in this directory too (repeatable; also RAPHAEL_FONT_DIRS)+
+
+|`system-fonts`
+|true or false
+|—
+|+Find fonts by name among the system's fonts too (also RAPHAEL_SYSTEM_FONTS=true)+
+
 |`allow-parents`
 |integer
 |`+0+`
@@ -2032,6 +2042,25 @@ Run a Drawfile.
 |integer
 |`+32+`
 |+The most layers, the base included+
+|===
+
+==== `raphael fonts`
+
+List the fonts found by name.
+
+[cols="4,3,2,5",options="header"]
+|===
+|Parameter |Value |Default |Meaning
+
+|`font-dir`
+|text, repeatable
+|—
+|+Look in this directory too (repeatable; also RAPHAEL_FONT_DIRS)+
+
+|`system-fonts`
+|true or false
+|—
+|+Look among the system's fonts too (also RAPHAEL_SYSTEM_FONTS=true)+
 |===
 
 ==== `raphael version`
@@ -2080,9 +2109,9 @@ Push a transparent layer.
 |+How the layer mixes with the ones below+
 |===
 
-===== `LOAD "name" FROM <file>`
+===== `LOAD FROM <file> [AS <name>]`
 
-Load a font file under a name, for the `font` of `DRAW text`, `MASK text` and `CROP text`; it may come before `FROM`.
+Load a font file, by the names in it or under the name after `AS`, for the `font` of `DRAW text`, `MASK text` and `CROP text`; it may come before `FROM`.
 
 No parameters.
 

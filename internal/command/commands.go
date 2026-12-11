@@ -22,6 +22,7 @@ type Commands struct {
 	Extend  Extend          `command:"extend" description:"Grow the canvas"`
 	Show    Show            `command:"show" description:"Show facts about an image"`
 	Run     Run             `command:"run" description:"Run a Drawfile"`
+	Fonts   Fonts           `command:"fonts" description:"List the fonts found by name"`
 	Version version.Version `command:"version" description:"Show the version and exit"`
 }
 

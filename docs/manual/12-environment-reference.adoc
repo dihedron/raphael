@@ -10,6 +10,12 @@ The log's level: `debug`, `info`, `warn`, `error` or `off`. Default: `off`, no l
 RAPHAEL_LOG_STREAM::
 Where the log goes: `stderr` (the default), `stdout`, or `file`, which writes `raphael-<process id>.log` in the current directory. Do not send it to `stdout` when an image goes there too: the log would corrupt the image.
 
+RAPHAEL_FONT_DIRS::
+More directories in which `font:` finds fonts by name, a list like `PATH` (`:` between directories, `;` on Windows), looked in after `--font-dir` and before the `fonts` directory next to the Drawfile.
+
+RAPHAEL_SYSTEM_FONTS::
+`true` looks among the fonts installed on the system too, as `--system-fonts` does. Default: off.
+
 RAPHAEL_CPU_PROFILE::
 A file to write a Go CPU profile to, for `go tool pprof`. For developers.
 

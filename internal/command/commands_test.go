@@ -211,3 +211,35 @@ WRITE TO out.png
 		t.Error("a write outside the directory was accepted")
 	}
 }
+
+func TestFonts(t *testing.T) {
+	font, err := os.ReadFile("../../_test/Economica/Economica-Bold.ttf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, b := t.TempDir(), t.TempDir()
+	for _, d := range []string{a, b} {
+		if err := os.WriteFile(filepath.Join(d, "b.ttf"), font, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("RAPHAEL_FONT_DIRS", "")
+	t.Setenv("RAPHAEL_SYSTEM_FONTS", "")
+	out, err := run(t, nil, "fonts", "--font-dir", a, "--font-dir", b)
+	want := "Economica Bold\t" + filepath.Join(a, "b.ttf") + "\nEconomica Bold\t" + filepath.Join(b, "b.ttf") + " (shadowed)\n"
+	if err != nil || out != want {
+		t.Errorf("fonts: %q %v, want %q", out, err, want)
+	}
+	// a family name works from the command line too
+	t.Setenv("RAPHAEL_FONT_DIRS", a)
+	img := filepath.Join(a, "x.png")
+	if _, err := run(t, nil, "draw", "canvas", "--size", "40,40", "-o", img); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(t, nil, "draw", "text", "--point", "0,0", "--text", "M", "--font", "economica bold", "-i", img, "-o", img); err != nil {
+		t.Errorf("--font economica bold: %v", err)
+	}
+	if _, err := run(t, nil, "draw", "text", "--point", "0,0", "--text", "M", "--font", "Helvetica", "-i", img, "-o", img); err == nil || !strings.Contains(err.Error(), "no font named") {
+		t.Errorf("--font Helvetica: %v", err)
+	}
+}

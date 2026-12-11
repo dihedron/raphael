@@ -85,19 +85,36 @@ A file named `scratch` or `stdin` is written `./scratch`.
 
 === Fonts by name
 
-`LOAD "name" FROM <file>` loads a TrueType or OpenType font file under a name; `font: name` in `DRAW text`, `MASK text` and `CROP text` then uses it, as it uses a built-in font:
+`font:` in `DRAW text`, `MASK text` and `CROP text` takes a font's family name, as it is installed: `font: Economica Bold`, or `font: economica` for the regular style. Case and runs of spaces do not count. No `LOAD` is needed for a font in one of the font directories, which raphael looks in, in this order:
+
+. each `--font-dir DIR` of `raphael run` (repeatable), then those of `RAPHAEL_FONT_DIRS`, a list like `PATH`;
+. a `fonts` directory next to the Drawfile;
+. with `--system-fonts`, or `RAPHAEL_SYSTEM_FONTS=true`, the fonts installed on the system: on Linux `~/.local/share/fonts`, `~/.fonts`, `/usr/local/share/fonts` and `/usr/share/fonts`; on macOS `~/Library/Fonts`, `/Library/Fonts` and `/System/Library/Fonts`; on Windows the user's and `%WINDIR%\Fonts`.
+
+The first font of a name wins. `raphael fonts` lists the names it finds, with their files, and marks those a font found earlier hides; it takes `--font-dir` and `--system-fonts` too, and looks in `fonts` in the current directory.
 
 [source,text]
 ----
-LOAD "Economica" FROM fonts/Economica-Bold.ttf
 FROM scratch (size: 800,200; fill: #F4F1EA)
-DRAW text (point: 50%,50%; anchor: centre; text: Hello; font: Economica; font-size: 72)
+DRAW text (point: 50%,50%; anchor: centre; text: Hello; font: Economica Bold; font-size: 72)
 WRITE TO hello.png
 ----
 
-* The name is quoted when it has spaces; it is looked up before the built-in fonts and the paths, it cannot be the name of a built-in font, and it is given once.
-* The line may come before `FROM`, like `ARG`; a name is known from its line on.
+The system's fonts are off by default: with them, the same Drawfile draws differently on two machines.
+
+`LOAD FROM <file> [AS <name>]` loads a TrueType or OpenType font file kept elsewhere, for instance next to the Drawfile:
+
+[source,text]
+----
+LOAD FROM art/Economica-Bold.ttf                # font: Economica Bold
+LOAD FROM art/Economica-Bold.ttf AS Title Face  # font: Title Face
+----
+
+* Without `AS`, the font answers to the names in its file, as a font in a font directory does. With `AS`, to that name only; it cannot be the name of a built-in font, and it is given once.
+* A loaded font comes before the built-in fonts, the files and the font directories. The line may come before `FROM`, like `ARG`; a name is known from its line on.
 * The file is read when the line runs, through the same confinement as every path (<<safety>>), at most 32 MiB, and must be a font.
+
+`font:` also takes a file, when its value has a `/` or ends in `.ttf` or `.otf`: `font: art/Economica-Bold.ttf`.
 
 === Including other Drawfiles
 

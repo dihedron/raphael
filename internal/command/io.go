@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/dihedron/raphael/pkg/document"
+	"github.com/dihedron/raphael/pkg/fontdir"
 	"github.com/dihedron/raphael/pkg/ops"
 	"github.com/dihedron/raphael/pkg/value"
 	"github.com/jessevdk/go-flags"
@@ -86,6 +87,10 @@ func (c *Command[T, P]) Execute([]string) error {
 	if err != nil {
 		return err
 	}
+	// fonts by name: the directories of the environment (§4.11)
+	finder := fontdir.NewFinder(fontdir.Dirs(nil, "", false), nil)
+	defer finder.Close()
+	d.FindFont = finder.Open
 	if err := P(&c.Op).Apply(d); err != nil {
 		return err
 	}
