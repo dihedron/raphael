@@ -1,0 +1,180 @@
+# Every Drawfile construct in one image: a sheet of the shapes, the
+# filters, the masks and the layer instructions, then a series of crops.
+#
+#   raphael run _test/showcase.Drawfile
+#   raphael run _test/showcase.Drawfile --arg title="Raphael" > badge.jpg
+ARG title="Everything raphael draws"
+ARG out=showcase.png
+# an ARG without a default must be set with --arg, if it is used
+ARG photo
+
+INCLUDE showcase-style.Drawfile
+
+FROM scratch (size: 1200,1100; fill: "linear 0,0 0,100% ${paper}@0 #E4DCCB@1")
+
+# ---- the title, with the layer instructions ----
+LAYER (name: title)
+DRAW text (point: 50%,40; anchor: centre; text: ${title}; font-size: 56)
+DUPLICATE (name: echo; opacity: 0.35; blend: multiply)
+SET layer (name: shadow; blend: darken)
+MOVE layer (offset: 4,4)
+APPLY blur (radius: 2)
+# the shadow goes under the title and back above it, where MERGE folds it
+# into the title layer (a layer merged onto keeps its own opacity)
+LOWER (steps: 1)
+RAISE (steps: 1)
+LAYER (name: scrap)
+DRAW rectangle (point: 0,0; size: 100%,100%; fill: ${accent})
+DROP
+MERGE
+MERGE
+
+# ---- the shapes: two rows of eight cells, 150 pixels wide ----
+DRAW text (point: 20,95; text: "DRAW: shapes, text and images"; font: Caption; font-size: 26)
+DRAW rectangle (point: 25,135; size: 100,70; corner: 12; fill: ${brand})
+DRAW circle (point: 225,170; radius: 38; fill: "radial 225,170 38 #FFFFFF@0 ${accent}@1")
+DRAW ellipse (point: 375,170; radius: 60,30; fill: none; dash: 10,5)
+DRAW arc (point: 525,185; radius: 50,40; range: 180,360; fill: none; stroke-width: 6; line-cap: round)
+DRAW sector (point: 675,170; radius: 40; range: -60,240; fill: ${accent}; stroke: none)
+DRAW ring (point: 825,170; radius: 40,24; fill: "conic 825,170 0 #FF8800@0 #8800FF@50% #FF8800@100%"; stroke: none)
+DRAW line (from: 920,140; to: 1030,200; stroke-width: 8; line-cap: round)
+DRAW polyline (points: "1065,200 1090,140 1115,200 1140,140"; fill: none; line-join: round; opacity: 0.6)
+
+DRAW polygon (points: "25,330 75,260 125,330"; fill: ${accent})
+DRAW regular-polygon (point: 225,295; radius: 40; sides: 6; rotate: 30; fill: none)
+DRAW star (point: 375,295; points: 5; radius: 42,17; fill: #FFC800; stroke: none)
+DRAW path (d: "M460 300 q15 -30 30 0 t30 0 t30 0"; fill: none; line-cap: round)
+DRAW text (point: 675,295; anchor: centre; text: "Aa"; font: Economica/Economica-Regular.ttf; font-size: 60; rotate: -8)
+DRAW text (point: 825,295; anchor: centre; width: 130; align: centre; line-spacing: 0.9; text: "go-mono, wrapped in two lines"; font: go-mono; font-size: 14)
+DRAW image (path: apple.png; point: 945,255; size: 0,80; rotate: 10)
+LOAD apple.png (into: top; point: 1085,255; size: 0,80; opacity: 0.5)
+
+# ---- the filters: a photo per filter, six to a row ----
+DRAW text (point: 20,365; text: "APPLY: the filters"; font: Caption; font-size: 26)
+LOAD test.jpg (point: 10,400; size: 180,0; name: original)
+MERGE
+LOAD test.jpg (point: 210,400; size: 180,0; name: blur)
+APPLY blur (radius: 3)
+MERGE
+LOAD test.jpg (point: 410,400; size: 180,0; name: sharpen)
+APPLY sharpen
+MERGE
+LOAD test.jpg (point: 610,400; size: 180,0; name: unsharp)
+APPLY unsharp (radius: 2; amount: 1.5)
+MERGE
+LOAD test.jpg (point: 810,400; size: 180,0; name: brightness)
+APPLY brightness (amount: 0.3)
+MERGE
+LOAD test.jpg (point: 1010,400; size: 180,0; name: contrast)
+APPLY contrast (amount: 0.5)
+MERGE
+LOAD test.jpg (point: 10,540; size: 180,0; name: saturation)
+APPLY saturation (amount: 1)
+MERGE
+LOAD test.jpg (point: 210,540; size: 180,0; name: hue)
+APPLY hue (angle: 120)
+MERGE
+LOAD test.jpg (point: 410,540; size: 180,0; name: gamma)
+APPLY gamma (amount: 1.8)
+MERGE
+LOAD test.jpg (point: 610,540; size: 180,0; name: grayscale)
+APPLY grayscale
+MERGE
+LOAD test.jpg (point: 810,540; size: 180,0; name: sepia)
+APPLY sepia
+MERGE
+LOAD test.jpg (point: 1010,540; size: 180,0; name: invert)
+APPLY invert
+MERGE
+LOAD test.jpg (point: 10,680; size: 180,0; name: threshold)
+APPLY threshold (level: 140)
+MERGE
+LOAD test.jpg (point: 210,680; size: 180,0; name: emboss)
+APPLY emboss
+MERGE
+LOAD test.jpg (point: 410,680; size: 180,0; name: edges)
+APPLY edges
+MERGE
+LOAD test.jpg (point: 610,680; size: 180,0; name: noise)
+APPLY noise (amount: 0.2; monochrome: true; seed: 7)
+MERGE
+LOAD test.jpg (point: 810,680; size: 180,0; name: tint)
+APPLY tint (fill: ${accent}; amount: 0.5)
+MERGE
+LOAD test.jpg (point: 1010,680; size: 180,0; name: shadow)
+MASK rectangle (point: 1010,680; size: 160,100; corner: 10)
+APPLY shadow (offset: 6,6; radius: 6; fill: #00000088)
+MERGE
+
+# ---- the masks: a photo per shape, ten to a row ----
+DRAW text (point: 20,825; text: "MASK: a photo cut by each shape"; font: Caption; font-size: 26)
+LOAD test.jpg (point: 0,870; size: 120,0)
+MASK rectangle (point: 10,875; size: 100,70; corner: 20; feather: 3)
+MERGE
+LOAD test.jpg (point: 120,870; size: 120,0)
+MASK circle (point: 180,910; radius: 38)
+MERGE
+LOAD test.jpg (point: 240,870; size: 120,0)
+MASK ellipse (point: 300,910; radius: 55,30; rotate: 20)
+MERGE
+LOAD test.jpg (point: 360,870; size: 120,0)
+MASK sector (point: 420,910; radius: 38; range: 30,330)
+MERGE
+LOAD test.jpg (point: 480,870; size: 120,0)
+MASK ring (point: 540,910; radius: 38,18)
+MERGE
+LOAD test.jpg (point: 600,870; size: 120,0)
+MASK polygon (points: "610,950 660,872 710,950")
+MERGE
+LOAD test.jpg (point: 720,870; size: 120,0)
+MASK regular-polygon (point: 780,910; radius: 38; sides: 8)
+MERGE
+LOAD test.jpg (point: 840,870; size: 120,0)
+MASK star (point: 900,910; points: 6; radius: 40,18)
+MERGE
+LOAD test.jpg (point: 960,870; size: 120,0)
+MASK path (d: "M970 950 C990 860 1050 860 1070 950 Z")
+MERGE
+LOAD test.jpg (point: 1080,870; size: 120,0)
+MASK text (point: 1140,912; anchor: centre; text: "Hi"; font-size: 64)
+MERGE
+LOAD test.jpg (point: 0,960; size: 1200,0; opacity: 0.8; blend: multiply)
+MASK rectangle (point: 0,960; size: 100%,30; invert: true)
+MERGE
+
+# ---- the layer transforms, on a stamp in the lower band ----
+LAYER (name: stamp; blend: screen)
+DRAW star (point: 600,1045; points: 8; radius: 40,20; fill: ${brand}; stroke: none)
+ROTATE layer (angle: 22.5; pivot: 600,1045)
+SCALE layer (factor: 1.2,1; pivot: 600,1045)
+FLIP layer (axis: horizontal)
+SHEAR layer (angle: 10,0)
+MOVE layer (offset: -60,0)
+MERGE
+# parameters may span lines; \$ is a dollar, \" a quote
+DRAW text (point: 50%,1080; anchor: centre;
+    text: "MERGE in 25 blend modes, \"screen\" here, for \$0";
+    font: Caption; fill: ${paper})
+
+# ---- the image transforms: there and back again ----
+ROTATE image (angle: 90; resize: true)
+ROTATE image (angle: -90; resize: true)
+FLIP image (axis: vertical)
+FLIP image (axis: vertical)
+WRITE TO ${out}
+
+# ---- the crops: each cuts what the one before left ----
+SCALE image (factor: 0.5)
+EXTEND image (border: 20; fill: #0000)
+CROP auto
+CROP rectangle (point: 50,50; size: 500,450)
+CROP ellipse (point: 50%,50%; radius: 240,220)
+CROP circle (point: 50%,50%; radius: 215)
+CROP regular-polygon (point: 50%,50%; radius: 210; sides: 12)
+CROP star (point: 50%,50%; points: 12; radius: 200,170)
+CROP sector (point: 50%,50%; radius: 170; range: -170,170)
+CROP polygon (points: "0,0 100%,0 100%,100% 0,100%")
+CROP path (d: "M0 0 H300 V300 H0 Z")
+CROP ring (point: 50%,50%; radius: 150,20)
+CROP text (point: 50%,50%; anchor: centre; text: "R"; font-size: 300)
+WRITE TO stdout (format: jpeg; quality: 85)

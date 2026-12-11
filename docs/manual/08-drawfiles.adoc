@@ -34,6 +34,8 @@ image::card.png[The card that the example draws,pdfwidth=80%]
 
 `raphael run --arg name=Ada --arg photo=ada.jpg` draws the same card for someone else.
 
+`_test/showcase.Drawfile` in the source tree uses every instruction, every shape, filter and mask, and every form of value, in one sheet; a test keeps it complete and running: `raphael run _test/showcase.Drawfile > badge.jpg`.
+
 === Running
 
 [source,bash]

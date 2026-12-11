@@ -84,6 +84,8 @@ raphael run Drawfile --arg title=Ada
 raphael run --check Drawfile      # check it, draw nothing
 ```
 
+[`_test/showcase.Drawfile`](_test/showcase.Drawfile) uses every instruction, shape, filter, mask and form of value in one sheet.
+
 - `FROM scratch (...)`, `FROM <file>` or `FROM stdin` starts the image.
 - `DRAW`, `MASK`, `CROP`, `APPLY` and `ROTATE`, `FLIP`, `SCALE`, `EXTEND image` take the same parameters as the commands, as `name: value`. `MASK` and `APPLY` act on the top layer.
 - `LAYER` pushes a transparent layer, and `LOAD <file>` pushes a layer holding an image (`into: top` draws it into the current layer instead). `MERGE` composites the top layer onto the one below, with its `opacity` and one of 25 blend modes (`multiply`, `screen`, `overlay`, `soft-light`, `difference`, `hue`, `erase`, ...).
