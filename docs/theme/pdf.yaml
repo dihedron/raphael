@@ -79,8 +79,8 @@ header:                 # the logo in the middle of the running head
   size: 8.5pt
   colour: muted
   distance: 14mm
-  recto: { left: "{doctitle}", center: "", right: "image:logo.png[height=11pt]" }
-  verso: { left: "{doctitle}", center: "", right: "image:logo.png[height=11pt]" }
+  recto: { left: "{doctitle}", center: "", right: "image:logo.png[height=16pt]" }
+  verso: { left: "{doctitle}", center: "", right: "image:logo.png[height=16pt]" }
   rule:
     thickness: 0.4pt
     colour: rule

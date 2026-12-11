@@ -1,7 +1,7 @@
 # The look of raphael's documents: A4, Source Sans 3 for the text and the
 # headings, JetBrains Mono for code (both SIL OFL 1.1, with their licences in
-# fonts/), and the colours of the logo (docs/common/artwork/logo.Drawfile):
-# Prussian ink, ultramarine for marks and links, vermilion for warnings.
+# fonts/), and pencil and paper colours around the logo (Raphael's
+# self-portrait, docs/common/artwork/logo.png): Prussian ink, ultramarine for marks and links, vermilion for warnings.
 name: raphael-docs
 version: 1.0.0
 description: The theme of the raphael Manual.
