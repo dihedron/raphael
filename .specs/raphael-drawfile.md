@@ -1,7 +1,7 @@
 # raphael: the Drawfile, and one command line for every operation
 
-- **Document version:** `0.5.0`
-- **Status:** Approved by the owner on 2026-12-11, with `LOAD` (§4.6) added; built in the order of OI-7: steps 1 to 3 in `v2.0.0`, step 4 (every group of §4) in `v2.1.0`. 0.4.0 gives `LOWER` and `RAISE` a `steps` count (D-8). 0.5.0 adds `INCLUDE` (§4.10, D-9), asked by the owner on 2026-12-11.
+- **Document version:** `0.6.0`
+- **Status:** Approved by the owner on 2026-12-11, with `LOAD` (§4.6) added; built in the order of OI-7: steps 1 to 3 in `v2.0.0`, step 4 (every group of §4) in `v2.1.0`. 0.4.0 gives `LOWER` and `RAISE` a `steps` count (D-8). 0.5.0 adds `INCLUDE` (§4.10, D-9), asked by the owner on 2026-12-11. 0.6.0 adds `--allow-parents` (T-1, D-10).
 - **Baseline:** `.specs/raphael_specification.md`, `.specs/raphael-fixes.md`.
 - **Version:** the command line changes (§7), so the release is `v2.0.0`.
 
@@ -265,7 +265,7 @@ The checker counts the stack along the file. These are errors, with the line: a 
 
 `raphael <action> <object>`; each command reads one image and writes one image (`--input`, `--output`, `-` for the standard streams), as today. The flags are the parameters of §4, with the types of §3.1: `--point=600,200`, `--size=100,350`, `--fill=#112233AA`. Besides §6:
 
-- `raphael run [FILE] [--check] [--arg name=value]... [--allow-paths DIR]... [--max-pixels N] [--max-layers N]`
+- `raphael run [FILE] [--check] [--arg name=value]... [--allow-paths DIR]... [--allow-parents N] [--max-pixels N] [--max-layers N]`
 - `raphael show size`, `raphael show pixel --point` (today's `info`), `raphael version`
 
 What changes from today: `transform` and `info` go; `zoom` becomes `scale image`; `circular-arc` and `elliptical-arc` become `arc`; `--colour`, `--fill` (a flag) and `--stroke` (a width) become `--fill`, `--stroke` (paints) and `--stroke-width`; `draw image --image` becomes `--path`; the corner radius of `rectangle` becomes `--corner`. `--point`, `--size` and `--radius` stay, and accept percentages.
@@ -277,7 +277,7 @@ What changes from today: `transform` and `info` go; `zoom` becomes `scale image`
 - **ADR-3 Our own compositor.** `MERGE` and the flattening of `WRITE` use one function with the W3C formulas (separable modes per channel, the four component modes through luminosity and saturation), on straight alpha. Not `gg`: its drawing context exposes four modes. Not `bild/blend`: it reads premultiplied pixels as straight alpha, which is wrong for semi-transparent layers. About 200 lines, each mode tested against values computed by hand (AC-4).
 - **ADR-4 Filters from `bild`** (`blur`, `adjust`, `effect`, `noise`, `segment`), already a dependency; colour filters run on straight-alpha pixels, convolutions on premultiplied ones, so that a transparent edge does not turn dark (AC-6).
 - **ADR-5 Check, then run.** The parser substitutes the arguments, builds the list of operations with every parameter parsed, and checks the layer sequence (§5) before the first `Apply`. Files are opened when their step runs.
-- **ADR-6 File access through `os.Root`**, opened on the Drawfile's directory and on each `--allow-paths` (T-1).
+- **ADR-6 File access through `os.Root`**, opened on the Drawfile's directory, on each `--allow-paths` and, with `--allow-parents N`, on the directory N levels above the Drawfile's (T-1).
 - **ADR-7 SVG path data** is parsed by a small parser of our own (the `d` grammar of SVG 1.1, about 250 lines), fuzzed (AC-11).
 - **Packages** (the layout of `AGENTS.md`): `pkg/drawfile` (lexer, parser, checker, runner), `pkg/document` (layers, compositor, limits, encoders), `pkg/ops` (the operations), `pkg/value` (the parameter types), `pkg/metadata` (build metadata); `internal/command` (the command line, one generic `Command[T]` over the operations); `cmd/raphael` (the program). The engine is public, so that Go programs can run Drawfiles.
 - **ADR-8 One geometry per shape.** A shape's geometry (`ops.Rectangle`, `ops.Star`, `ops.Text`, ...) is one struct; `Draw[S]`, `Mask[S]` and `Crop[S]` add the paint, the mask or the crop to it, so the three accept the same geometry parameters. Masks fill the shape on a blank canvas and use its coverage. Layer transforms are affine maps of the top layer (`golang.org/x/image/draw`, bilinear).
@@ -289,7 +289,7 @@ A Drawfile may come from someone else, like a Dockerfile from the Internet. `rap
 
 | Threat | What can happen | Answer |
 | :--- | :--- | :--- |
-| **T-1** A path in the Drawfile (`WRITE TO ../../.bashrc`, `DRAW image (path: /etc/shadow)`), also through an `ARG` | Overwrite or probe files outside the project. | All paths are opened through `os.Root` on the Drawfile's directory: absolute paths and `..` that leave it are errors. `--allow-paths=DIR` (repeatable) adds a directory. |
+| **T-1** A path in the Drawfile (`WRITE TO ../../.bashrc`, `DRAW image (path: /etc/shadow)`), also through an `ARG` | Overwrite or probe files outside the project. | All paths are opened through `os.Root` on the Drawfile's directory: absolute paths and `..` that leave it are errors. `--allow-paths=DIR` (repeatable) adds a directory; `--allow-parents=N` (0 to 8, default 0) lets paths climb at most N levels with `..`, by adding the directory N levels above the Drawfile's; a climb that reaches the root of the file system is refused, since it would open everything. |
 | **T-2** A huge canvas, many layers, a decompression bomb, a large blur or many points | Memory or CPU exhaustion. | Limits, each with a flag: canvas at most 100 megapixels (`--max-pixels`), checked again after every `SCALE`, `EXTEND` and `ROTATE image`; at most 32 layers (`--max-layers`); an image's size is read with `image.DecodeConfig` and checked before it is decoded; blur radius at most 250; at most 10,000 points in `points` and `d`. Measured by `BenchmarkLimits` (pkg/ops): a 250-pixel blur, feather or shadow costs about 0.63 s and 25 MB per megapixel (16 cores), about a minute and 2.5 GB at the canvas limit; the time of a whole Drawfile is bounded by the caller. |
 | **T-3** A huge or hostile Drawfile or argument | The parser loops or allocates without bound. | At most 1 MiB a Drawfile and 10,000 instructions in all, `INCLUDE`d files counted; at most 8 nested `INCLUDE`s, and none that loops; a value after substitution at most 64 KiB; the replacement is not read again, so arguments cannot expand recursively; the parser is fuzzed (AC-11). |
 | **T-4** A crafted image or font | The decoder or the font parser panics. | Dependencies kept current (`govulncheck`); a panic in a step is recovered and reported as that step's error. |
@@ -304,7 +304,7 @@ A Drawfile may come from someone else, like a Dockerfile from the Internet. `rap
 - **AC-5** `point: 50%,50%` on an 800×400 canvas is `400,200`; after `SCALE image (factor: 0.5)` the same step draws at `200,100`.
 - **AC-6** `APPLY blur` on a layer with a red disc on transparent gives no dark fringe (no pixel darker than the disc's colour, alpha ignored).
 - **AC-7** `MASK circle` keeps the inside and clears the corners; `invert: true` the reverse; `CROP circle (point: 50,50; radius: 50)` gives a 100×100 image with transparent corners.
-- **AC-8** `WRITE TO ../x.png`, `DRAW image (path: /etc/passwd)` and the same through an `ARG` fail with a path error; with `--allow-paths=..` the first works.
+- **AC-8** `WRITE TO ../x.png`, `DRAW image (path: /etc/passwd)` and the same through an `ARG` fail with a path error; with `--allow-paths=..` the first works, and so it does with `--allow-parents=1`, which still refuses `../../x.png`; `--allow-parents=9` and a climb to the root of the file system are errors.
 - **AC-9** `FROM scratch (size: 20000,20000)` fails with the pixel limit; so does `SCALE image (factor: 100)` on a 2000×2000 canvas; a PNG header claiming 100,000×100,000 fails before decoding.
 - **AC-10** Two layers left at `WRITE` give one warning naming them, and exit 0.
 - **AC-12** `LOAD a.png (point: 10,10)` pushes a layer with the image at `10,10`, the rest transparent; with `into: top` after `FROM scratch` the image is on the base canvas and the stack has one layer.
@@ -327,5 +327,6 @@ Open:
 - **D-8** (step 4) As written in 0.3.0, `LOWER` and `RAISE` did the same thing (both swap the top two layers). They now take `steps` and are inverse rotations of the top `steps + 1` layers; with `steps: 1` both swap.
 - **D-7** (OI-7) Order of work, approved: (1) value types, the compositor and the document; (2) the Drawfile parser, checker and runner with `ARG`, `FROM`, `DRAW` of today's shapes, `LAYER`, `MERGE`, `WRITE`; (3) the commands moved to `<action> <object>`; (4) the rest of §4, a group at a time. `v2.0.0` after (3); the groups of (4) in minor releases. Step 2 also has `LOAD`, and the ported transforms (`CROP rectangle`, `ROTATE`, `FLIP`, `SCALE image`).
 - **OI-8 More output formats.** WebP and TIFF encoders are not in `golang.org/x/image` (it decodes WebP only); a pure-Go encoder would be a new dependency. Leave out?
+- **D-10** `--allow-parents N`, asked by the owner on 2026-12-11: a Drawfile may read and write up to N directories above its own (siblings included, as `../shared/x.png`), at most 8, never the root of the file system.
 - **D-9** (OI-9) `INCLUDE <file>` (§4.10), decided by the owner on 2026-12-11: a literal path, expanded at the check, the rest of the rules unchanged.
 - **OI-10 System fonts.** `font` by family name (`font: "DejaVu Sans"`) needs a font lookup per platform; the built-in Go fonts and paths may be enough.

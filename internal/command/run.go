@@ -20,6 +20,7 @@ type Run struct {
 	Check      bool     `long:"check" description:"Check the Drawfile and stop, without drawing"`
 	Args       []string `long:"arg" description:"Set an argument of the Drawfile, as name=value (repeatable)"`
 	AllowPaths []string `long:"allow-paths" description:"Let the Drawfile read and write in this directory too (repeatable)"`
+	Parents    int      `long:"allow-parents" description:"Let the Drawfile's paths climb up to this many directories above its own with .. (at most 8)" default:"0"`
 	MaxPixels  int64    `long:"max-pixels" description:"The largest canvas, and image to decode, in pixels" default:"100000000"`
 	MaxLayers  int      `long:"max-layers" description:"The most layers, the base included" default:"32"`
 	File       struct {
@@ -54,6 +55,7 @@ func (c *Run) Execute([]string) error {
 		Dir:        filepath.Dir(name),
 		Args:       map[string]string{},
 		AllowPaths: c.AllowPaths,
+		Parents:    c.Parents,
 		Limits:     document.Limits{MaxPixels: c.MaxPixels, MaxLayers: c.MaxLayers},
 		Stdin:      stdin,
 		Stdout:     stdout,

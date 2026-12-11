@@ -204,6 +204,20 @@ WRITE TO out.png
 	if _, err := run(t, nil, "run", "--check", inc); err == nil || !strings.HasPrefix(err.Error(), `frame.raph:2: DRAW rectangle: unknown parameter "colur"`) {
 		t.Errorf("included error %v", err)
 	}
+	// --allow-parents lets the Drawfile write one level up
+	up := filepath.Join(dir, "sub", "up.raph")
+	if err := os.MkdirAll(filepath.Dir(up), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(up, []byte("FROM scratch (size: 4,4)\nWRITE TO ../up.png\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(t, nil, "run", up); err == nil {
+		t.Error("../up.png was written without --allow-parents")
+	}
+	if _, err := run(t, nil, "run", "--allow-parents=1", up); err != nil {
+		t.Errorf("--allow-parents=1: %v", err)
+	}
 	_, err = run(t, []byte("FROM scratch (size: 4,4)\nDRAW rectangle (colur: #FFF)\nWRITE TO stdout"), "run", "-")
 	if err == nil || !strings.HasPrefix(err.Error(), "stdin:2: DRAW rectangle: unknown parameter") {
 		t.Errorf("error %v", err)

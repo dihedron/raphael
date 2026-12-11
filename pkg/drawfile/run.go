@@ -20,6 +20,7 @@ type Options struct {
 	Dir        string            // the base of relative paths
 	Args       map[string]string // raphael run --arg
 	AllowPaths []string          // more directories the Drawfile may read and write
+	Parents    int               // how many levels above Dir paths may climb (--allow-parents)
 	Limits     document.Limits
 	Stdin      io.Reader // nil when the Drawfile itself came from standard input
 	Stdout     io.Writer
@@ -174,6 +175,9 @@ type writeParams struct {
 // Compile substitutes the arguments, parses every instruction's parameters
 // and checks the layer sequence (FR-3), before anything is drawn.
 func Compile(instrs []Instruction, opts Options) (*Program, error) {
+	if opts.Parents < 0 || opts.Parents > maxParents {
+		return nil, fmt.Errorf("--allow-parents: 0 to %d levels", maxParents)
+	}
 	instrs, err := expand(instrs, opts)
 	if err != nil {
 		return nil, err
@@ -342,7 +346,7 @@ func expand(instrs []Instruction, opts Options) ([]Instruction, error) {
 	if !slices.ContainsFunc(instrs, func(in Instruction) bool { return in.Keyword == "INCLUDE" }) {
 		return instrs, nil
 	}
-	f, err := newFiles(opts.Dir, opts.AllowPaths)
+	f, err := newFiles(opts.Dir, opts.AllowPaths, opts.Parents)
 	if err != nil {
 		return nil, err
 	}
@@ -472,7 +476,7 @@ func compileOp(keyword string, words []string, params []Param) (ops.Op, error) {
 
 // Run runs the program; the Drawfile's files are opened only now.
 func (p *Program) Run() (err error) {
-	f, err := newFiles(p.opts.Dir, p.opts.AllowPaths)
+	f, err := newFiles(p.opts.Dir, p.opts.AllowPaths, p.opts.Parents)
 	if err != nil {
 		return err
 	}
