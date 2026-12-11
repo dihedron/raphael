@@ -1,6 +1,6 @@
 # Specification: `raphael`, a command-line image editor
 
-- **Document version:** `0.1.0`
+- **Document version:** `0.2.0`
 - **Status:** Draft, written on 2026-12-11 from the code as it is (the baseline for later work). The fixes of the first audit are in `.specs/raphael-fixes.md`.
 - **Module:** `github.com/dihedron/raphael` (was `github.com/dihedron/overlay`)
 - **Target stack:** Go 1.27.5+, no cgo, `github.com/jessevdk/go-flags`, `log/slog`, `github.com/gogpu/gg` (drawing), `github.com/anthonynsimon/bild` (transforms), `golang.org/x/image` (BMP)
@@ -28,16 +28,19 @@ raphael draw canvas --size=400,300 --colour=#336699 \
 
 ## 2. Commands
 
-| Group | Commands |
+Since `v2.0.0` the command line is `raphael <action> <object>`, and `raphael run` runs a Drawfile: see `.specs/raphael-drawfile.md` (§6, §7), which replaces the command list of this section.
+
+| Action | Objects |
 | :--- | :--- |
-| `draw` | `canvas`, `rectangle`, `circle`, `ellipse`, `circular-arc`, `elliptical-arc`, `text`, `image` |
-| `transform` | `crop`, `rotate`, `zoom`, `flip horizontally`, `flip vertically` |
-| `info` | `size`, `width`, `height`, `sample` |
-| `version` | the version, short or verbose |
+| `draw` | `canvas`, `rectangle`, `circle`, `ellipse`, `arc`, `text`, `image` |
+| `crop` | `rectangle` |
+| `rotate`, `flip`, `scale` | `image` |
+| `show` | `size`, `pixel` |
+| `run`, `version` | |
 
 - **FR-1** Input: `--input`, a file or `-` (standard input, the default). Formats: PNG, JPEG, GIF and BMP (the decoders linked in).
 - **FR-2** Output: `--output`, a file or `-` (standard output, the default). For a file, the extension picks the format (`.png`, `.jpg`, `.jpeg`, `.gif`, `.bmp`); for standard output, `--format` does (PNG by default).
-- **FR-3** Colours: `--colour` takes `#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA`. A short form doubles each digit (`#F80` is `#FF8800`). The alpha channel is honoured: `#FF000080` is red at half opacity.
+- **FR-3** Colours (in `--fill`, `--stroke` and gradients) take `#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA`. A short form doubles each digit (`#F80` is `#FF8800`). The alpha channel is honoured: `#FF000080` is red at half opacity.
 - **FR-4** A flag without which a command cannot work is required, and go-flags reports it by name.
 - **FR-5** Exit status 0 on success; non-zero, with the error on standard error, on any failure, including a failure to write or close the output file.
 - **FR-6** Logging: `<BINARY>_LOG_LEVEL` (`debug`, `info`, `warn`, `error`, `off`; unset means off) and `<BINARY>_LOG_STREAM` (`stderr`, `stdout`, `file`). `<BINARY>` is the program name without directory and `.exe`, in upper case, with `-` as `_`: `RAPHAEL_LOG_LEVEL` on every platform. `<BINARY>_CPU_PROFILE` and `<BINARY>_MEM_PROFILE` name profile files.

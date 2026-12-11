@@ -23,7 +23,7 @@ before:
 builds:
   - id: raphael
     binary: raphael
-    main: .
+    main: ./cmd/raphael
     goos:
       - linux
       - windows
@@ -116,13 +116,10 @@ nfpms:
     homepage: "https://github.com/dihedron"
     maintainer: "Andrea Funtò <dihedron.dev@gmail.com>"
     description: |
-      Raphael is a simple command line tool (CLI)
-      to write text in arbitrary TTF fonts onto 
-      existing images; it supports several image 
-      formats (GIT, PNG, JPEG) both as input and 
-      output and can be used as a filter in a shell 
-      pipe, even cascading multiple edits in one 
-      long command.    
+      Raphael draws shapes, text and images onto
+      pictures, transforms them and composes layers
+      with blend modes, one command at a time or
+      from a Drawfile.
     vendor: "Andrea Funtò"
     license: "MIT"
     formats:

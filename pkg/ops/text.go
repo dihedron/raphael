@@ -1,0 +1,132 @@
+package ops
+
+import (
+	"fmt"
+	"io"
+	"strings"
+
+	"github.com/dihedron/raphael/pkg/document"
+	"github.com/dihedron/raphael/pkg/value"
+	"github.com/gogpu/gg"
+	"github.com/gogpu/gg/text"
+	"golang.org/x/image/font/gofont/gobold"
+	"golang.org/x/image/font/gofont/gobolditalic"
+	"golang.org/x/image/font/gofont/goitalic"
+	"golang.org/x/image/font/gofont/gomedium"
+	"golang.org/x/image/font/gofont/gomono"
+	"golang.org/x/image/font/gofont/gomonobold"
+	"golang.org/x/image/font/gofont/goregular"
+	"golang.org/x/image/font/gofont/gosmallcaps"
+)
+
+// fonts are the Go fonts, built in (BSD licence).
+var fonts = map[string][]byte{
+	"go":             goregular.TTF,
+	"go-bold":        gobold.TTF,
+	"go-italic":      goitalic.TTF,
+	"go-bold-italic": gobolditalic.TTF,
+	"go-medium":      gomedium.TTF,
+	"go-mono":        gomono.TTF,
+	"go-mono-bold":   gomonobold.TTF,
+	"go-smallcaps":   gosmallcaps.TTF,
+}
+
+// maxFont bounds a font file read into memory.
+const maxFont = 32 << 20
+
+// anchors give where the point is on the text: the fraction of its width
+// from the left, and of its height from the top (gg's convention).
+var anchors = map[string][2]float64{
+	"top-left": {0, 0}, "top": {0.5, 0}, "top-right": {1, 0},
+	"left": {0, 0.5}, "centre": {0.5, 0.5}, "right": {1, 0.5},
+	"bottom-left": {0, 1}, "bottom": {0.5, 1}, "bottom-right": {1, 1},
+}
+
+// Text writes text.
+type Text struct {
+	Point       value.Point  `long:"point" description:"Where the text is, as x,y (see --anchor)" required:"true"`
+	Text        string       `long:"text" description:"The text" required:"true"`
+	Font        string       `long:"font" description:"A font file, or a built-in Go font: go, go-bold, go-italic, go-bold-italic, go-medium, go-mono, go-mono-bold, go-smallcaps" default:"go"`
+	FontSize    float64      `long:"font-size" description:"The size of the font, in points" default:"12"`
+	Anchor      string       `long:"anchor" description:"Which part of the text is at the point" choice:"top-left" choice:"top" choice:"top-right" choice:"left" choice:"centre" choice:"right" choice:"bottom-left" choice:"bottom" choice:"bottom-right" default:"top-left"`
+	Width       value.Length `long:"width" description:"Wrap the text to this width"`
+	Align       string       `long:"align" description:"The alignment of wrapped lines" choice:"left" choice:"centre" choice:"right" default:"left"`
+	LineSpacing float64      `long:"line-spacing" description:"The spacing of wrapped lines, in lines" default:"1"`
+	Fill        value.Paint  `long:"fill" description:"The colour of the text (default #000000)"`
+	Rotate      float64      `long:"rotate" description:"The angle in degrees, clockwise, about the point"`
+	Opacity     float64      `long:"opacity" description:"The opacity of the text, from 0 to 1" default:"1"`
+}
+
+func (o *Text) face(d *document.Document) (*text.FontSource, error) {
+	data, ok := fonts[o.Font]
+	if !ok {
+		f, err := d.Open(o.Font)
+		if err != nil {
+			return nil, fmt.Errorf("font: %w", err)
+		}
+		defer func() { _ = f.Close() }()
+		if data, err = io.ReadAll(io.LimitReader(f, maxFont+1)); err != nil {
+			return nil, fmt.Errorf("font %s: %w", o.Font, err)
+		}
+		if len(data) > maxFont {
+			return nil, fmt.Errorf("font %s: larger than %d bytes", o.Font, maxFont)
+		}
+	}
+	src, err := text.NewFontSource(data)
+	if err != nil {
+		return nil, fmt.Errorf("font %s: %w", o.Font, err)
+	}
+	return src, nil
+}
+
+// Apply writes the text on the top layer.
+func (o *Text) Apply(d *document.Document) error {
+	src, err := o.face(d)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = src.Close() }()
+	fill := o.Fill
+	if !fill.Set() {
+		fill = black
+	}
+	w, h := d.Size()
+	brush := fill.Brush(w, h, o.Opacity)
+	if brush == nil {
+		return nil
+	}
+	if fill.Kind == value.Solid {
+		return d.Draw(func(dc *gg.Context) error { o.write(dc, src, w, h, brush); return nil })
+	}
+	// gg writes text in a solid colour only: write it white, and use that as
+	// the mask through which the gradient fills the canvas
+	shape := gg.NewContext(w, h)
+	defer func() { _ = shape.Close() }()
+	o.write(shape, src, w, h, gg.Solid(gg.RGBA{R: 1, G: 1, B: 1, A: 1}))
+	mask := gg.NewMaskFromAlpha(shape.Image())
+	return d.Draw(func(dc *gg.Context) error {
+		dc.SetMask(mask)
+		dc.SetFillBrush(brush)
+		dc.DrawRectangle(0, 0, float64(w), float64(h))
+		return dc.Fill()
+	})
+}
+
+// write writes the text on dc with brush.
+func (o *Text) write(dc *gg.Context, src *text.FontSource, w, h int, brush gg.Brush) {
+	x, y := o.Point.Resolve(w, h)
+	a := anchors[o.Anchor]
+	if o.Rotate != 0 {
+		dc.RotateAbout(radians(o.Rotate), x, y)
+	}
+	dc.SetFont(src.Face(o.FontSize))
+	dc.SetFillBrush(brush)
+	if width := o.Width.Resolve(float64(w)); width > 0 {
+		align := map[string]gg.Align{"left": gg.AlignLeft, "centre": gg.AlignCenter, "right": gg.AlignRight}[o.Align]
+		dc.DrawStringWrapped(o.Text, x, y, a[0], a[1], width, o.LineSpacing, align)
+		return
+	}
+	for i, line := range strings.Split(o.Text, "\n") {
+		dc.DrawStringAnchored(line, x, y+float64(i)*o.FontSize*o.LineSpacing*1.2, a[0], a[1])
+	}
+}

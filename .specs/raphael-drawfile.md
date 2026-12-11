@@ -1,0 +1,317 @@
+# raphael: the Drawfile, and one command line for every operation
+
+- **Document version:** `0.3.0`
+- **Status:** Approved by the owner on 2026-12-11, with `LOAD` (§4.6) added; built in the order of OI-7, steps 1 to 3 first.
+- **Baseline:** `.specs/raphael_specification.md`, `.specs/raphael-fixes.md`.
+- **Version:** the command line changes (§7), so the release is `v2.0.0`.
+
+## 1. What it is
+
+A **Drawfile** describes an image the way a Dockerfile describes a container: arguments (`ARG`), a start (`FROM`), a list of steps, and one or more ends (`WRITE TO`). `raphael run` reads it, checks every step, then runs them in order.
+
+```dockerfile
+# a card with a round photo, a shadow and a caption
+ARG name="Hello"
+ARG photo=portrait.jpg
+ARG brand="linear 0%,0% 100%,100% #FF8800@0 #8800FF@1"
+
+FROM scratch (size: 800,400; fill: #F4F1EA)
+
+LAYER (name: photo)
+DRAW image (path: ${photo}; point: 5%,10%; size: 320,320)
+MASK circle (point: 25%,50%; radius: 160)
+APPLY shadow (offset: 8,8; radius: 12; fill: #00000080)
+MERGE
+
+LAYER (name: glow; blend: screen; opacity: 0.6)
+DRAW circle (point: 25%,50%; radius: 200; fill: "radial 25%,50% 200 #FFFFFF@0 #FFFFFF00@1")
+MERGE
+
+DRAW text (point: 50%,30%; text: ${name}; font: go-bold; font-size: 72; fill: #1B2A41)
+DRAW rectangle (point: 75%,50%; size: 100,350; rotate: 45; fill: ${brand}; stroke: #112233AA; stroke-width: 4)
+DRAW star (point: 90%,15%; points: 5; radius: 40,16; fill: #FFC800)
+
+WRITE TO card.png
+WRITE TO stdout (format: jpeg; quality: 85)
+```
+
+`raphael run --arg name=Ada --arg photo=ada.jpg` renders the same card for someone else.
+
+Every step that makes sense on a single image is also a command, with the same name and the same parameters as flags (§7): `DRAW rectangle (size: 100,350; rotate: 45)` is `raphael draw rectangle --size=100,350 --rotate=45`.
+
+## 2. Requirements
+
+- **FR-1** `raphael run [FILE]` runs a Drawfile. FILE defaults to `./Drawfile`; `-` reads it from standard input.
+- **FR-2** `raphael run --check [FILE]` reads and checks the Drawfile, then stops without drawing.
+- **FR-3** The whole Drawfile is read, its arguments substituted and every step checked before the first step runs: unknown instructions, objects or parameters, bad values, missing required parameters, undefined arguments and a broken layer sequence (§5) are reported with the line. Nothing is drawn or written.
+- **FR-4** One canvas size for the whole run, set by `FROM`. Every layer has that size. Only `CROP` and the image-wide transforms (§4.8) change it, for all layers at once.
+- **FR-5** Layers form a stack (§4.6). Drawing, masking, filters and layer transforms act on the top layer. `WRITE` flattens a copy of the stack; the run is not changed.
+- **FR-6** At least one `WRITE`, anywhere after `FROM`; each writes the image as it is at that point. At most one `WRITE TO stdout`.
+- **FR-7** Layers left unmerged at a `WRITE` are flattened, and a warning names them: `Drawfile:31: warning: 2 layers not merged (photo, shadow)`. Warnings go to standard error and do not change the exit status.
+- **FR-8** Each instruction that changes one image has a command (§7), with parameters equal to the flags.
+- **FR-9** Arguments: `ARG name[=default]` declares one; `${name}` in a value is replaced by it; `raphael run --arg name=value` (repeatable) sets it. An argument used but neither declared with a default nor set is an error; `--arg` for an undeclared name is an error.
+- **FR-10** Errors name the file, the line and the instruction: `Drawfile:12: DRAW rectangle: unknown parameter "colur"`.
+
+## 3. Syntax
+
+```ebnf
+drawfile    = { line } .
+line        = [ instruction ] NEWLINE | comment NEWLINE .
+comment     = "#" { any character } .          (* only as the first non-blank character *)
+instruction = KEYWORD { word } [ params ] .
+params      = "(" [ param { ";" param } [ ";" ] ] ")" .
+param       = name ":" value .
+value       = quoted | bare .
+quoted      = '"' { character | '\"' | '\\' | '\$' } '"' .
+bare        = text up to the next ";" or ")", trimmed .
+```
+
+- Keywords are case-insensitive and written in capitals by convention. Objects and parameter names are lower case.
+- A `#` starts a comment only at the start of a line, so `fill: #112233` needs no quotes. A value with `;`, `)` or a leading or trailing space is quoted.
+- The parameters may span several lines; nothing else does.
+- `${name}` is replaced in values and in the words after a keyword (`WRITE TO ${out}`), never in keywords or parameter names. `\$` is a literal `$`. The replacement is text and is not read again for `${`.
+- Paths are relative to the Drawfile's directory (to the current directory when the Drawfile comes from standard input).
+
+### 3.1 Values
+
+The Drawfile and the flags use the same types, parsed by the same code (ADR-1).
+
+| Type | Form | Examples |
+| :--- | :--- | :--- |
+| length | a number of pixels, or a percentage | `120`, `12.5`, `50%` |
+| point | `x,y`, two lengths; `x` from the left, `y` from the top | `600,200`, `50%,50%` |
+| size | `width,height`, two lengths | `100,350`, `100%,25%` |
+| radius | one length, or `rx,ry` | `40`, `40,16` |
+| angle | degrees, clockwise | `45`, `-90` |
+| range | `start,end`, two angles | `0,270` |
+| colour | `#RGB`, `#RGBA`, `#RRGGBB`, `#RRGGBBAA` | `#112233AA` |
+| paint | `none`, a colour, or a gradient (§3.2) | `#FFF`, `none` |
+| number, boolean, text, path | as written | `0.5`, `true`, `"Hello"`, `fonts/a.ttf` |
+
+A percentage is of the canvas: of its width for `x` and widths, of its height for `y` and heights, of the shorter side for a single radius and for a stroke width. Percentages are resolved when the step runs, so they follow the canvas after a `CROP` or a `SCALE image`.
+
+### 3.2 Gradients
+
+A gradient is a paint, written in one value (quoted, because it has spaces):
+
+| Form | Meaning |
+| :--- | :--- |
+| `linear <point> <point> <stop>...` | from the first point to the second |
+| `radial <point> <length> <stop>...` | from the centre out to the radius |
+| `conic <point> <angle> <stop>...` | around the centre, starting at the angle |
+
+A stop is `colour@offset`, the offset from 0 to 1 or a percentage: `"radial 50%,50% 40% #FFFFFF@0 #FFFFFF00@100%"`. At least two stops. An `ARG` holding a gradient gives it a name: `fill: ${brand}`.
+
+## 4. Instructions
+
+### 4.1 `ARG`
+
+`ARG name[=default]`, one per line, before or after `FROM`. The name is letters, digits, `-` and `_`.
+
+### 4.2 `FROM`
+
+| Form | Meaning |
+| :--- | :--- |
+| `FROM scratch (size; fill)` | A new canvas. `fill` (a paint) defaults to `none` (transparent). |
+| `FROM <path>` | An image file; its size is the canvas size. |
+| `FROM stdin` | An image from standard input (not with `raphael run -`). |
+
+`FROM` is the first instruction after the `ARG`s and appears once. A file named `scratch` or `stdin` is written `./scratch`.
+
+### 4.3 `DRAW <object> (...)`
+
+Every shape takes:
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `fill` | `#000000` | paint inside the shape; `none` for no fill |
+| `stroke` | `none` | paint of the outline |
+| `stroke-width` | `1` | width of the outline |
+| `dash` | none | dash pattern, lengths: `10,4` or `10,4,2,4` |
+| `line-cap` | `butt` | `butt`, `round`, `square` |
+| `line-join` | `miter` | `miter`, `round`, `bevel` |
+| `rotate` | `0` | angle about the shape's centre (`pivot` moves it) |
+| `pivot` | the centre | point to rotate about |
+| `opacity` | `1` | 0 to 1, for this shape |
+
+| Object | Own parameters |
+| :--- | :--- |
+| `line` | `from`, `to` (points); `fill` is ignored, `stroke` defaults to `#000000` |
+| `polyline` | `points` (`x,y x,y ...`, at least 2); as `line` |
+| `polygon` | `points` (at least 3) |
+| `regular-polygon` | `point` (centre), `radius`, `sides` (at least 3) |
+| `star` | `point` (centre), `points` (at least 3), `radius` (`outer,inner`) |
+| `rectangle` | `point` (top-left), `size`, `corner` (corner radius) |
+| `circle` | `point` (centre), `radius` |
+| `ellipse` | `point` (centre), `radius` (`rx,ry`) |
+| `arc` | `point` (centre), `radius`, `range`; an open curve, as `line` |
+| `sector` | `point` (centre), `radius`, `range`; a pie slice |
+| `ring` | `point` (centre), `radius` (`outer,inner`) |
+| `path` | `d`: SVG path data (`M L H V C S Q T A Z`, absolute and relative) |
+| `text` | `point`, `text`, `font`, `font-size`, `anchor` (`top-left` ... `bottom-right`, `centre`), `width` (wraps the text), `align` (`left`, `centre`, `right`), `line-spacing` |
+| `image` | `path`, `point` (top-left), `size` (scaled to it; one side `0` keeps the ratio) |
+
+`font` is a path, or one of the built-in Go fonts (`go`, `go-bold`, `go-italic`, `go-mono`, ...; BSD licence, already in `golang.org/x/image`). Default `go`. Today's `circular-arc` and `elliptical-arc` become `arc`.
+
+### 4.4 `MASK <shape> (...)`
+
+The top layer keeps only what lies inside the shape; the rest becomes transparent. The size does not change. The shapes and their geometry are those of §4.3, from `polygon` to `path` and `text` (the outlines of the letters); `invert: true` keeps the outside; `feather` (a length) softens the edge. This is how a shape crops another image: `LAYER`, `DRAW image`, `MASK circle`, `MERGE`.
+
+### 4.5 `CROP <shape> (...)`
+
+The whole image (every layer) is cut to the shape's bounding box; pixels outside the shape become transparent, so `CROP circle` gives a round image on a transparent square. `CROP rectangle` is today's `transform crop`. `CROP auto` trims the transparent border.
+
+### 4.6 Layers
+
+| Instruction | Meaning |
+| :--- | :--- |
+| `LAYER (name; opacity; blend)` | Push a new transparent layer. |
+| `LOAD <path> (point; size; name; opacity; blend)` | Push a new layer holding the image, its top-left corner at `point` (default `0,0`), scaled to `size` if given (one side `0` keeps the ratio). |
+| `LOAD <path> (into: top; point; size)` | Draw the image into the top layer instead, which is the base canvas when no layer was pushed: `DRAW image` with the path as a word. |
+| `DUPLICATE (name; opacity; blend)` | Push a copy of the top layer. |
+| `MERGE` | Composite the top layer onto the one below, with its opacity and blend mode. |
+| `LOWER` / `RAISE` | Swap the top layer with the one below / move the layer below to the top. |
+| `DROP` | Discard the top layer. |
+| `SET layer (opacity; blend; name)` | Change the top layer's settings. |
+
+The base layer (from `FROM`) is never merged, lowered or dropped: doing so is an error. `opacity` is 0 to 1 (default 1). The result of a `MERGE` keeps the name, opacity and blend mode of the lower layer.
+
+**Blend modes**, as in the W3C Compositing and Blending Level 1 (CSS `mix-blend-mode`) unless noted:
+
+| Group | Modes |
+| :--- | :--- |
+| normal | `normal` |
+| darken | `multiply`, `darken`, `colour-burn`, `linear-burn` (Photoshop) |
+| lighten | `screen`, `lighten`, `colour-dodge`, `add` (linear dodge) |
+| contrast | `overlay`, `soft-light`, `hard-light`, `linear-light`, `vivid-light`, `pin-light` (Photoshop) |
+| comparison | `difference`, `exclusion`, `subtract`, `divide` |
+| component | `hue`, `saturation`, `colour`, `luminosity` |
+| alpha | `erase` (destination-out: the layer cuts holes below), `inside` (source-atop: the layer shows only where the layer below has pixels) |
+
+### 4.7 Layer transforms and filters
+
+Layer transforms move the top layer's content inside the canvas; what leaves the canvas is lost.
+
+| Instruction | Parameters |
+| :--- | :--- |
+| `MOVE layer` | `offset` (`dx,dy`, lengths) |
+| `ROTATE layer` | `angle`, `pivot` (default the centre) |
+| `SCALE layer` | `factor` (one number, or `fx,fy`), `pivot` |
+| `FLIP layer` | `axis` (`horizontal`, `vertical`) |
+| `SHEAR layer` | `angle` (`ax,ay`) |
+
+`APPLY <filter> (...)` filters the top layer:
+
+| Filter | Parameters |
+| :--- | :--- |
+| `blur` | `radius` (Gaussian) |
+| `sharpen`, `unsharp` | `unsharp`: `radius`, `amount` |
+| `brightness`, `contrast`, `saturation` | `amount` (-1 to 1) |
+| `hue` | `angle` |
+| `gamma` | `amount` (> 0) |
+| `grayscale`, `sepia`, `invert` | none |
+| `threshold` | `level` (0 to 255) |
+| `emboss`, `edges` | none |
+| `noise` | `amount`, `monochrome` |
+| `tint` | `fill` (a colour), `amount` |
+| `shadow` | `offset`, `radius`, `fill` (a colour): a blurred, tinted copy of the layer's alpha, drawn under it |
+
+### 4.8 Image-wide transforms
+
+| Instruction | Parameters |
+| :--- | :--- |
+| `ROTATE image` | `angle`, `resize` (grow the canvas to fit, default `false`) |
+| `FLIP image` | `axis` |
+| `SCALE image` | `factor`, or `size` (one side `0` keeps the ratio) |
+| `EXTEND image` | `border` (`top,right,bottom,left`, or one length), `fill`: grows the canvas |
+
+They act on every layer.
+
+### 4.9 `WRITE TO`
+
+- `WRITE TO <path> (quality)`: the format comes from the extension (`.png`, `.jpg`, `.jpeg`, `.gif`, `.bmp`); `quality` is for JPEG (1 to 100, default 90).
+- `WRITE TO stdout (format; quality)`: `format` defaults to `png`.
+
+## 5. The layer sequence, checked before the run
+
+The checker counts the stack along the file. These are errors, with the line: a `MERGE`, `LOWER`, `RAISE`, `DROP` or `SET layer` that would act on the base layer; more layers than the limit (T-2); no `WRITE`; two `WRITE TO stdout`; `FROM` missing, repeated or not first. Unmerged layers at a `WRITE` are a warning (FR-7).
+
+## 6. Operations by group
+
+| Group | Drawfile | Command |
+| :--- | :--- | :--- |
+| start | `FROM scratch (...)` | `raphael draw canvas --size --fill` |
+| draw | `DRAW <object> (...)` | `raphael draw <object> ...` |
+| mask | `MASK <shape> (...)` | `raphael mask <shape> ...` |
+| crop | `CROP <shape> (...)` | `raphael crop <shape> ...` |
+| filter | `APPLY <filter> (...)` | `raphael apply <filter> ...` |
+| transform | `MOVE`, `ROTATE`, `SCALE`, `FLIP`, `SHEAR layer` | the same with `image` and the canvas size kept: `raphael rotate image --angle` |
+| transform | `ROTATE`, `FLIP`, `SCALE`, `EXTEND image` | `raphael <action> image ...` |
+| layers | `LAYER`, `LOAD`, `DUPLICATE`, `MERGE`, `LOWER`, `RAISE`, `DROP`, `SET layer` | none: a single image has no stack |
+| arguments, output | `ARG`, `WRITE` | none: `--output` is `WRITE` |
+
+## 7. The command line
+
+`raphael <action> <object>`; each command reads one image and writes one image (`--input`, `--output`, `-` for the standard streams), as today. The flags are the parameters of §4, with the types of §3.1: `--point=600,200`, `--size=100,350`, `--fill=#112233AA`. Besides §6:
+
+- `raphael run [FILE] [--check] [--arg name=value]... [--allow-paths DIR]... [--max-pixels N] [--max-layers N]`
+- `raphael show size`, `raphael show pixel --point` (today's `info`), `raphael version`
+
+What changes from today: `transform` and `info` go; `zoom` becomes `scale image`; `circular-arc` and `elliptical-arc` become `arc`; `--colour`, `--fill` (a flag) and `--stroke` (a width) become `--fill`, `--stroke` (paints) and `--stroke-width`; `draw image --image` becomes `--path`; the corner radius of `rectangle` becomes `--corner`. `--point`, `--size` and `--radius` stay, and accept percentages.
+
+## 8. Design
+
+- **ADR-1 One definition per operation.** Each operation is the go-flags struct of its command, plus `Apply(*Document) error`. The command's `Execute` reads the input, calls `Apply` on a one-layer document and writes the output. The Drawfile parser turns `name: value` into `--name=value` and parses it into the same struct with go-flags: names, defaults, choices and required parameters are the same in both. The value types of §3.1 (`Length`, `Point`, `Size`, `Radius`, `Range`, `Colour`, `Paint`) are go-flags `Unmarshaler`s in `pkg/value`; a `Length` keeps its unit and is resolved against the canvas in `Apply`.
+- **ADR-2 The document** is the canvas size and a stack of layers, each an `*image.NRGBA` with its name, opacity and blend mode. Shapes, gradients, dashes, clips and paths are drawn with `gg` on a context over the top layer.
+- **ADR-3 Our own compositor.** `MERGE` and the flattening of `WRITE` use one function with the W3C formulas (separable modes per channel, the four component modes through luminosity and saturation), on straight alpha. Not `gg`: its drawing context exposes four modes. Not `bild/blend`: it reads premultiplied pixels as straight alpha, which is wrong for semi-transparent layers. About 200 lines, each mode tested against values computed by hand (AC-4).
+- **ADR-4 Filters from `bild`** (`blur`, `adjust`, `effect`, `noise`, `segment`), already a dependency; colour filters run on straight-alpha pixels, convolutions on premultiplied ones, so that a transparent edge does not turn dark (AC-6).
+- **ADR-5 Check, then run.** The parser substitutes the arguments, builds the list of operations with every parameter parsed, and checks the layer sequence (§5) before the first `Apply`. Files are opened when their step runs.
+- **ADR-6 File access through `os.Root`**, opened on the Drawfile's directory and on each `--allow-paths` (T-1).
+- **ADR-7 SVG path data** is parsed by a small parser of our own (the `d` grammar of SVG 1.1, about 250 lines), fuzzed (AC-11).
+- **Packages** (the layout of `AGENTS.md`): `pkg/drawfile` (lexer, parser, checker, runner), `pkg/document` (layers, compositor, limits, encoders), `pkg/ops` (the operations), `pkg/value` (the parameter types), `pkg/metadata` (build metadata); `internal/command` (the command line, one generic `Command[T]` over the operations); `cmd/raphael` (the program). The engine is public, so that Go programs can run Drawfiles.
+- **Found while building:** `gg` v0.43.1's `DrawEllipticalArc` leaves its scale out of the path (it draws a dot), so arcs are built from segments; `gg` writes text in a solid colour only, so a gradient fills the text through a mask; `gg`'s text anchor counts from the top (`ay=0` is the top).
+
+## 9. Threat model
+
+A Drawfile may come from someone else, like a Dockerfile from the Internet. `raphael run` must not let it do more than draw.
+
+| Threat | What can happen | Answer |
+| :--- | :--- | :--- |
+| **T-1** A path in the Drawfile (`WRITE TO ../../.bashrc`, `DRAW image (path: /etc/shadow)`), also through an `ARG` | Overwrite or probe files outside the project. | All paths are opened through `os.Root` on the Drawfile's directory: absolute paths and `..` that leave it are errors. `--allow-paths=DIR` (repeatable) adds a directory. |
+| **T-2** A huge canvas, many layers, a decompression bomb, a large blur or many points | Memory or CPU exhaustion. | Limits, each with a flag: canvas at most 100 megapixels (`--max-pixels`), checked again after every `SCALE`, `EXTEND` and `ROTATE image`; at most 32 layers (`--max-layers`); an image's size is read with `image.DecodeConfig` and checked before it is decoded; blur radius at most 250; at most 10,000 points in `points` and `d`. |
+| **T-3** A huge or hostile Drawfile or argument | The parser loops or allocates without bound. | At most 1 MiB of Drawfile and 10,000 instructions; a value after substitution at most 64 KiB; the replacement is not read again, so arguments cannot expand recursively; the parser is fuzzed (AC-11). |
+| **T-4** A crafted image or font | The decoder or the font parser panics. | Dependencies kept current (`govulncheck`); a panic in a step is recovered and reported as that step's error. |
+| **T-5** Error messages | Quoting a file's content. | Messages name the path and the error, never the content. |
+
+## 10. Acceptance
+
+- **AC-1** The example of §1 writes `card.png` and a JPEG to standard output; the PNG matches a committed golden image within ±2 per channel. With `--arg name=Ada` the text differs and nothing else.
+- **AC-2** For every instruction of §6 that has a command, the Drawfile and the command give the same image from the same input (one table test walks all of them).
+- **AC-3** `--check` reports a typo in a parameter, an undefined `${x}` and a `MERGE` on the base layer, each with its line; nothing is drawn; exit 1.
+- **AC-4** Each blend mode, for a set of colour pairs and alphas, gives the W3C value within ±1 (a table of values computed by hand); `LAYER (opacity: 0.5)` with a red fill over white gives `#FF8080` after `MERGE`.
+- **AC-5** `point: 50%,50%` on an 800×400 canvas is `400,200`; after `SCALE image (factor: 0.5)` the same step draws at `200,100`.
+- **AC-6** `APPLY blur` on a layer with a red disc on transparent gives no dark fringe (no pixel darker than the disc's colour, alpha ignored).
+- **AC-7** `MASK circle` keeps the inside and clears the corners; `invert: true` the reverse; `CROP circle (point: 50,50; radius: 50)` gives a 100×100 image with transparent corners.
+- **AC-8** `WRITE TO ../x.png`, `DRAW image (path: /etc/passwd)` and the same through an `ARG` fail with a path error; with `--allow-paths=..` the first works.
+- **AC-9** `FROM scratch (size: 20000,20000)` fails with the pixel limit; so does `SCALE image (factor: 100)` on a 2000×2000 canvas; a PNG header claiming 100,000×100,000 fails before decoding.
+- **AC-10** Two layers left at `WRITE` give one warning naming them, and exit 0.
+- **AC-12** `LOAD a.png (point: 10,10)` pushes a layer with the image at `10,10`, the rest transparent; with `into: top` after `FROM scratch` the image is on the base canvas and the stack has one layer.
+- **AC-11** Fuzz targets for the Drawfile parser and the SVG path parser; their seeds (the Drawfiles and paths in `testdata/`) run in `go test`.
+
+## 11. Decisions and open issues
+
+Decided by the owner on 2026-12-11, for 0.1.0's open issues:
+
+- **D-1** (OI-1) The command line changes, `v2.0.0`, no aliases; `--point`, `--size` and `--colour`-style compound flags keep their parsed types.
+- **D-2** (OI-2) `fill`, `stroke` and `stroke-width`, as paints.
+- **D-3** (OI-3) `ARG` from the first version.
+- **D-4** (OI-4) The blend modes and the larger palette of §4.3 to §4.8.
+- **D-5** (OI-5) Percentages.
+- **D-6** (OI-6) Unmerged layers are a warning.
+
+Open:
+
+- **D-7** (OI-7) Order of work, approved: (1) value types, the compositor and the document; (2) the Drawfile parser, checker and runner with `ARG`, `FROM`, `DRAW` of today's shapes, `LAYER`, `MERGE`, `WRITE`; (3) the commands moved to `<action> <object>`; (4) the rest of §4, a group at a time. `v2.0.0` after (3); the groups of (4) in minor releases. Step 2 also has `LOAD`, and the ported transforms (`CROP rectangle`, `ROTATE`, `FLIP`, `SCALE image`).
+- **OI-8 More output formats.** WebP and TIFF encoders are not in `golang.org/x/image` (it decodes WebP only); a pure-Go encoder would be a new dependency. Leave out?
+- **OI-9 Reuse.** `INCLUDE file` to share steps between Drawfiles; later?
+- **OI-10 System fonts.** `font` by family name (`font: "DejaVu Sans"`) needs a font lookup per platform; the built-in Go fonts and paths may be enough.

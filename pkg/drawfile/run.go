@@ -1,0 +1,376 @@
+package drawfile
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"regexp"
+	"strings"
+
+	"github.com/dihedron/raphael/pkg/document"
+	"github.com/dihedron/raphael/pkg/ops"
+	"github.com/jessevdk/go-flags"
+)
+
+// Options are how a Drawfile runs.
+type Options struct {
+	Dir        string            // the base of relative paths
+	Args       map[string]string // raphael run --arg
+	AllowPaths []string          // more directories the Drawfile may read and write
+	Limits     document.Limits
+	Stdin      io.Reader // nil when the Drawfile itself came from standard input
+	Stdout     io.Writer
+	Warn       func(line int, msg string)
+}
+
+// state is a Drawfile as it runs.
+type state struct {
+	doc   *document.Document
+	files *files
+	opts  *Options
+}
+
+// step is a checked instruction.
+type step struct {
+	line int
+	what string
+	run  func(s *state) error
+}
+
+// Program is a checked Drawfile, ready to run.
+type Program struct {
+	steps []step
+	opts  Options
+}
+
+// ops gives the operation of an instruction and its object.
+var registry = map[string]func() ops.Op{
+	"DRAW rectangle": func() ops.Op { return &ops.Rectangle{} },
+	"DRAW circle":    func() ops.Op { return &ops.Circle{} },
+	"DRAW ellipse":   func() ops.Op { return &ops.Ellipse{} },
+	"DRAW arc":       func() ops.Op { return &ops.Arc{} },
+	"DRAW text":      func() ops.Op { return &ops.Text{} },
+	"DRAW image":     func() ops.Op { return &ops.Image{} },
+	"CROP rectangle": func() ops.Op { return &ops.CropRectangle{} },
+	"ROTATE image":   func() ops.Op { return &ops.RotateImage{} },
+	"FLIP image":     func() ops.Op { return &ops.FlipImage{} },
+	"SCALE image":    func() ops.Op { return &ops.ScaleImage{} },
+	"LAYER":          func() ops.Op { return &ops.Layer{} },
+	"MERGE":          func() ops.Op { return &ops.Merge{} },
+}
+
+var (
+	flagName   = regexp.MustCompile("`(?:-\\w, )?--([\\w-]+)'")
+	expected   = regexp.MustCompile(`\s*\(expected [^)]*\)`)
+	argName    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_-]*$`)
+	errNoValue = errors.New("no value")
+)
+
+// fill parses the parameters into op, as the command line parses flags.
+func fill(op any, params []Param) error {
+	p := flags.NewParser(op, flags.None)
+	seen := map[string]bool{}
+	var args []string
+	for _, prm := range params {
+		opt := p.FindOptionByLongName(prm.Name)
+		if opt == nil {
+			return fmt.Errorf("unknown parameter %q", prm.Name)
+		}
+		if seen[prm.Name] {
+			return fmt.Errorf("parameter %q given twice", prm.Name)
+		}
+		seen[prm.Name] = true
+		if _, ok := opt.Value().(bool); ok {
+			switch prm.Value {
+			case "true":
+				args = append(args, "--"+prm.Name)
+			case "false":
+			default:
+				return fmt.Errorf("parameter %q is true or false", prm.Name)
+			}
+			continue
+		}
+		args = append(args, "--"+prm.Name+"="+prm.Value)
+	}
+	if _, err := p.ParseArgs(args); err != nil {
+		msg := flagName.ReplaceAllString(expected.ReplaceAllString(err.Error(), ""), "$1")
+		return errors.New(strings.NewReplacer("argument for flag", "value for", "flags", "parameters", "flag", "parameter").Replace(msg))
+	}
+	return nil
+}
+
+// writeParams are the parameters of WRITE.
+type writeParams struct {
+	Format  string `long:"format" choice:"png" choice:"jpeg" choice:"gif" choice:"bmp"`
+	Quality int    `long:"quality" default:"90"`
+}
+
+// Compile substitutes the arguments, parses every instruction's parameters
+// and checks the layer sequence (FR-3), before anything is drawn.
+func Compile(instrs []Instruction, opts Options) (*Program, error) {
+	prog := &Program{opts: opts}
+	args := map[string]*string{} // declared; nil: no value
+	used := map[string]bool{}
+	value := func(name string) (string, error) {
+		v, ok := args[name]
+		switch {
+		case !ok:
+			return "", fmt.Errorf("argument %s is not declared with ARG", name)
+		case v == nil:
+			return "", fmt.Errorf("argument %s has %w: give it a default, or set it with --arg %s=VALUE", name, errNoValue, name)
+		}
+		return *v, nil
+	}
+	from, writes, stdout, depth := false, 0, false, 0
+	for _, in := range instrs {
+		fail := func(what string, err error) error { return &Error{Line: in.Line, What: what, Err: err} }
+		what := in.Keyword
+		if len(in.Words) > 0 && in.Keyword != "ARG" {
+			what += " " + in.Words[0]
+		}
+		words := make([]string, len(in.Words))
+		params := make([]Param, len(in.Params))
+		if in.Keyword != "ARG" {
+			for i, w := range in.Words {
+				v, err := substitute(w, value)
+				if err != nil {
+					return nil, fail(what, err)
+				}
+				words[i] = v
+			}
+			for i, p := range in.Params {
+				v, err := substitute(p.Value, value)
+				if err != nil {
+					return nil, fail(what, err)
+				}
+				params[i] = Param{Name: p.Name, Value: v}
+			}
+		}
+		if !from && in.Keyword != "ARG" && in.Keyword != "FROM" {
+			return nil, fail(what, errors.New("the first instruction (after ARG) is FROM"))
+		}
+		switch in.Keyword {
+		case "ARG":
+			if len(in.Words) != 1 || in.Params != nil {
+				return nil, fail(what, errors.New("ARG name or ARG name=default"))
+			}
+			name, def, hasDefault := strings.Cut(in.Words[0], "=")
+			if !argName.MatchString(name) {
+				return nil, fail(what, fmt.Errorf("invalid argument name %q", name))
+			}
+			if _, dup := args[name]; dup {
+				return nil, fail(what, fmt.Errorf("argument %s declared twice", name))
+			}
+			used[name] = true
+			if v, ok := opts.Args[name]; ok {
+				args[name] = &v
+			} else if hasDefault {
+				d, err := substitute(def, value)
+				if err != nil {
+					return nil, fail(what, err)
+				}
+				args[name] = &d
+			} else {
+				args[name] = nil
+			}
+		case "FROM":
+			if from {
+				return nil, fail(what, errors.New("FROM appears twice"))
+			}
+			from = true
+			st, err := compileFrom(words, params, in.Params != nil)
+			if err != nil {
+				return nil, fail(what, err)
+			}
+			st.line, st.what = in.Line, what
+			prog.steps = append(prog.steps, st)
+		case "WRITE":
+			if len(words) != 2 || !strings.EqualFold(words[0], "TO") {
+				return nil, fail(what, errors.New("WRITE TO <file> or WRITE TO stdout"))
+			}
+			what = "WRITE TO " + words[1]
+			var wp writeParams
+			if err := fill(&wp, params); err != nil {
+				return nil, fail(what, err)
+			}
+			target := words[1]
+			if target == "stdout" {
+				if stdout {
+					return nil, fail(what, errors.New("WRITE TO stdout appears twice"))
+				}
+				stdout = true
+				if wp.Format == "" {
+					wp.Format = "png"
+				}
+			} else {
+				if wp.Format != "" {
+					return nil, fail(what, errors.New("the format of a file comes from its extension"))
+				}
+				f, err := document.FormatOf(target)
+				if err != nil {
+					return nil, fail(what, err)
+				}
+				wp.Format = f
+			}
+			writes++
+			line := in.Line
+			prog.steps = append(prog.steps, step{line: line, what: what, run: func(s *state) error { return s.write(line, target, wp) }})
+		default:
+			op, err := compileOp(in.Keyword, words, params)
+			if err != nil {
+				return nil, fail(what, err)
+			}
+			switch o := op.(type) {
+			case *ops.Layer:
+				depth++
+			case *ops.Load:
+				if o.Into == "layer" {
+					depth++
+				}
+			case *ops.Merge:
+				if depth == 0 {
+					return nil, fail(what, errors.New("no layer to merge: only the base is left"))
+				}
+				depth--
+			}
+			if depth+1 > opts.Limits.MaxLayers {
+				return nil, fail(what, fmt.Errorf("more than the limit of %d layers", opts.Limits.MaxLayers))
+			}
+			prog.steps = append(prog.steps, step{line: in.Line, what: what, run: func(s *state) error { return op.Apply(s.doc) }})
+		}
+	}
+	for name := range opts.Args {
+		if !used[name] {
+			return nil, fmt.Errorf("--arg %s: no ARG %s in the Drawfile", name, name)
+		}
+	}
+	switch {
+	case !from:
+		return nil, errors.New("no FROM")
+	case writes == 0:
+		return nil, errors.New("no WRITE: the image would go nowhere")
+	}
+	return prog, nil
+}
+
+func compileFrom(words []string, params []Param, hasParams bool) (step, error) {
+	if len(words) != 1 {
+		return step{}, errors.New("FROM scratch (size; fill), FROM stdin or FROM <file>")
+	}
+	switch words[0] {
+	case "scratch":
+		var c ops.Canvas
+		if err := fill(&c, params); err != nil {
+			return step{}, err
+		}
+		return step{run: func(s *state) (err error) { s.doc, err = c.New(s.opts.Limits); return err }}, nil
+	case "stdin":
+		if hasParams {
+			return step{}, errors.New("FROM stdin takes no parameters")
+		}
+		return step{run: func(s *state) error {
+			if s.opts.Stdin == nil {
+				return errors.New("standard input carries the Drawfile")
+			}
+			img, err := document.Decode(s.opts.Stdin, s.opts.Limits)
+			if err == nil {
+				s.doc, err = document.NewFromImage(img, s.opts.Limits)
+			}
+			return err
+		}}, nil
+	}
+	if hasParams {
+		return step{}, errors.New("FROM <file> takes no parameters")
+	}
+	name := words[0]
+	return step{run: func(s *state) error {
+		f, err := s.files.open(name)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = f.Close() }()
+		img, err := document.Decode(f, s.opts.Limits)
+		if err == nil {
+			s.doc, err = document.NewFromImage(img, s.opts.Limits)
+		}
+		return err
+	}}, nil
+}
+
+func compileOp(keyword string, words []string, params []Param) (ops.Op, error) {
+	if keyword == "LOAD" {
+		if len(words) != 1 {
+			return nil, errors.New("LOAD <file> (...)")
+		}
+		for _, p := range params {
+			if p.Name == "path" {
+				return nil, errors.New("the file of LOAD is its word, not a parameter")
+			}
+		}
+		op := &ops.Load{}
+		return op, fill(op, append([]Param{{Name: "path", Value: words[0]}}, params...))
+	}
+	key := keyword
+	switch {
+	case len(words) == 1:
+		key += " " + words[0]
+	case len(words) > 1:
+		return nil, errors.New("too many words")
+	}
+	mk, ok := registry[key]
+	if !ok {
+		return nil, fmt.Errorf("unknown instruction %q", key)
+	}
+	op := mk()
+	return op, fill(op, params)
+}
+
+// Run runs the program; the Drawfile's files are opened only now.
+func (p *Program) Run() (err error) {
+	f, err := newFiles(p.opts.Dir, p.opts.AllowPaths)
+	if err != nil {
+		return err
+	}
+	defer f.close()
+	s := &state{files: f, opts: &p.opts}
+	for _, st := range p.steps {
+		if err := s.step(st); err != nil {
+			return &Error{Line: st.line, What: st.what, Err: err}
+		}
+	}
+	return nil
+}
+
+// step runs one step; a panic in a decoder or a font parser is its error
+// (T-4).
+func (s *state) step(st step) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("internal error: %v", r)
+		}
+	}()
+	if s.doc != nil {
+		s.doc.Open = s.files.open
+	}
+	return st.run(s)
+}
+
+func (s *state) write(line int, target string, wp writeParams) (err error) {
+	if names := s.doc.Unmerged(); len(names) > 0 && s.opts.Warn != nil {
+		s.opts.Warn(line, fmt.Sprintf("%d layers not merged (%s)", len(names), strings.Join(names, ", ")))
+	}
+	img := s.doc.Flatten()
+	if target == "stdout" {
+		return document.Encode(s.opts.Stdout, img, wp.Format, wp.Quality)
+	}
+	f, err := s.files.create(target)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if cerr := f.Close(); cerr != nil && err == nil {
+			err = cerr
+		}
+	}()
+	return document.Encode(f, img, wp.Format, wp.Quality)
+}
