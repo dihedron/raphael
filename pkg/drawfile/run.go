@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -139,8 +140,19 @@ var (
 )
 
 // fill parses the parameters into op, as the command line parses flags.
-func fill(op any, params []Param) error {
-	p := flags.NewParser(op, flags.None)
+func fill(op any, params []Param) error { return parse(flags.NewParser(op, flags.None), params) }
+
+// optional makes every parameter of a group optional.
+func optional(g *flags.Group) {
+	for _, o := range g.Options() {
+		o.Required = false
+	}
+	for _, sub := range g.Groups() {
+		optional(sub)
+	}
+}
+
+func parse(p *flags.Parser, params []Param) error {
 	seen := map[string]bool{}
 	var args []string
 	for _, prm := range params {
@@ -202,6 +214,7 @@ func Compile(instrs []Instruction, opts Options) (*Program, error) {
 	}
 	from, writes, stdout, depth := false, 0, false, 0
 	fontNames := map[string]bool{}
+	defaults := map[string]string{} // of SET default
 	for _, in := range instrs {
 		fail := func(what string, err error) error { return &Error{File: in.File, Line: in.Line, What: what, Err: err} }
 		what := in.Keyword
@@ -251,6 +264,20 @@ func Compile(instrs []Instruction, opts Options) (*Program, error) {
 				fontNames[fontdir.Norm(name)] = true
 			}
 			prog.steps = append(prog.steps, step{file: in.File, line: in.Line, what: what, run: func(s *state) error { return s.loadFont(name, file) }})
+			continue
+		}
+		// SET default (...) gives defaults to the DRAW, MASK and CROP lines
+		// that follow (§4.12); it may come before FROM.
+		if in.Keyword == "SET" && len(words) >= 1 && words[0] == "default" {
+			if len(words) != 1 || len(params) == 0 {
+				return nil, fail(what, errors.New("SET default (name: value; ...)"))
+			}
+			for _, p := range params {
+				if err := checkDefault(p); err != nil {
+					return nil, fail(what, err)
+				}
+				defaults[p.Name] = p.Value
+			}
 			continue
 		}
 		if !from && in.Keyword != "ARG" && in.Keyword != "FROM" {
@@ -323,6 +350,10 @@ func Compile(instrs []Instruction, opts Options) (*Program, error) {
 			file, line := in.File, in.Line
 			prog.steps = append(prog.steps, step{file: file, line: line, what: what, run: func(s *state) error { return s.write(file, line, target, wp) }})
 		default:
+			switch in.Keyword {
+			case "DRAW", "MASK", "CROP":
+				params = withDefaults(in.Keyword, words, params, defaults)
+			}
 			op, err := compileOp(in.Keyword, words, params)
 			if err != nil {
 				return nil, fail(what, err)
@@ -477,6 +508,57 @@ func compileFrom(words []string, params []Param, hasParams bool) (step, error) {
 		}
 		return err
 	}}, nil
+}
+
+// shaping reports whether a registry key is a DRAW, MASK or CROP step,
+// the ones SET default reaches.
+func shaping(key string) bool {
+	return strings.HasPrefix(key, "DRAW ") || strings.HasPrefix(key, "MASK ") || strings.HasPrefix(key, "CROP ")
+}
+
+// checkDefault checks a parameter of SET default: some DRAW, MASK or CROP
+// step takes it, with that value.
+func checkDefault(p Param) error {
+	var first error
+	for _, key := range slices.Sorted(maps.Keys(registry)) {
+		parser := flags.NewParser(registry[key](), flags.None)
+		if !shaping(key) || parser.FindOptionByLongName(p.Name) == nil {
+			continue
+		}
+		optional(parser.Group) // the step's other parameters do not matter here
+		err := parse(parser, []Param{p})
+		if err == nil {
+			return nil
+		}
+		if first == nil {
+			first = err
+		}
+	}
+	if first == nil {
+		first = fmt.Errorf("%q is not a parameter of DRAW, MASK or CROP", p.Name)
+	}
+	return first
+}
+
+// withDefaults adds to params the defaults that the step has a parameter
+// for and that params does not give.
+func withDefaults(keyword string, words []string, params []Param, defaults map[string]string) []Param {
+	if len(defaults) == 0 || len(words) != 1 {
+		return params
+	}
+	mk, ok := registry[keyword+" "+words[0]]
+	if !ok {
+		return params
+	}
+	p := flags.NewParser(mk(), flags.None)
+	out := slices.Clone(params)
+	for _, name := range slices.Sorted(maps.Keys(defaults)) {
+		given := slices.ContainsFunc(params, func(q Param) bool { return q.Name == name })
+		if !given && p.FindOptionByLongName(name) != nil {
+			out = append(out, Param{Name: name, Value: defaults[name]})
+		}
+	}
+	return out
 }
 
 func compileOp(keyword string, words []string, params []Param) (ops.Op, error) {

@@ -2109,6 +2109,12 @@ Push a transparent layer.
 |+How the layer mixes with the ones below+
 |===
 
+===== `SET default (...)`
+
+Give defaults to the parameters of the `DRAW`, `MASK` and `CROP` lines that follow; it may come before `FROM`.
+
+No parameters.
+
 ===== `LOAD FROM <file> [AS <name>]`
 
 Load a font file, by the names in it or under the name after `AS`, for the `font` of `DRAW text`, `MASK text` and `CROP text`; it may come before `FROM`.
