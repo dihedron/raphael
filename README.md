@@ -11,14 +11,17 @@ Raphael draws shapes, text and images onto a picture, transforms it, and compose
 
 ## Status
 
-Version **2.1.0**.
+Version **2.2.0**.
 
-New in 2.1.0:
+New in 2.2.0:
 
-- **Shapes:** `line`, `polyline`, `polygon`, `regular-polygon`, `star`, `sector`, `ring` and `path` (SVG path data).
-- **Masks and crops** with any closed shape or text (`MASK`, `CROP`, `raphael mask`, `raphael crop`), and `CROP auto`.
-- **Filters** (`APPLY`, `raphael apply`): blur, sharpen, unsharp, brightness, contrast, saturation, hue, gamma, grayscale, sepia, invert, threshold, emboss, edges, noise, tint, shadow.
-- **Layers:** `DUPLICATE`, `DROP`, `LOWER`, `RAISE`, `SET layer`, and `MOVE`, `ROTATE`, `SCALE`, `FLIP`, `SHEAR layer`; `EXTEND image`.
+- **`INCLUDE <file>`** puts the instructions of another Drawfile where it stands (at most 8 deep).
+- **`--allow-parents N`** lets a Drawfile's paths climb up to N directories with `..`.
+- **Fonts by name:** `font: DejaVu Sans Bold` finds a font in `--font-dir`, `RAPHAEL_FONT_DIRS`, `fonts/` next to the Drawfile and, with `--system-fonts`, the system's fonts; `raphael fonts` lists them. `LOAD FROM <file> [AS <name>]` loads one from elsewhere.
+- **`SET default (...)`** gives defaults (font, size, fill, stroke, ...) to the `DRAW`, `MASK` and `CROP` lines that follow.
+- **One manual**, in the Aldine theme on A4, with Raphael's self-portrait as the logo; `_test/showcase.Drawfile` uses every construct.
+
+Before upgrading: the Go API of `pkg/drawfile` changed (`Options.Warn` takes the file; `Instruction` and `Error` carry `File`); the command line and the Drawfiles of 2.1.0 work as before.
 
 Known limits (open issues of `.specs/raphael-drawfile.md`):
 
