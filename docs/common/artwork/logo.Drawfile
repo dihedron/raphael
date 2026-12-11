@@ -1,15 +1,15 @@
-# The logo of the documents: three paints mixed by multiply, and the name.
+# The logo of the documents: red, blue and yellow mixed by multiply into orange, green and purple, and the name.
 # raphael run docs/common/artwork/logo.Drawfile
 FROM scratch (size: 1500,480)
 
-LAYER (name: ultramarine; blend: multiply)
-DRAW circle (point: 210,250; radius: 150; fill: #5B8FD6)
+LAYER (name: blue; blend: multiply)
+DRAW circle (point: 210,250; radius: 150; fill: #59B2FF)
 MERGE
-LAYER (name: vermilion; blend: multiply)
-DRAW circle (point: 330,170; radius: 150; fill: #F07F63)
+LAYER (name: red; blend: multiply)
+DRAW circle (point: 330,170; radius: 150; fill: #FF3F7A)
 MERGE
-LAYER (name: ochre; blend: multiply)
-DRAW circle (point: 400,290; radius: 150; fill: #F4C661)
+LAYER (name: yellow; blend: multiply)
+DRAW circle (point: 400,290; radius: 150; fill: #FFFF00)
 MERGE
 
 DRAW text (point: 600,240; anchor: left; text: raphael; font: go-bold; font-size: 250; fill: #1B2A41)

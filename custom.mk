@@ -31,12 +31,12 @@ windows: lint ## build for windows/amd64 (dist/raphael_windows_amd64_v1/raphael.
 snapshot: lint go-snapshot ## build a snapshot version for the supported platforms
 
 .PHONY: release
-release: lint ## build a release version (requires a valid tag), with the guides attached
+release: lint ## build a release version (requires a valid tag), with the manual attached
 	@DOCS_VERSION="$$(git describe --tags --exact-match)" docs/build.sh
 	@$(MAKE) --no-print-directory go-release
 
 .PHONY: docs
-docs: ## build the Setup, Operator's and Architecture and Design guides as PDFs into build/docs
+docs: ## build the manual as a PDF into build/docs
 	@docs/build.sh
 
 .PHONY: clean

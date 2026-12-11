@@ -1,3 +1,4 @@
+[[layers]]
 == Layers and blend modes
 
 === The stack
@@ -12,7 +13,7 @@
 |push a transparent layer
 
 |`LOAD <file> (...)`
-|push a layer holding an image (chapter 4)
+|push a layer holding an image (<<drawfiles>>)
 
 |`DUPLICATE (name; opacity; blend)`
 |push a copy of the top layer

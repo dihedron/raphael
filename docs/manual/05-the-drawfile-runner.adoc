@@ -1,4 +1,4 @@
-== The Drawfile
+== The Drawfile runner
 
 A Drawfile runs in three stages.
 

@@ -1,4 +1,7 @@
-== Checking that it works
+[[start]]
+== Getting started
+
+With raphael on the `PATH` (<<installing>>), three steps show that it works and what it does.
 
 === The version
 

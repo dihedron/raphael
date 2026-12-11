@@ -1,3 +1,4 @@
+[[drawfiles]]
 == Drawfiles
 
 === An example
@@ -78,6 +79,6 @@ A file named `scratch` or `stdin` is written `./scratch`.
 
 === The steps
 
-`DRAW`, `MASK`, `CROP`, `APPLY`, `ROTATE image`, `FLIP image`, `SCALE image`, `EXTEND image`, `MOVE layer` and `SHEAR layer` take the parameters of their commands (chapter 3). `DRAW`, `MASK` and `APPLY` and the layer transforms act on the top layer; `CROP` and the image transforms on every layer, since all layers keep one size. The instructions on layers are in chapter 5.
+`DRAW`, `MASK`, `CROP`, `APPLY`, `ROTATE image`, `FLIP image`, `SCALE image`, `EXTEND image`, `MOVE layer` and `SHEAR layer` take the parameters of their commands (<<commands>>). `DRAW`, `MASK` and `APPLY` and the layer transforms act on the top layer; `CROP` and the image transforms on every layer, since all layers keep one size. The instructions on layers are in <<layers>>.
 
 `LOAD <file> (point; size; name; opacity; blend)` pushes a new layer holding an image, its top-left corner at `point`, scaled to `size` (a side of `0` keeps the ratio); with `into: top` it draws the image into the top layer instead, which is the base when no layer was pushed.

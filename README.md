@@ -109,7 +109,7 @@ make            # lint, then build dist/raphael_linux_amd64_v1/raphael
 make windows    # build dist/raphael_windows_amd64_v1/raphael.exe
 make snapshot   # build for every platform (Linux, macOS, Windows)
 make test-run   # run the example Drawfile (see _test/test.mk for the others)
-make docs       # build the three guides as PDFs into build/docs (needs Go only)
+make docs       # build the manual as a PDF into build/docs (needs Go only)
 make help       # list the targets
 ```
 
@@ -117,8 +117,8 @@ Logging: `RAPHAEL_LOG_LEVEL=debug` (also `info`, `warn`, `error`, `off`), `RAPHA
 
 ## Documentation
 
-Every release carries three PDF guides: the **Setup Guide** (install, check, upgrade, remove), the **Operator's Guide** (every command, instruction, blend mode and filter; running Drawfiles safely; errors) and **Architecture and Design** (packages, threat model, validation, design decisions). Their AsciiDoc sources are in `docs/`; `make docs` sets them with [aldvs](https://github.com/dihedron/aldvs).
+Every release carries the **raphael Manual** in PDF: what raphael is, getting started, installing, compiling, how it works, and every value, command and Drawfile instruction, with running Drawfiles safely and the errors. Its AsciiDoc source is in `docs/`; `make docs` sets it with [aldvs](https://github.com/dihedron/aldvs).
 
 ## Licences
 
-The tests use the `Economica` font (Copyright (c) 2012, Vicente Lamonaca). The built-in Go fonts are under the BSD licence of `golang.org/x/image`. The guides use Source Sans 3 and JetBrains Mono (SIL Open Font License 1.1, licences in `docs/theme/fonts`).
+The tests use the `Economica` font (Copyright (c) 2012, Vicente Lamonaca). The built-in Go fonts are under the BSD licence of `golang.org/x/image`. The manual uses Source Sans 3 and JetBrains Mono (SIL Open Font License 1.1, licences in `docs/theme/fonts`).

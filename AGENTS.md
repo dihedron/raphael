@@ -6,7 +6,7 @@
 * **Build Binary:** `make` (lint, then build for linux/amd64); `make windows` builds `dist/raphael_windows_amd64_v1/raphael.exe`; `make snapshot` builds every platform.
 * **Lint:** `make lint` (gofmt, go vet, golangci-lint; every build runs it first).
 * **Fuzz the Drawfile parser:** `go test ./pkg/drawfile -run XXX -fuzz FuzzParse -fuzztime 60s`.
-* **Docs:** `make docs` builds the three release guides (AGENTS rule 12) into `build/docs/` with aldvs, which `docs/build.sh` installs into `build/tools`; `go test ./docs -update` regenerates the parameter reference after a change to a command.
+* **Docs:** `make docs` builds the release manual (rule 12) into `build/docs/` with aldvs, which `docs/build.sh` installs into `build/tools`; `go test ./docs -update` regenerates the parameter reference after a change to a command.
 * **Try the commands:** `make test-run` renders `_test/Drawfile`; `_test/test.mk` has one target per command.
 * **Release:** `make release-[major|minor|patch]` depending on whether we are increasing the major, minor or revision level in semantic versioning (e.g. v1.2.3)
 * **Other arguments:** run `make help` to get a list of available command line switches.
@@ -23,7 +23,7 @@
 9. **Fuzzy Testing and Benchmarking:** Propose fuzzy testing and benchmarking when reasonable.
 10. **Lab Testing:** Whenever applicable, propose to set up a lab environment to cover complex integration scenarios; don't shy away from proposing more coverage scenarios, including lengthy stress tests and chaos monkey to check for correctness under random conditions (e.g. race conditions, malfunctions), whenever reasonable.
 11. **Up-to-date Documentation:** Always keep documentation up to date and aligned with the code and the product behaviour.
-12. **Publish Documentation:** Always produce and attach to the release a Setup Guide, an Operator's Guide and an Architecture and Design Guide, in PDF format from Markdown sources; when diagrams and tables do not fit a page in portrait mode, use the landscape orientation for that page. Additional documents may be produced on a per-project basis.
+12. **Publish Documentation:** Always produce and attach to the release one manual in PDF format, from AsciiDoc sources set by aldvs: what the program is, getting started, installing, compiling, how it works, and the reference of its commands and Drawfile instructions. Additional documents may be produced on a per-project basis.
 13. **Sane Commits:** before every commit, run `go test ./...` (and `make lint`), unless the commit changes no code and no test input (documentation only). Check that everything is still sane.
 14. **Overnight Runs:** Any run that takes hours (soak and chaos runs, full lab rebuilds, release-run campaigns) is written up as a plan and run in an overnight, unattended session, never started in the middle of a working day: propose it, say how long it takes, and report the outcome in the morning.
 15. **Hourly Checks:** Any soak, campaign or other lengthy test (more than about an hour) is checked every hour while it runs (a scheduled check, not an occasional glance): is it still running, are failures or errors growing, is the lab healthy (nodes, database quorum, disk). On a real product failure, evaluate whether to stop, fix and restart on the fixed code; failures of the lab or tooling are fixed in the lab. Report each check in a line.
@@ -45,7 +45,7 @@
 * `pkg/drawfile` - The Drawfile parser, checker and runner, and the `os.Root` file access.
 * `pkg/metadata` - The build metadata injected at link time.
 * `.specs/` - Feature design documents; start from `raphael_specification.md`; the Drawfile language and its order of work are in `raphael-drawfile.md`.
-* `docs/` - The release guides in AsciiDoc (`setup-guide.adoc`, `operators-guide.adoc`, `architecture.adoc`, one directory of chapters each), the aldvs theme (`theme/`), the artwork drawn by raphael from Drawfiles (`common/artwork/`) and the generated parameter reference (`common/generated/`); `docs_test.go` fails when a guide misses a command, blend mode, filter or environment variable. See `.specs/raphael-docs.md`.
+* `docs/` - The release manual in AsciiDoc (`manual.adoc`, its chapters in `manual/`), the aldvs theme (`theme/`), the artwork drawn by raphael from Drawfiles (`common/artwork/`) and the generated parameter reference (`common/generated/`); `docs_test.go` fails when the manual misses a command, blend mode, filter or environment variable. See `.specs/raphael-docs.md`.
 * `_test/` - Sample inputs (`test.jpg`, the Economica font), the example `Drawfile` and `test.mk`, the make targets that run each command.
 * `*.mk` - The build: `go.mk`, `help.mk` and `release.mk` are identical in ligo and netcheck (keep them in sync with those copies); `Makefile` and `custom.mk` hold this project's settings and targets. Run `make help`.
 
