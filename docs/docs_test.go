@@ -90,7 +90,7 @@ func Instruction(action, object string) string {
 		return "MOVE layer"
 	case "shear image":
 		return "SHEAR layer"
-	case "show size", "show pixel", "run ", "version ":
+	case "show size", "show pixel", "run ", "fonts ", "version ":
 		return ""
 	}
 	return strings.TrimSpace(strings.ToUpper(action) + " " + object)
@@ -105,7 +105,7 @@ var drawfileOnly = []struct {
 }{
 	{"INCLUDE <file>", "Put the instructions of another Drawfile here.", &struct{}{}, nil},
 	{"LAYER", "Push a transparent layer.", &ops.Layer{}, nil},
-	{"LOAD \"name\" FROM <file>", "Load a font file under a name, for the `font` of `DRAW text`, `MASK text` and `CROP text`; it may come before `FROM`.", &struct{}{}, nil},
+	{"LOAD FROM <file> [AS <name>]", "Load a font file, by the names in it or under the name after `AS`, for the `font` of `DRAW text`, `MASK text` and `CROP text`; it may come before `FROM`.", &struct{}{}, nil},
 	{"LOAD <file>", "Push a layer holding an image file, or draw it into the top layer (`into: top`).", &ops.Load{}, []string{"path"}},
 	{"DUPLICATE", "Push a copy of the top layer.", &ops.Duplicate{}, nil},
 	{"MERGE", "Composite the top layer onto the one below, with its opacity and blend mode.", &ops.Merge{}, nil},
@@ -214,7 +214,7 @@ func TestComplete(t *testing.T) {
 	if !strings.Contains(guide, "include::../"+reference+"[]") {
 		t.Error("the manual does not include the reference")
 	}
-	for _, v := range []string{"RAPHAEL_LOG_LEVEL", "RAPHAEL_LOG_STREAM", "RAPHAEL_CPU_PROFILE", "RAPHAEL_MEM_PROFILE"} {
+	for _, v := range []string{"RAPHAEL_LOG_LEVEL", "RAPHAEL_LOG_STREAM", "RAPHAEL_FONT_DIRS", "RAPHAEL_SYSTEM_FONTS", "RAPHAEL_CPU_PROFILE", "RAPHAEL_MEM_PROFILE"} {
 		if !strings.Contains(guide, v) {
 			t.Errorf("the manual does not describe %s", v)
 		}

@@ -1,11 +1,15 @@
 package ops
 
 import (
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
+	"path/filepath"
 	"strings"
 
 	"github.com/dihedron/raphael/pkg/document"
+	"github.com/dihedron/raphael/pkg/fontdir"
 	"github.com/dihedron/raphael/pkg/value"
 	"github.com/gogpu/gg"
 	"github.com/gogpu/gg/text"
@@ -33,6 +37,32 @@ var fonts = map[string][]byte{
 
 // maxFont bounds a font file read into memory.
 const maxFont = 32 << 20
+
+// fileLike tells a font file from a family name: a path, or a font's
+// extension.
+func fileLike(name string) bool {
+	ext := strings.ToLower(filepath.Ext(name))
+	return strings.ContainsAny(name, `/\`) || ext == ".ttf" || ext == ".otf"
+}
+
+// openFont opens a font that is neither loaded nor built in: a file, or a
+// family name in the font directories, else a file after all (§4.11).
+func openFont(d *document.Document, name string) (io.ReadCloser, error) {
+	if !fileLike(name) && d.FindFont != nil {
+		r, err := d.FindFont(name)
+		if err == nil || !errors.Is(err, fs.ErrNotExist) {
+			return r, err
+		}
+	}
+	f, err := d.Open(name)
+	if err != nil {
+		if !fileLike(name) && errors.Is(err, fs.ErrNotExist) {
+			return nil, fmt.Errorf("no font named %q in the font directories, and no such file (raphael fonts lists the names)", name)
+		}
+		return nil, fmt.Errorf("font: %w", err)
+	}
+	return f, nil
+}
 
 // BuiltinFont tells whether name is one of the built-in Go fonts.
 func BuiltinFont(name string) bool { _, ok := fonts[name]; return ok }
@@ -68,7 +98,7 @@ var anchors = map[string][2]float64{
 type Text struct {
 	Point       value.Point  `long:"point" description:"Where the text is, as x,y (see --anchor)" required:"true"`
 	Text        string       `long:"text" description:"The text" required:"true"`
-	Font        string       `long:"font" description:"A font file, a built-in Go font (go, go-bold, go-italic, go-bold-italic, go-medium, go-mono, go-mono-bold, go-smallcaps) or, in a Drawfile, a name given with LOAD \"name\" FROM" default:"go"`
+	Font        string       `long:"font" description:"A font file, a built-in Go font (go, go-bold, go-italic, go-bold-italic, go-medium, go-mono, go-mono-bold, go-smallcaps), a family name in the font directories (\"DejaVu Sans Bold\") or, in a Drawfile, a font loaded with LOAD FROM" default:"go"`
 	FontSize    float64      `long:"font-size" description:"The size of the font, in points" default:"12"`
 	Anchor      string       `long:"anchor" description:"Which part of the text is at the point" choice:"top-left" choice:"top" choice:"top-right" choice:"left" choice:"centre" choice:"right" choice:"bottom-left" choice:"bottom" choice:"bottom-right" default:"top-left"`
 	Width       value.Length `long:"width" description:"Wrap the text to this width"`
@@ -85,14 +115,14 @@ type DrawText struct {
 }
 
 func (o *Text) face(d *document.Document) (*text.FontSource, error) {
-	data, ok := d.Fonts[o.Font]
+	data, ok := d.Fonts[fontdir.Norm(o.Font)]
 	if !ok {
 		data, ok = fonts[o.Font]
 	}
 	if !ok {
-		f, err := d.Open(o.Font)
+		f, err := openFont(d, o.Font)
 		if err != nil {
-			return nil, fmt.Errorf("font: %w", err)
+			return nil, err
 		}
 		defer func() { _ = f.Close() }()
 		if data, err = ReadFont(f, o.Font); err != nil {

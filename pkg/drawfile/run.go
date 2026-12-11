@@ -11,28 +11,32 @@ import (
 	"strings"
 
 	"github.com/dihedron/raphael/pkg/document"
+	"github.com/dihedron/raphael/pkg/fontdir"
 	"github.com/dihedron/raphael/pkg/ops"
 	"github.com/jessevdk/go-flags"
 )
 
 // Options are how a Drawfile runs.
 type Options struct {
-	Dir        string            // the base of relative paths
-	Args       map[string]string // raphael run --arg
-	AllowPaths []string          // more directories the Drawfile may read and write
-	Parents    int               // how many levels above Dir paths may climb (--allow-parents)
-	Limits     document.Limits
-	Stdin      io.Reader // nil when the Drawfile itself came from standard input
-	Stdout     io.Writer
-	Warn       func(file string, line int, msg string) // file is "" for the Drawfile itself
+	Dir         string            // the base of relative paths
+	Args        map[string]string // raphael run --arg
+	AllowPaths  []string          // more directories the Drawfile may read and write
+	Parents     int               // how many levels above Dir paths may climb (--allow-parents)
+	FontDirs    []string          // where fonts are found by name, before the fonts directory next to the Drawfile (--font-dir)
+	SystemFonts bool              // and then among the system's fonts (--system-fonts)
+	Limits      document.Limits
+	Stdin       io.Reader // nil when the Drawfile itself came from standard input
+	Stdout      io.Writer
+	Warn        func(file string, line int, msg string) // file is "" for the Drawfile itself
 }
 
 // state is a Drawfile as it runs.
 type state struct {
-	doc   *document.Document
-	fonts map[string][]byte // LOAD "name" FROM
-	files *files
-	opts  *Options
+	doc    *document.Document
+	fonts  map[string][]byte // LOAD FROM, by fontdir.Norm of the name
+	finder *fontdir.Finder
+	files  *files
+	opts   *Options
 }
 
 // step is a checked instruction.
@@ -222,24 +226,30 @@ func Compile(instrs []Instruction, opts Options) (*Program, error) {
 				params[i] = Param{Name: p.Name, Value: v}
 			}
 		}
-		// LOAD "name" FROM <file> loads a font; it may come before FROM
-		if in.Keyword == "LOAD" && len(words) >= 2 && strings.EqualFold(words[1], "FROM") {
-			name, file := words[0], ""
-			if len(words) == 3 {
-				file = words[2]
-			}
-			what = "LOAD " + name + " FROM " + file
+		// LOAD FROM <file> [AS <name>] loads a font; it may come before FROM.
+		// Without a name, the font answers to the names in its file.
+		if in.Keyword == "LOAD" && len(words) >= 1 && strings.EqualFold(words[0], "FROM") {
+			name, file, named := "", "", len(words) >= 3 && strings.EqualFold(words[2], "AS")
 			switch {
-			case len(words) != 3 || file == "" || in.Params != nil:
-				return nil, fail(what, errors.New(`LOAD "name" FROM <file>, without parameters`))
-			case name == "":
+			case len(words) == 2:
+				file = words[1]
+			case named:
+				file, name = words[1], strings.Join(words[3:], " ")
+			}
+			what = "LOAD " + strings.Join(words, " ")
+			switch {
+			case file == "" || in.Params != nil:
+				return nil, fail(what, errors.New("LOAD FROM <file> [AS <name>], without parameters"))
+			case named && strings.TrimSpace(name) == "":
 				return nil, fail(what, errors.New("a font name is needed"))
 			case ops.BuiltinFont(name):
 				return nil, fail(what, fmt.Errorf("%s is a built-in font", name))
-			case fontNames[name]:
+			case name != "" && fontNames[fontdir.Norm(name)]:
 				return nil, fail(what, fmt.Errorf("the font %s is loaded twice", name))
 			}
-			fontNames[name] = true
+			if name != "" {
+				fontNames[fontdir.Norm(name)] = true
+			}
 			prog.steps = append(prog.steps, step{file: in.File, line: in.Line, what: what, run: func(s *state) error { return s.loadFont(name, file) }})
 			continue
 		}
@@ -504,7 +514,14 @@ func (p *Program) Run() (err error) {
 		return err
 	}
 	defer f.close()
-	s := &state{files: f, opts: &p.opts}
+	local := ""
+	if p.opts.Dir != "" {
+		local = filepath.Join(p.opts.Dir, "fonts")
+	}
+	// skipped font files are for the debug log: a system has many
+	finder := fontdir.NewFinder(fontdir.Dirs(p.opts.FontDirs, local, p.opts.SystemFonts), func(msg string) { slog.Debug(msg) })
+	defer finder.Close()
+	s := &state{files: f, opts: &p.opts, finder: finder}
 	for _, st := range p.steps {
 		slog.Debug("drawfile step", "file", st.file, "line", st.line, "instruction", st.what)
 		if err := s.step(st); err != nil {
@@ -525,6 +542,7 @@ func (s *state) step(st step) (err error) {
 	if s.doc != nil {
 		s.doc.Open = s.files.open
 		s.doc.Fonts = s.fonts
+		s.doc.FindFont = s.finder.Open
 	}
 	return st.run(s)
 }
@@ -541,10 +559,24 @@ func (s *state) loadFont(name, file string) error {
 	if err != nil {
 		return err
 	}
+	keys := []string{name}
+	if name == "" {
+		if keys, err = fontdir.Keys(data); err != nil {
+			return fmt.Errorf("font %s: %w", file, err)
+		}
+	}
 	if s.fonts == nil {
 		s.fonts = map[string][]byte{}
 	}
-	s.fonts[name] = data
+	for _, k := range keys {
+		if ops.BuiltinFont(k) {
+			return fmt.Errorf("%s is a built-in font", k)
+		}
+		if _, dup := s.fonts[fontdir.Norm(k)]; dup {
+			return fmt.Errorf("the font %s is loaded twice", k)
+		}
+		s.fonts[fontdir.Norm(k)] = data
+	}
 	return nil
 }
 

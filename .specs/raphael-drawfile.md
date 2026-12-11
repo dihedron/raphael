@@ -1,7 +1,7 @@
 # raphael: the Drawfile, and one command line for every operation
 
-- **Document version:** `0.7.0`
-- **Status:** Approved by the owner on 2026-12-11, with `LOAD` (§4.6) added; built in the order of OI-7: steps 1 to 3 in `v2.0.0`, step 4 (every group of §4) in `v2.1.0`. 0.4.0 gives `LOWER` and `RAISE` a `steps` count (D-8). 0.5.0 adds `INCLUDE` (§4.10, D-9), asked by the owner on 2026-12-11. 0.6.0 adds `--allow-parents` (T-1, D-10). 0.7.0 adds named fonts, `LOAD "name" FROM <file>` (§4.6, D-12).
+- **Document version:** `0.8.0`
+- **Status:** Approved by the owner on 2026-12-11, with `LOAD` (§4.6) added; built in the order of OI-7: steps 1 to 3 in `v2.0.0`, step 4 (every group of §4) in `v2.1.0`. 0.4.0 gives `LOWER` and `RAISE` a `steps` count (D-8). 0.5.0 adds `INCLUDE` (§4.10, D-9), asked by the owner on 2026-12-11. 0.6.0 adds `--allow-parents` (T-1, D-10). 0.7.0 adds named fonts (§4.6, D-12). 0.8.0 finds fonts by family name in font directories and, on request, among the system's fonts (§4.11, D-13; closes OI-10), and writes the font `LOAD` as `LOAD FROM <file> [AS <name>]`, the name optional (D-14).
 - **Baseline:** `.specs/raphael_specification.md`, `.specs/raphael-fixes.md`.
 - **Version:** the command line changes (§7), so the release is `v2.0.0`.
 
@@ -167,7 +167,7 @@ The whole image (every layer) is cut to the shape's bounding box; pixels outside
 | :--- | :--- |
 | `LAYER (name; opacity; blend)` | Push a new transparent layer. |
 | `LOAD <path> (point; size; name; opacity; blend)` | Push a new layer holding the image, its top-left corner at `point` (default `0,0`), scaled to `size` if given (one side `0` keeps the ratio). |
-| `LOAD "name" FROM <path>` | Load a font file (TrueType or OpenType) under a name, which `font:` of `DRAW text`, `MASK text` and `CROP text` then uses: `font: my font`. The name is not one of the built-in Go fonts and is given once; the step may come before `FROM`, like `ARG`. The file is read and checked when the step runs, through the same confinement as every path (T-1), at most 32 MiB. |
+| `LOAD FROM <path> [AS <name>]` | Load a font file (TrueType or OpenType), which `font:` of `DRAW text`, `MASK text` and `CROP text` then uses: by the names in its file (`font: Economica Bold`, and the family alone for a regular style), or by the name after `AS` only (`font: my font`; the rest of the line, quotes optional). That name is not one of the built-in Go fonts and is given once; the step may come before `FROM`, like `ARG`. The file is read and checked when the step runs, through the same confinement as every path (T-1), at most 32 MiB. |
 | `LOAD <path> (into: top; point; size)` | Draw the image into the top layer instead, which is the base canvas when no layer was pushed: `DRAW image` with the path as a word. |
 | `DUPLICATE (name; opacity; blend)` | Push a copy of the top layer. |
 | `MERGE` | Composite the top layer onto the one below, with its opacity and blend mode. |
@@ -243,6 +243,20 @@ They act on every layer.
 - Errors and warnings in an included file name that file and its line: `frame.Drawfile:3: DRAW rectangle: unknown parameter "colur"`.
 - Limits (T-3): at most 8 nested includes; a file that includes itself, directly or through others, is an error; each file at most 1 MiB, and at most 10,000 instructions in all, includes counted.
 
+### 4.11 Fonts by family name
+
+`font:` (in `DRAW text`, `MASK text`, `CROP text` and `raphael draw text`) is looked up in this order:
+
+1. a font loaded with `LOAD FROM <file> [AS <name>]` (§4.6);
+2. a built-in Go font (`go`, `go-bold`, ...);
+3. a value with a `/` or `\`, or ending in `.ttf` or `.otf`, is a file, opened as every path (T-1);
+4. otherwise a family name, `font: DejaVu Sans Bold` or `font: dejavu sans` (the regular style), case and spaces aside, found in the font directories, in order: each `--font-dir` (repeatable; also `RAPHAEL_FONT_DIRS`, a list like `PATH`), then a `fonts` directory next to the Drawfile, then, with `--system-fonts` (or `RAPHAEL_SYSTEM_FONTS=true`), the system's: on Linux `$XDG_DATA_HOME/fonts` (`~/.local/share/fonts`), `~/.fonts` and `fonts` in each of `$XDG_DATA_DIRS` (`/usr/local/share`, `/usr/share`); on macOS `~/Library/Fonts`, `/Library/Fonts`, `/System/Library/Fonts`; on Windows `%LOCALAPPDATA%\Microsoft\Windows\Fonts` and `%WINDIR%\Fonts`. The first font of a name wins;
+5. a name not found there is tried as a file, as before 0.8.0; if there is no such file, the error names the font and points to `raphael fonts`.
+
+The directories are scanned once, when a name first needs them: `.ttf` and `.otf` files (font collections, `.ttc`, are not read), at most 8 levels deep and 20,000 files in all, each through an `os.Root` on its directory, so that a link does not lead out of it; a file over 32 MiB or that is not a font is skipped. A font's name is its typographic family and style from its `name` table (IDs 16 and 17), else its family and subfamily (1 and 2). `raphael fonts [--font-dir DIR]... [--system-fonts]` lists the names it finds, with their files.
+
+The system's fonts are off by default: with them, the same Drawfile draws differently on two machines, and someone else's Drawfile could choose among the fonts installed on yours (T-6).
+
 ## 5. The layer sequence, checked before the run
 
 The checker counts the stack along the file. These are errors, with the line: a `MERGE`, `LOWER`, `RAISE`, `DROP` or `SET layer` that would act on the base layer; more layers than the limit (T-2); no `WRITE`; two `WRITE TO stdout`; `FROM` missing, repeated or not first. Unmerged layers at a `WRITE` are a warning (FR-7).
@@ -295,6 +309,7 @@ A Drawfile may come from someone else, like a Dockerfile from the Internet. `rap
 | **T-3** A huge or hostile Drawfile or argument | The parser loops or allocates without bound. | At most 1 MiB a Drawfile and 10,000 instructions in all, `INCLUDE`d files counted; at most 8 nested `INCLUDE`s, and none that loops; a value after substitution at most 64 KiB; the replacement is not read again, so arguments cannot expand recursively; the parser is fuzzed (AC-11). |
 | **T-4** A crafted image or font | The decoder or the font parser panics. | Dependencies kept current (`govulncheck`); a panic in a step is recovered and reported as that step's error. |
 | **T-5** Error messages | Quoting a file's content. | Messages name the path and the error, never the content. |
+| **T-6** Font directories and the system's fonts | A Drawfile picks among the fonts installed on the machine, so its image depends on it (and tells what is installed); a font directory holds many or huge files. | The font directories are only read, each through an `os.Root`, and only what the user names (`--font-dir`, `RAPHAEL_FONT_DIRS`) or the `fonts` directory next to the Drawfile; the system's are read only with `--system-fonts` or `RAPHAEL_SYSTEM_FONTS=true`; at most 8 levels and 20,000 files, a font at most 32 MiB; fonts that do not parse are skipped. |
 
 ## 10. Acceptance
 
@@ -310,7 +325,8 @@ A Drawfile may come from someone else, like a Dockerfile from the Internet. `rap
 - **AC-10** Two layers left at `WRITE` give one warning naming them, and exit 0.
 - **AC-12** `LOAD a.png (point: 10,10)` pushes a layer with the image at `10,10`, the rest transparent; with `into: top` after `FROM scratch` the image is on the base canvas and the stack has one layer.
 - **AC-13** A Drawfile that `INCLUDE`s a file of `ARG`s and one of steps gives the same image as the same instructions written out; a typo in the included file is reported with its name and line; an include outside the directory, one that includes itself, and nesting deeper than 8 fail at `--check`.
-- **AC-14** `LOAD "Economica" FROM economica.ttf` then `DRAW text (font: Economica)` gives the image of `DRAW text (font: economica.ttf)`; a name loaded twice, the name of a built-in font, `LOAD x FROM` without a file, and a file that is not a font are errors with their line.
+- **AC-14** `LOAD FROM economica.ttf AS Economica` then `DRAW text (font: Economica)` gives the image of `DRAW text (font: economica.ttf)`; a name loaded twice, the name of a built-in font, `LOAD FROM` without a file, and a file that is not a font are errors with their line.
+- **AC-15** `font: Economica` and `font: economica bold` find the fonts of `_test/Economica` given with `--font-dir`, and in a `fonts` directory next to the Drawfile, and draw as the same files by path; the first directory wins a name found twice; a file that is not a font is skipped; an unknown name is an error that names it; `LOAD FROM economica-bold.ttf` without `AS` answers to `font: economica bold`; `raphael fonts --font-dir _test/Economica` lists the four styles.
 - **AC-11** Fuzz targets for the Drawfile parser and the SVG path parser; their seeds (the Drawfiles and paths in `testdata/`) run in `go test`.
 
 ## 11. Decisions and open issues
@@ -329,8 +345,9 @@ Open:
 - **D-8** (step 4) As written in 0.3.0, `LOWER` and `RAISE` did the same thing (both swap the top two layers). They now take `steps` and are inverse rotations of the top `steps + 1` layers; with `steps: 1` both swap.
 - **D-7** (OI-7) Order of work, approved: (1) value types, the compositor and the document; (2) the Drawfile parser, checker and runner with `ARG`, `FROM`, `DRAW` of today's shapes, `LAYER`, `MERGE`, `WRITE`; (3) the commands moved to `<action> <object>`; (4) the rest of §4, a group at a time. `v2.0.0` after (3); the groups of (4) in minor releases. Step 2 also has `LOAD`, and the ported transforms (`CROP rectangle`, `ROTATE`, `FLIP`, `SCALE image`).
 - **OI-8 More output formats.** WebP and TIFF encoders are not in `golang.org/x/image` (it decodes WebP only); a pure-Go encoder would be a new dependency. Leave out?
-- **D-12** Named fonts, asked by the owner on 2026-12-11: `LOAD "name" FROM <file>`; the name is looked up before the built-in fonts and the paths. It answers part of OI-10 (fonts by name, without a system lookup).
+- **D-14** The font `LOAD` is `LOAD FROM <file> [AS <name>]`, asked by the owner on 2026-12-11: it starts with `FROM`, so it never reads as an image `LOAD`, and without `AS` the font answers to its own names. `LOAD "name" FROM` was never released, so it is dropped.
+- **D-13** (OI-10) Fonts by family name, asked by the owner on 2026-12-11: font directories (`--font-dir`, `RAPHAEL_FONT_DIRS`, `fonts` next to the Drawfile) and, by choice, the system's (`--system-fonts`, `RAPHAEL_SYSTEM_FONTS`), as in §4.11; no new dependency (`golang.org/x/image/font/sfnt` reads the names).
+- **D-12** Named fonts, asked by the owner on 2026-12-11: then `LOAD "name" FROM <file>` (D-14 changes it); the name is looked up before the built-in fonts and the paths. It answers part of OI-10 (fonts by name, without a system lookup).
 - **D-11** The file is called `Drawfile` (owner, 2026-12-11): `raphael run` without a name reads `./Drawfile`; another Drawfile is named on the command line, by convention `name.Drawfile`. A `.raph` extension was tried and reverted before any release.
 - **D-10** `--allow-parents N`, asked by the owner on 2026-12-11: a Drawfile may read and write up to N directories above its own (siblings included, as `../shared/x.png`), at most 8, never the root of the file system.
 - **D-9** (OI-9) `INCLUDE <file>` (§4.10), decided by the owner on 2026-12-11: a literal path, expanded at the check, the rest of the rules unchanged.
-- **OI-10 System fonts.** `font` by family name (`font: "DejaVu Sans"`) needs a font lookup per platform; the built-in Go fonts and paths may be enough.

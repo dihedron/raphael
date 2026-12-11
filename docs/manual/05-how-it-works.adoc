@@ -55,6 +55,10 @@ The command line is `raphael <action> <object>`:
 |a Drawfile
 |draws a whole image (<<drawfiles>>)
 
+|`fonts`
+|
+|lists the fonts that `font:` finds by name (<<drawfiles>>)
+
 |`version`
 |
 |prints the version
