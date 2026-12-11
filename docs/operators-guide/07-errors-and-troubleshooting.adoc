@@ -1,0 +1,71 @@
+== Errors and troubleshooting
+
+=== Errors
+
+A command prints its error on standard error and ends with status 1. A Drawfile's errors name the file, the line and the instruction:
+
+[source,text]
+----
+Drawfile:12: DRAW rectangle: unknown parameter "colur"
+stdin:3: MERGE: would act on the base layer: it needs 1 layers above the base, and there are 0
+----
+
+[cols="2*",options="header"]
+|===
+|Message |Meaning
+
+|`unknown instruction "DRAW square"`
+|no such instruction or object; chapter 3 lists them
+
+|`unknown parameter "colur"`
+|no such parameter for this instruction
+
+|`the required parameter size was not specified`
+|the parameter has no default
+
+|`invalid value for size: ...`
+|the value is not of the parameter's type (chapter 2)
+
+|`argument x is not declared with ARG`
+|`+${x}+` without `ARG x`
+
+|`argument x has no value`
+|`ARG x` without a default, and no `--arg x=...`
+
+|`would act on the base layer`
+|`MERGE`, `DROP`, `LOWER`, `RAISE` or `SET layer` with too few layers
+
+|`outside the Drawfile's directory`
+|a path that leaves it (chapter 6); `--allow-paths`
+
+|`... is more than the limit of N pixels`
+|the canvas or an image is too large; `--max-pixels`
+
+|`more than the limit of 32 layers`
+|too many layers at once; merge sooner, or `--max-layers`
+
+|`unsupported output file type`
+|the extension is not `.png`, `.jpg`, `.jpeg`, `.gif` or `.bmp`
+
+|`input: image: unknown format`
+|the input is not a PNG, JPEG, GIF or BMP image
+|===
+
+`warning: 2 layers not merged (photo, shadow)` is a warning: the layers are flattened into the file, and the status stays 0.
+
+=== Troubleshooting
+
+Nothing appears::
+A shape outside the canvas, or a colour with alpha `0` (`+#FFF0+`). `raphael show pixel --point=x,y` prints the colour at a point, alpha included.
+
+Text is cut or misplaced::
+`anchor` says which part of the text is at `point`: `top-left` by default. `--anchor=centre` centres it.
+
+A gradient shows one colour::
+Its points are in canvas coordinates: `linear 0,0 100%,0` spans the whole width even for a small shape.
+
+The pipe gives "unknown format"::
+Something besides the image went to standard output: a log sent there by `+RAPHAEL_LOG_STREAM=stdout+`, or `--output` missing on a command meant to write a file. Send the log to `stderr`.
+
+More detail::
+`+RAPHAEL_LOG_LEVEL=debug+` logs each step of a Drawfile, with its line, to standard error.

@@ -1,0 +1,70 @@
+== How raphael works
+
+raphael edits one image at a time. Each command reads an image, changes it, and writes it:
+
+[source,bash]
+----
+raphael draw circle --input=photo.jpg --point=50%,50% --radius=40 --fill=#E0553A --output=out.png
+----
+
+`--input` (`-i`) is a file, or `-` for standard input, the default; `--output` (`-o`) a file, whose extension gives the format (`.png`, `.jpg` or `.jpeg`, `.gif`, `.bmp`), or `-` for standard output, the default, where `--format` (`-x`) gives it (`png` by default). `--quality` sets the quality of a JPEG, from 1 to 100 (default 90). Because both ends default to the standard streams, commands chain in a pipe:
+
+[source,bash]
+----
+raphael draw canvas --size=800,400 --fill=#1B2A41 \
+  | raphael draw text --point=50%,50% --anchor=centre --font=go-bold --font-size=72 --fill=#F4F1EA --text=Hello \
+  | raphael apply shadow --offset=6,6 --radius=8 --output=card.png
+----
+
+The command line is `raphael <action> <object>`:
+
+[cols="3*",options="header"]
+|===
+|Action |Objects |What it does
+
+|`draw`
+|`canvas`, the shapes, `text`, `image`
+|paints on the image (`canvas` makes a new one)
+
+|`mask`
+|the closed shapes, `text`
+|keeps what is inside the shape
+
+|`crop`
+|`rectangle`, the closed shapes, `text`, `auto`
+|cuts the image to the shape
+
+|`apply`
+|the filters
+|filters the image
+
+|`rotate`, `flip`, `scale`, `extend`
+|`image`
+|transforms the image; the canvas follows
+
+|`move`, `shear`
+|`image`
+|transforms the image inside its canvas
+
+|`show`
+|`size`, `pixel`
+|prints a fact about the image
+
+|`run`
+|a Drawfile
+|draws a whole image (chapter 4)
+
+|`version`
+|
+|prints the version
+|===
+
+`raphael <action> <object> --help` lists the flags of a command; chapter 3 lists them all.
+
+=== Drawfiles and layers
+
+A _Drawfile_ describes an image as a list of steps, the way a Dockerfile describes a container: a start (`FROM`), steps that draw and transform, and one or more ends (`WRITE TO`). Every command is also a step of a Drawfile, with the same parameters, written `name: value`: `raphael draw rectangle --size=100,350 --rotate=45` is `DRAW rectangle (size: 100,350; rotate: 45)`.
+
+A Drawfile also has what a single command cannot: _layers_. An image is a stack of layers of one size; drawing, masks and filters act on the top layer; `MERGE` composites it onto the layer below with an opacity and a blend mode (chapter 5). So a photo can be masked round and given a shadow without touching the rest of the image.
+
+Running a Drawfile is in chapter 4; running one written by someone else, in chapter 6.

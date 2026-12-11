@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"regexp"
 	"strings"
 
@@ -405,6 +406,7 @@ func (p *Program) Run() (err error) {
 	defer f.close()
 	s := &state{files: f, opts: &p.opts}
 	for _, st := range p.steps {
+		slog.Debug("drawfile step", "line", st.line, "instruction", st.what)
 		if err := s.step(st); err != nil {
 			return &Error{Line: st.line, What: st.what, Err: err}
 		}

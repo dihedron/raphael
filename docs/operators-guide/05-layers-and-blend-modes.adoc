@@ -1,0 +1,73 @@
+== Layers and blend modes
+
+=== The stack
+
+`FROM` makes the _base_ layer. Every other layer has the same size, a name (for messages), an opacity from 0 to 1 and a blend mode. Drawing, masks, filters and layer transforms act on the top layer.
+
+[cols="2*",options="header"]
+|===
+|Instruction |Meaning
+
+|`LAYER (name; opacity; blend)`
+|push a transparent layer
+
+|`LOAD <file> (...)`
+|push a layer holding an image (chapter 4)
+
+|`DUPLICATE (name; opacity; blend)`
+|push a copy of the top layer
+
+|`MERGE`
+|composite the top layer onto the one below, with its opacity and blend mode; the result keeps the lower layer's settings
+
+|`LOWER (steps)`
+|move the top layer down `steps` places (default 1); the layer that was below it is the new top
+
+|`RAISE (steps)`
+|move the layer `steps` places below the top to the top: `LOWER` undone
+
+|`DROP`
+|discard the top layer
+
+|`SET layer (name; opacity; blend)`
+|change the top layer's settings; what is not given stays
+
+|`MOVE`, `ROTATE`, `SCALE`, `FLIP`, `SHEAR layer`
+|move the top layer's content inside the canvas; what leaves the canvas is lost
+|===
+
+The base is never merged, lowered, raised, dropped or set: a Drawfile that would do so is refused before it runs. There are at most 32 layers, the base included (`--max-layers`).
+
+A typical use: `LAYER`, `DRAW image`, `MASK circle`, `APPLY shadow`, `MERGE` puts a round photo with a shadow on the picture; the mask and the shadow touch only the photo's layer.
+
+=== Blend modes
+
+A blend mode says how a layer's colours mix with those below it when it is merged. They are those of the W3C's _Compositing and Blending_ (CSS `mix-blend-mode`), and Photoshop's for the four marked so:
+
+[cols="2*",options="header"]
+|===
+|Group |Modes
+
+|normal
+|`normal`: the layer covers what is below
+
+|darken
+|`multiply`, `darken`, `colour-burn`, `linear-burn` (Photoshop)
+
+|lighten
+|`screen`, `lighten`, `colour-dodge`, `add` (linear dodge)
+
+|contrast
+|`overlay`, `soft-light`, `hard-light`, `linear-light`, `vivid-light`, `pin-light` (Photoshop)
+
+|comparison
+|`difference`, `exclusion`, `subtract`, `divide`
+
+|component
+|`hue`, `saturation`, `colour`, `luminosity`: one property of the layer's colours, the others from below
+
+|alpha
+|`erase`: the layer cuts holes in what is below; `inside`: the layer shows only where the layer below has pixels
+|===
+
+image::blend-modes.png[The 25 blend modes: an orange-red circle at 80% opacity merged onto a gradient, drawn by docs/common/artwork/blend-modes.Drawfile,pdfwidth=100%]

@@ -1,0 +1,21 @@
+== Commands and instructions
+
+This chapter lists every command with its Drawfile instruction and every parameter: a parameter is `--name=value` on the command line and `name: value` in a Drawfile. Besides these, every command that changes an image takes `--input`, `--output`, `--format` and `--quality` (chapter 1). A parameter whose value is `true or false` is a flag on the command line (`--invert`) and `invert: true` in a Drawfile.
+
+=== Shapes
+
+Every shape takes the style parameters of `draw rectangle`: `fill`, `stroke`, `stroke-width`, `dash`, `line-cap`, `line-join`, `opacity`, `rotate` and `pivot`. A closed shape is filled in black unless told otherwise; an open one (`line`, `polyline`, `arc`) is stroked in black and never filled. A ring is the band between its two radii; a star alternates its outer and inner radius, a point at the top; a regular polygon has a corner at the top.
+
+`text` uses a font file (TrueType or OpenType) or a built-in Go font: `go`, `go-bold`, `go-italic`, `go-bold-italic`, `go-medium`, `go-mono`, `go-mono-bold`, `go-smallcaps`. `anchor` says which part of the text is at `point`; `width` wraps the text into lines no wider, aligned by `align`.
+
+=== Masks and crops
+
+`mask` keeps the part of the image inside a shape and makes the rest transparent; the size does not change. `invert` keeps the outside instead, and `feather` softens the edge over a width. `crop` cuts every layer to the shape's bounding box and clears what lies outside the shape, so `crop circle` gives a round image on a transparent square. `crop auto` trims the transparent border. With `text` the shape is the letters.
+
+=== Filters
+
+The filters act on the top layer: `blur` (Gaussian), `sharpen`, `unsharp` (an unsharp mask), `brightness`, `contrast` and `saturation` (from -1 to 1), `hue` (an angle), `gamma`, `grayscale`, `sepia`, `invert`, `threshold` (black and white), `emboss`, `edges`, `noise` (the same `seed` gives the same noise), `tint` (mixes a colour in) and `shadow` (a blurred, coloured copy of the layer's shape, under it). The colour filters keep a pixel's transparency; `blur`, `sharpen`, `unsharp`, `emboss` and `edges` mix neighbouring pixels by their transparency, so a shape on a transparent layer gets no dark fringe.
+
+=== Reference
+
+include::../common/generated/reference.adoc[]

@@ -1,0 +1,36 @@
+== Operations and the command line
+
+=== One definition per operation
+
+Each operation is a struct whose fields are go-flags options (`long`, `default`, `choice`, `required`, `description`), with one method:
+
+[source,go]
+----
+type Op interface {
+	Apply(d *document.Document) error
+}
+----
+
+The command line parses its flags into the struct; the Drawfile turns `name: value` into `--name=value` and parses it into the same struct with go-flags. Names, defaults, choices and required parameters are therefore the same in both, and `internal/command`'s generic `Command[T, P]` makes every operation a command: it reads the input into a one-layer document, calls `Apply`, and writes the result. The parameter types of `pkg/value` parse themselves (go-flags' `Unmarshaler`); a `Length` keeps its unit, and percentages are resolved against the canvas only when the step runs, so they follow a crop or a scale.
+
+=== One geometry per shape
+
+A shape's geometry is one struct (`ops.Rectangle`, `ops.Star`, `ops.Path`, `ops.Text`, ...) that gives its outline on a canvas: a path, whether it is closed, and its centre for rotation. Three generic operations add the rest:
+
+* `Draw[S]` adds a `Style` (fill and stroke paints, width, dash, caps, joins, opacity) and a `Turn` (rotation and pivot), and paints the outline with `gg`;
+* `Mask[S]` fills the outline on a blank canvas, takes its coverage (feathered by a Gaussian blur if asked), and multiplies the top layer's alpha by it, or by its inverse;
+* `Crop[S]` does the same to every layer, then cuts the canvas to the coverage's bounding box.
+
+So `DRAW star`, `MASK star` and `CROP star` accept the same geometry, and a new shape is one struct and its outline. Text is a shape whose coverage is its letters.
+
+=== Filters and transforms
+
+Filters come from `bild`, wrapped so that transparency is right. Filters that mix neighbouring pixels (`blur`, `sharpen`, `unsharp`, `emboss`, `edges`) run on premultiplied pixels, so a transparent neighbour does not darken an edge; filters that change each pixel on its own (`brightness`, `hue`, `invert`, ...) run on straight colours, the layer seen as opaque, and the alpha is put back after. `noise`, `tint` and `shadow` are our own.
+
+Layer transforms (`MOVE`, `ROTATE`, `SCALE`, `SHEAR layer`) are affine maps of the top layer, drawn with `golang.org/x/image/draw`'s bilinear interpolation into a transparent layer of the same size. Image transforms (`CROP`, `ROTATE`, `FLIP`, `SCALE`, `EXTEND image`) act on every layer through `Document.Transform`, which checks the limits.
+
+=== Workarounds
+
+* `gg`'s `DrawEllipticalArc` leaves its scale out of the path and draws a dot (still so in v0.52.9): arcs, sectors and rings are built from short segments, one every two pixels or so, at most 10,000.
+* `gg` writes text in a solid colour only: a gradient fills the text through a mask made from the letters.
+* `gg`'s text anchor counts its vertical fraction from the top.

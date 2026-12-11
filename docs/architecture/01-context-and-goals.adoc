@@ -1,0 +1,16 @@
+== Context and goals
+
+raphael draws and edits raster images from the command line. It is used in two ways:
+
+* _one command at a time_, in scripts and shell pipes: each command reads one image, changes it and writes one image (`raphael draw circle ...`);
+* _Drawfiles_: a text file describes a whole image, as a Dockerfile describes a container, with arguments, layers and blend modes, and `raphael run` draws it.
+
+Its goals, in order:
+
+. _One definition per operation._ A command and its Drawfile instruction take the same parameters, parsed by the same code, and give the same image; a test checks it for every one.
+. _Safe with other people's Drawfiles._ A Drawfile can draw, and nothing more: it cannot read or write outside its directory or exhaust the machine.
+. _Check before drawing._ A Drawfile is read and checked whole before its first step runs; errors name the line.
+. _Correct compositing._ Layers merge by the W3C's formulas, on straight alpha, tested against values worked out by hand.
+. _One static program_, the same on Linux, macOS and Windows, with its fonts built in.
+
+Out of scope: vector output, a graphical interface, animation, colour management (images are taken as sRGB), and formats beyond PNG, JPEG, GIF and BMP.

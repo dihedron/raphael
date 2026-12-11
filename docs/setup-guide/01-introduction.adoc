@@ -1,0 +1,20 @@
+== Introduction
+
+raphael draws shapes, text and images onto a picture, transforms it, and composes layers with blend modes. It is one program with no runtime dependencies: one command at a time (`raphael draw circle ...`), chained in a shell pipe, or a whole image described in a _Drawfile_ and drawn by `raphael run`.
+
+This guide installs raphael, checks that it works, and describes the environment variables it reads. How to draw with it is in the _Operator's Guide_; how it is built, in _Architecture and Design_.
+
+=== What you need
+
+* Linux (x86-64 or ARM64), macOS (Intel or Apple silicon) or Windows (x86-64 or ARM64).
+* No libraries, no fonts and no network: the program is statically linked and carries its own fonts.
+* Memory in proportion to the images: a 100-megapixel canvas, the default limit, takes about 400 MB per layer.
+
+=== The releases
+
+Each release is on GitHub, at `https://github.com/dihedron/raphael/releases`, with:
+
+* packages for Linux (`.deb`, `.rpm`, `.apk`) and archives for Linux, macOS (`.tar.gz`) and Windows (`.zip`);
+* a software bill of materials (SPDX) for each package;
+* `+raphael_<version>_checksums.txt+`, the SHA-256 checksums of every file;
+* the source code, and these three guides in PDF.

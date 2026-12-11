@@ -1,0 +1,17 @@
+== Running Drawfiles safely
+
+A Drawfile may come from someone else, like a Dockerfile from the Internet. raphael lets it draw, and nothing more:
+
+* _Files._ A Drawfile reads and writes only inside its own directory: an absolute path or a `..` that leaves it is an error, also when it comes from an argument. `--allow-paths=DIR` (repeatable) adds a directory. A Drawfile on standard input is confined to the current directory.
+* _Size._ A canvas, and an image before it is decoded, have at most 100 megapixels (`--max-pixels`): the size an image file claims is checked before the image is decoded, so a small file cannot claim a huge picture. The canvas is checked again after every `SCALE`, `ROTATE` and `EXTEND image`. There are at most 32 layers (`--max-layers`).
+* _Work._ A Drawfile has at most 1 MiB and 10,000 instructions; a value after substitution at most 64 KiB; points and path data at most 10,000; a blur or a feather at most 250 pixels; a font file at most 32 MiB.
+* _Faults._ A malformed image or font that makes a decoder fail is that step's error, not a crash.
+* _Messages_ name the path and the error, never a file's content.
+
+So, to draw someone's Drawfile:
+
+. Put it in a directory of its own, with the images and fonts it needs.
+. Run `raphael run --check` on it: it reads and checks everything and draws nothing.
+. Run it, with `--allow-paths` only for a directory it must write to elsewhere, and lower limits if the machine is small: `--max-pixels=25000000` keeps a run within about 100 MB a layer.
+
+What raphael cannot stop: a Drawfile within the limits can still take a while (a large blur on a large canvas) and the memory the limits allow (layers × canvas × 4 bytes). Run untrusted Drawfiles with a time limit (`timeout 60 raphael run ...`) where that matters.

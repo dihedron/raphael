@@ -1,0 +1,17 @@
+# The logo of the documents: three paints mixed by multiply, and the name.
+# raphael run docs/common/artwork/logo.Drawfile
+FROM scratch (size: 1500,480)
+
+LAYER (name: ultramarine; blend: multiply)
+DRAW circle (point: 210,250; radius: 150; fill: #5B8FD6)
+MERGE
+LAYER (name: vermilion; blend: multiply)
+DRAW circle (point: 330,170; radius: 150; fill: #F07F63)
+MERGE
+LAYER (name: ochre; blend: multiply)
+DRAW circle (point: 400,290; radius: 150; fill: #F4C661)
+MERGE
+
+DRAW text (point: 600,240; anchor: left; text: raphael; font: go-bold; font-size: 250; fill: #1B2A41)
+CROP auto
+WRITE TO logo.png

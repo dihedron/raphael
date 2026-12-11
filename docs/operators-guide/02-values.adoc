@@ -1,0 +1,97 @@
+== Values
+
+The flags and the Drawfile parameters take the same values, read by the same code.
+
+[cols="3*",options="header"]
+|===
+|Value |Written |Examples
+
+|length
+|pixels, or a percentage
+|`120`, `12.5`, `50%`
+
+|point
+|`x,y`, two lengths, from the top-left corner
+|`600,200`, `50%,50%`
+
+|size
+|`width,height`, two lengths
+|`100,350`, `100%,25%`
+
+|radius
+|one length, or `rx,ry`
+|`40`, `40,16`
+
+|angle
+|degrees, clockwise
+|`45`, `-90`
+
+|range
+|`start,end`, two angles, clockwise from three o'clock
+|`0,270`
+
+|pair
+|one number, or two separated by a comma
+|`0.5`, `2,1`
+
+|border
+|one length, or `top,right,bottom,left`
+|`10`, `10,0,10,0`
+
+|points
+|points separated by spaces
+|`0,0 100,0 50,80`
+
+|colour
+|`+#RGB+`, `+#RGBA+`, `+#RRGGBB+`, `+#RRGGBBAA+`
+|`+#F00+`, `+#112233AA+`
+
+|paint
+|`none`, a colour, or a gradient
+|`+#FFF+`, `none`
+
+|dash
+|lengths, drawn and skipped in turn
+|`10,4`, `10,4,2,4`
+
+|path data
+|SVG path data, in pixels
+|`M10 10 H90 V90 Z`
+
+|number, integer, text, path, true or false
+|as written
+|`0.5`, `6`, `"Hello"`, `fonts/a.ttf`, `true`
+|===
+
+=== Percentages
+
+A percentage is of the canvas: of its width for `x` and widths, of its height for `y` and heights, of the shorter side for a single radius, a stroke width and a corner. It is worked out when the step runs, so it follows the canvas after a crop or a scale. A new canvas (`draw canvas`, `FROM scratch`) has nothing to take a percentage of: its size is in pixels.
+
+=== Gradients
+
+A gradient is a paint, written in one value; it has spaces, so the shell and a Drawfile's `;` need it quoted:
+
+[cols="2*",options="header"]
+|===
+|Form |Meaning
+
+|`linear <point> <point> <stop>...`
+|from the first point to the second
+
+|`radial <point> <length> <stop>...`
+|from the centre out to the radius
+
+|`conic <point> <angle> <stop>...`
+|around the centre, from the angle
+|===
+
+A stop is `colour@offset`, the offset from 0 to 1 or a percentage; there are at least two:
+
+[source,bash]
+----
+--fill="radial 50%,50% 40% #FFFFFF@0 #FFFFFF00@100%"
+----
+
+=== Path data
+
+`path` takes SVG 1.1 path data: `M` (move), `L` (line), `H` and `V` (horizontal and vertical lines), `C` and `S` (cubic curves), `Q` and `T` (quadratic curves), `A` (elliptical arcs) and `Z` (close), in capitals for absolute coordinates and in lower case for relative ones. Coordinates are pixels; at most 10,000 segments.

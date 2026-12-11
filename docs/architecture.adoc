@@ -1,0 +1,33 @@
+= Architecture and Design
+raphael
+:doctype: book
+:lang: en
+:toc:
+:toclevels: 1
+:sectnums:
+:imagesdir: common/artwork
+:title-logo-image: image:logo.png[width=220pt]
+:description: How raphael is built, why, and what it protects against
+
+[preface]
+== About this guide
+
+How raphael is built, why, and what it protects against. It describes raphael version {revnumber}, built on {revdate}; how to install it is in the _Setup Guide_, how to draw with it in the _Operator's Guide_.
+
+raphael draws and edits images from the command line or a Drawfile: https://github.com/dihedron/raphael[]. Copyright © 2025–2026 Andrea Funtò; the software is licensed under the MIT License. The built-in Go fonts are under the BSD licence of `golang.org/x/image`; Source Sans 3 and JetBrains Mono, the faces of this guide, under the SIL Open Font License 1.1.
+
+include::architecture/01-context-and-goals.adoc[]
+
+include::architecture/02-packages.adoc[]
+
+include::architecture/03-the-document.adoc[]
+
+include::architecture/04-operations.adoc[]
+
+include::architecture/05-the-drawfile.adoc[]
+
+include::architecture/06-threat-model.adoc[]
+
+include::architecture/07-validation.adoc[]
+
+include::architecture/08-design-decisions.adoc[]
