@@ -23,6 +23,10 @@ lint: ## check that the code is clean (gofmt, go vet, golangci-lint); every buil
 .PHONY: compile
 compile: lint go-dev ## build for the default linux/amd64 platform
 
+.PHONY: windows
+windows: lint ## build for windows/amd64 (dist/raphael_windows_amd64_v1/raphael.exe)
+	@GOOS=windows GOARCH=amd64 $(MAKE) --no-print-directory go-dev
+
 .PHONY: snapshot
 snapshot: lint go-snapshot ## build a snapshot version for the supported platforms
 

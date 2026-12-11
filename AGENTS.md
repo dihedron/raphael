@@ -2,8 +2,11 @@
 
 ## Build, Test, and Lint Commands
 * **Run Tests:** `go test -v ./...`
-* **Run Specific Test:** `go test -v ./internal/auth -run TestTokenExchange`
-* **Build Binary:** `make`
+* **Run Specific Test:** `go test -v ./pkg/drawfile -run TestRun`
+* **Build Binary:** `make` (lint, then build for linux/amd64); `make windows` builds `dist/raphael_windows_amd64_v1/raphael.exe`; `make snapshot` builds every platform.
+* **Lint:** `make lint` (gofmt, go vet, golangci-lint; every build runs it first).
+* **Fuzz the Drawfile parser:** `go test ./pkg/drawfile -run XXX -fuzz FuzzParse -fuzztime 60s`.
+* **Try the commands:** `make test-run` renders `_test/Drawfile`; `_test/test.mk` has one target per command.
 * **Release:** `make release-[major|minor|patch]` depending on whether we are increasing the major, minor or revision level in semantic versioning (e.g. v1.2.3)
 * **Other arguments:** run `make help` to get a list of available command line switches.
 
@@ -25,36 +28,31 @@
 15. **Hourly Checks:** Any soak, campaign or other lengthy test (more than about an hour) is checked every hour while it runs (a scheduled check, not an occasional glance): is it still running, are failures or errors growing, is the lab healthy (nodes, database quorum, disk). On a real product failure, evaluate whether to stop, fix and restart on the fixed code; failures of the lab or tooling are fixed in the lab. Report each check in a line.
 16. **Commit and PR names:** New commits and PR/MR titles use Conventional Commits.
 17. **README on release:** Before tagging a release (`make release-*`), update README.md's Status section in the tagged tree: the version, a "New in X.Y.Z" list (with "Before upgrading" when the schema or configuration changed) and the known limits, with their backlog numbers.
-18. **Up-to-date dependencies:** Keep dependencies at their newest versions, and `main` at or ahead of Dependabot's PRs (merge or close them). A two-week cooldown after an upstream release is fine, but a release that fixes a security issue goes in at once. Update with `go get -u ./...` and `go mod tidy`, run govulncheck, read the release notes for security fixes, and regenerate the protobuf code with generators matching the runtime versions.
-
-## Coding Style & Architecture Standards
-* **Language/Framework:** Go (Golang), standard library routers; propose additional libraries where applicable.
-* **Error Handling:** Never swallow errors. Wrap errors using `fmt.Errorf("context: %w", err)` and return appropriate HTTP status codes mapped cleanly at the transport layer. Log errors where they occur using `log/slog`.
-* **Concurrency:** Use explicit context propagation (`context.Context`) across all database calls, network requests, and background worker threads.
-* **Logging:** Use structured logging (with `log/slog`) with contextual keys (`tenant_id`, `request_id`, `job_id`, `transfer_id`). Never log raw secrets, tokens, or PII.
-* **Static text:** Static text (JSON Schemas such as a driver's `schema.json`, shell completion scripts, templates, shared schema fragments) lives in its own human-readable file next to its package (JSON indented by 2) and is loaded with `//go:embed`; inline SQL queries are code and stay inline.
+18. **Up-to-date dependenc## Coding Style & Architecture Standards
+* **Language/Framework:** Go (Golang); propose additional libraries where applicable.
+* **Error Handling:** Never swallow errors. Wrap errors using `fmt.Errorf("context: %w", err)`. Drawfile errors carry the line (`drawfile.Error`); the command line prints them as `name:line: ...`.
+* **Logging:** Use structured logging (with `log/slog`), configured by `RAPHAEL_LOG_LEVEL` and `RAPHAEL_LOG_STREAM`. Logs go to stderr by default, never to stdout: stdout carries images in a pipe.
+* **Static text:** Static text (templates, fonts, sample files) lives in its own file next to its package and is loaded with `//go:embed`.
+* **Portability:** raphael builds for Linux, macOS and Windows (CI tests on Windows). Use `path/filepath`, not `path`, for file names, and strip `.exe` from the program name.
 
 ## Project Structure Overview
-* `cmd/` - Application entrypoints and main binaries; for details on how the application command lines are structured, see the paragraph on command line arguments
-* `internal/` - Private application and library code.
-* `pkg/` - Public library code (e.g. the build metadata injected at link time, `pkg/metadata`, the storage plugin API, and `pkg/semver`, the version ranges of the plugin manifests).
-* `.specs/` - Feature design documents and architectural specifications; start from `veho_specification.md`, and see `veho-backlog.md` for the work agreed for later.
-* `test/` - Test tooling: the lab (`test/lab`), its Go helpers (`test/labtest`), the development mode on one host (`test/dev/dev.sh`, checked by `test/dev/check.sh`), the single mode's end-to-end check (`test/single/check.sh`), the PostgreSQL container it shares with CI (`test/lib/postgres.sh`), the DevStack lab of the OpenStack drivers (`test/devstack`), CI's database and directory for the integration tests (`test/ci/postgres.sh`, `test/ci/ldap.sh`) and the DBOS regression suite (`test/dbos`, AC-21).
-* `docs/` - The Setup, Operator's and Architecture and Design guides, in Markdown (rule 12).
-* `packaging/` - Post-install script, service unit and the public packaging key.
+* `cmd/raphael` - The program: logging, profiling and the go-flags parser.
+* `internal/command` - The command line: one generic `Command[T]` turns each operation in `pkg/ops` into a `raphael <action> <object>` command with `--input` and `--output`; `run` runs a Drawfile; `version`.
+* `pkg/value` - The parameter types: lengths with percentages, points, sizes, radii, ranges, colours, paints (solid and gradients) and dashes; each one parses itself as a go-flags `Unmarshaler`.
+* `pkg/document` - The layer stack, the compositor (25 blend modes, W3C formulas on straight alpha), the size limits, image decoding and encoding.
+* `pkg/ops` - The operations (shapes, text, images, layers, transforms). Each is one struct shared by the command line and the Drawfile, so both accept the same parameters.
+* `pkg/drawfile` - The Drawfile parser, checker and runner, and the `os.Root` file access.
+* `pkg/metadata` - The build metadata injected at link time.
+* `.specs/` - Feature design documents; start from `raphael_specification.md`; the Drawfile language and its order of work are in `raphael-drawfile.md`.
+* `_test/` - Sample inputs (`test.jpg`, the Economica font), the example `Drawfile` and `test.mk`, the make targets that run each command.
 * `*.mk` - The build: `go.mk`, `help.mk` and `release.mk` are identical in ligo and netcheck (keep them in sync with those copies); `Makefile` and `custom.mk` hold this project's settings and targets. Run `make help`.
 
 ## Project Notes
-* **Durable engine:** DBOS Transact for Go, pinned at v1.10.0, open-source features only (no Conductor, `AutoUpgrade`, `Sharding` or `SuspendMode`: they need a key). Every behaviour the design relies on is an `EXT-nn` assumption in `.specs/veho-dbos-spike.md`; recheck them with the regression suite on every DBOS version bump (`test/lab/lab.sh test ./test/dbos`).
-* **State store:** one PostgreSQL cluster across three regions with a synchronous quorum standby; application tables live in the DBOS system database so that a job and its workflow commit in one transaction (INV-1). Connect to PostgreSQL directly, not through a transaction-mode pooler.
-* **Schema before deployment:** No numbered migrations (`002_…`) until a release is actually deployed: edit `migrations/001_core.sql` in place (`.specs/veho-store.md` §5), then recreate the lab's schema with `test/lab/lab.sh schema-reset` (otherwise migrate refuses the changed file) and start from an empty database elsewhere.
-* **Idempotency:** every step that touches a storage system must be idempotent per `(transfer, part)`, because a paused executor can still finish its in-flight step after another one has taken over (INV-3).
+* **Untrusted Drawfiles:** a Drawfile may come from someone else. It reads and writes only inside its directory and `--allow-paths` (`os.Root`), and canvases, decoded images, layers, instructions, substituted values, arc segments and font files are capped (`.specs/raphael-drawfile.md`, threat model). Keep every new file access and allocation behind these checks.
+* **Check before drawing:** `drawfile.Compile` checks the whole Drawfile before any step runs; a new instruction must fail there, with its line, rather than half-way through a render.
+* **gg v0.43.1 quirks:** `DrawEllipticalArc` draws a dot (arcs are built from segments in `pkg/ops/shapes.go`); text is drawn only in a solid colour (gradient text goes through a mask); `DrawStringAnchored` counts the vertical anchor from the top. Recheck them when gg is updated.
+* **Blending:** bild's blend functions read premultiplied pixels as straight alpha, so they are wrong on semi-transparent pixels; the compositor in `pkg/document/blend.go` is our own. bild is used only for crop, rotate, flip and resize.
 
 ## Command line
-Each application supports command line switches.
-The command line arguments parsing is based on `github.com/jessevdk/go-flags`. Where applicable, the command line follows the simple convention:
-```bash
-$> my-application <object> <verb>
-```
-where the <object> is the type of resource to act upon and <verb> is the action. This is similar to how docker works (e.g. docker image list). The one verb that displays an object is `show`. The exceptions are the commands that act on a manifest (`apply`, whose kinds come from the file) and the process commands (`serve`, `migrate`, `version`, `completion`). 
-All applications should provide a version switch, with a one-liner compact mode and a verbose mode providing more detailed information at least about the application, its version, license, author, build and packaging environments.
+The command line is parsed with `github.com/jessevdk/go-flags` and follows `raphael <action> <object>` (`raphael draw rectangle`, `raphael crop rectangle`, `raphael show size`), the convention the Drawfile mirrors (`DRAW rectangle (...)`). The exceptions are `run` (a Drawfile) and `version`. Compound values stay one flag (`--point=50%,10`, `--size=800,400`). Each command reads one image (`--input`, default stdin) and writes one (`--output`, default stdout), so commands chain in a pipe.
+The `version` command has a one-line compact mode and a verbose mode with the application, its version, license, author, build and packaging environments.

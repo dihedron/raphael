@@ -1,62 +1,93 @@
-# raphael - A simple tool to write arbitrary text to an existing image
+# raphael - draw and edit images from the command line or a Drawfile
 
-Raphael is a simple tool to write arbitrary text, in arbitrary user-provided TTF fonts onto existing images. 
-It supports several image formats (GIT, BMP, PNG and JPEG) and can be used as a filter in a shell pipeline to apply multiple text sections to the same image incrementally.
+Raphael draws shapes, text and images onto a picture, transforms it, and composes layers with blend modes. Use it one command at a time, chained in a shell pipe, or describe a whole image in a **Drawfile**, the way a Dockerfile describes a container.
 
-## How to build
+## Commands
 
-In order to install the application, you need to have Golang 1.23+ and `make` installed.
+The command line is `raphael <action> <object>`. Each command reads one image (`--input`, a file or `-` for standard input, the default) and writes one (`--output`, a file whose extension gives the format, or `-` for standard output with `--format`).
 
-To build the application, simply run:
+| Action | Objects |
+| :--- | :--- |
+| `draw` | `canvas`, `rectangle`, `circle`, `ellipse`, `arc`, `text`, `image` |
+| `crop` | `rectangle` |
+| `rotate`, `flip`, `scale` | `image` |
+| `show` | `size`, `pixel` |
+| `run` | a Drawfile |
+| `version` | |
 
-```bash
-$> make
-```
+Values:
 
-This will build the `linux/amd64` version by default; in order to cross compile for other platforms, specify the `$GOOS/$GOARCH` combination like so:
-
-```bash
-$> make windows/amd64
-```
-
-The built artifact will be stored in the `dist/${GOOS}/${GOARCH}` subdirectory (e.g. `dist/linux/amd64`).
-
-## How to package
-
-The application can be packaged for Debian/Ubuntu, Red Hat/Fedora and Alpine linux by using nFPM. The tool can be installed by running 
+- **Points, sizes and radii** are `x,y`, `width,height`, `r` or `rx,ry`, in pixels or in percentages of the canvas: `--point=50%,10`.
+- **Colours** are `#RGB`, `#RGBA`, `#RRGGBB` or `#RRGGBBAA`.
+- **Paints** (`--fill`, `--stroke`) are `none`, a colour, or a gradient: `"linear 0,0 100%,0 #FF8800@0 #8800FF@1"`, `"radial 50%,50% 40% #FFF@0 #FFF0@1"`, `"conic 50%,50% 90 #F00@0 #00F@1"`.
+- **Shapes** also take `--stroke-width`, `--dash`, `--line-cap`, `--line-join`, `--rotate`, `--pivot` and `--opacity`.
+- **Text** uses a font file or a built-in Go font (`--font=go-bold`).
 
 ```bash
-$> make setup-tools
+raphael draw canvas --size=800,400 --fill=#1B2A41 \
+  | raphael draw text --point=50%,50% --anchor=centre --font-size=72 --fill=#F4F1EA --text="Hello" \
+  | raphael draw circle --point=90%,20% --radius=30 --fill=#FFC80099 --output=card.png
 ```
 
-and then employed by running it like so:
+`raphael <action> <object> --help` lists every flag.
+
+## Drawfiles
+
+```dockerfile
+ARG title="Hello, world"
+FROM scratch (size: 800,400; fill: "linear 0,0 100%,100% #1B2A41@0 #3E5C76@1")
+
+LOAD photo.jpg (point: 4%,10%; size: 320,0)
+MERGE
+
+LAYER (name: glow; blend: screen; opacity: 0.6)
+DRAW circle (point: 24%,50%; radius: 180; fill: "radial 24%,50% 180 #FFFFFF@0 #FFFFFF00@1")
+MERGE
+
+DRAW text (point: 50%,22%; text: ${title}; font: go-bold; font-size: 72; fill: #F4F1EA)
+WRITE TO card.png
+```
 
 ```bash
-$> make deb
+raphael run Drawfile --arg title=Ada
+raphael run --check Drawfile      # check it, draw nothing
 ```
 
-The `rpm` and `apk` targets product Red Hat/Fedora and Alpine linux install packages, respectively.
+- `FROM scratch (...)`, `FROM <file>` or `FROM stdin` starts the image.
+- `DRAW`, `CROP`, `ROTATE`, `FLIP` and `SCALE` take the same parameters as the commands, as `name: value`.
+- `LAYER` pushes a transparent layer, and `LOAD <file>` pushes a layer holding an image (`into: top` draws it into the current layer instead). `MERGE` composites the top layer onto the one below, with its `opacity` and one of 25 blend modes (`multiply`, `screen`, `overlay`, `soft-light`, `difference`, `hue`, `erase`, ...).
+- `ARG name=default` declares an argument; `${name}` uses it; `--arg name=value` sets it.
+- `WRITE TO <file>` or `WRITE TO stdout (format: jpeg)` writes the image; there may be several.
 
-## How to get help  on the build process
+A Drawfile reads and writes only inside its own directory, unless `--allow-paths` adds another. Canvases and images are limited to 100 megapixels (`--max-pixels`), and there are at most 32 layers (`--max-layers`). The whole Drawfile is checked before anything is drawn; errors name the line. See `.specs/raphael-drawfile.md` for the full language, and `_test/Drawfile` for an example.
 
-The `Makefile` is self-documented and can print information about its targets by running:
+## Go packages
 
-```
-$> make help
-```
+The engine is a library:
 
-## How to run
+| Package | Contents |
+| :--- | :--- |
+| `pkg/drawfile` | Parse, check and run Drawfiles. |
+| `pkg/document` | Layers, the compositor and image limits. |
+| `pkg/ops` | The operations. |
+| `pkg/value` | The parameter types. |
 
-Check the `Makefile`'s `test` and `test-pipeline` targets to check how to run the command against a file or in a pipeline (respectively):
+The command line is in `internal/command`, and the program in `cmd/raphael`.
+
+## Build
+
+You need Go (the version in `go.mod`), GoReleaser and golangci-lint.
 
 ```bash
-$> 	cat input.jpg | raphael draw text --point=600,100 --size=72 --font=Economica-Regular.ttf --colour=#FFFFFF --format=jpg --text="HALLO, WORLD..." | raphael draw text --point=700,160 --size=48 --font=Economica-Regular.ttf --colour=#00FF0033 --text="... from me!" --output=output.jpg
+make            # lint, then build dist/raphael_linux_amd64_v1/raphael
+make windows    # build dist/raphael_windows_amd64_v1/raphael.exe
+make snapshot   # build for every platform (Linux, macOS, Windows)
+make test-run   # run the example Drawfile (see _test/test.mk for the others)
+make help       # list the targets
 ```
 
-The application can be used to convert the image from one format to the other; the input image is automatically detected; when the tools' output is piped (into a file or a subsequent instance of the tool itself) it is necessary to specify the (output) format via the `--format` flag. 
+Logging: `RAPHAEL_LOG_LEVEL=debug` (also `info`, `warn`, `error`, `off`), `RAPHAEL_LOG_STREAM=stderr|stdout|file`.
 
+## Licences
 
-## Licenses
-
-The tests make use of the `Economica` font ( Copyright (c) 2012, Vicente Lamonaca).
-
+The tests use the `Economica` font (Copyright (c) 2012, Vicente Lamonaca). The built-in Go fonts are under the BSD licence of `golang.org/x/image`.

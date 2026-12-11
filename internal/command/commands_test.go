@@ -1,0 +1,166 @@
+package command
+
+import (
+	"bytes"
+	"image"
+	"image/color"
+	_ "image/png"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/jessevdk/go-flags"
+)
+
+// run parses and runs a command line, as main does, with the standard
+// streams replaced.
+func run(t *testing.T, in []byte, args ...string) (string, error) {
+	t.Helper()
+	var out, errs bytes.Buffer
+	stdin, stdout, stderr = bytes.NewReader(in), &out, &errs
+	var options Commands
+	_, err := flags.NewParser(&options, flags.HelpFlag|flags.PassDoubleDash).ParseArgs(args)
+	return out.String() + errs.String(), err
+}
+
+func pixel(t *testing.T, path string, x, y int) color.NRGBA {
+	t.Helper()
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	img, _, err := image.Decode(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+}
+
+func TestCommands(t *testing.T) {
+	dir := t.TempDir()
+	white, out := filepath.Join(dir, "white.png"), filepath.Join(dir, "out.png")
+	if _, err := run(t, nil, "draw", "canvas", "--size", "40,20", "--fill", "#FFF", "-o", white); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		args string
+		at   image.Point
+		want color.NRGBA
+	}{
+		{"draw rectangle --point 50%,0 --size 50%,100% --fill #F00", image.Pt(30, 10), color.NRGBA{255, 0, 0, 255}},
+		{"draw circle --point 20,10 --radius 5 --fill #00F", image.Pt(20, 10), color.NRGBA{0, 0, 255, 255}},
+		{"draw ellipse --point 20,10 --radius 15,5 --fill #00F", image.Pt(32, 10), color.NRGBA{0, 0, 255, 255}},
+		{"draw arc --point 20,10 --radius 8 --range 0,180 --stroke-width 3", image.Pt(20, 18), color.NRGBA{0, 0, 0, 255}},
+		{"draw text --point 0,0 --text M --font-size 30", image.Pt(1, 1), color.NRGBA{255, 255, 255, 255}},
+		{"draw image --path " + white + " --size 10,0", image.Pt(5, 2), color.NRGBA{255, 255, 255, 255}},
+		{"flip image --axis horizontal", image.Pt(0, 0), color.NRGBA{255, 255, 255, 255}},
+		{"rotate image --angle 180", image.Pt(10, 10), color.NRGBA{255, 255, 255, 255}},
+	} {
+		args := append(strings.Fields(c.args), "-i", white, "-o", out)
+		if msg, err := run(t, nil, args...); err != nil {
+			t.Errorf("%s: %v %s", c.args, err, msg)
+			continue
+		}
+		if got := pixel(t, out, c.at.X, c.at.Y); got != c.want {
+			t.Errorf("%s: %v at %v, want %v", c.args, got, c.at, c.want)
+		}
+	}
+	if _, err := run(t, nil, "crop", "rectangle", "--point", "10,5", "--size", "8,6", "-i", white, "-o", out); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(out)
+	if msg, err := run(t, data, "show", "size"); err != nil || msg != "8x6\n" {
+		t.Errorf("show size: %q %v", msg, err)
+	}
+	if _, err := run(t, nil, "scale", "image", "--factor", "0.5", "-i", white, "-o", out); err != nil {
+		t.Fatal(err)
+	}
+	data, _ = os.ReadFile(out)
+	if msg, _ := run(t, data, "show", "size"); msg != "20x10\n" {
+		t.Errorf("scaled: %q", msg)
+	}
+	half, _ := run(t, nil, "draw", "canvas", "--size", "4,4", "--fill", "#FF000080")
+	if msg, err := run(t, []byte(half), "show", "pixel", "--point", "1,1"); err != nil || msg != "#FF000080\n" {
+		t.Errorf("show pixel: %q %v", msg, err)
+	}
+	if _, err := run(t, []byte(half), "show", "pixel", "--point", "9,9"); err == nil {
+		t.Error("a pixel outside the image was shown")
+	}
+	for _, name := range []string{"a.jpg", "a.gif", "a.bmp"} {
+		if _, err := run(t, nil, "draw", "canvas", "--size", "4,4", "-o", filepath.Join(dir, name)); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	for _, args := range [][]string{
+		{"draw", "canvas", "--size", "4,4", "-o", filepath.Join(dir, "a.tiff")},
+		{"draw", "canvas", "--size", "4,4", "-o", filepath.Join(dir, "no", "a.png")},
+		{"draw", "canvas", "--size", "50%,4"},
+		{"draw", "rectangle", "--size", "1,1", "-i", filepath.Join(dir, "missing.png")},
+		{"draw", "rectangle", "--size", "1,1"},
+		{"draw", "rectangle", "-i", white},
+		{"draw", "image", "--path", "missing.png", "-i", white},
+		{"show", "size", "-i", filepath.Join(dir, "missing.png")},
+		{"show", "pixel", "--point", "1,1", "-i", filepath.Join(dir, "missing.png")},
+		{"draw", "canvas", "--size", "4,4", "-x", "jpeg", "--quality", "0"},
+	} {
+		if _, err := run(t, []byte("not an image"), args...); err == nil {
+			t.Errorf("%v: no error", args)
+		}
+	}
+}
+
+func TestRun(t *testing.T) {
+	dir := t.TempDir()
+	df := filepath.Join(dir, "Drawfile")
+	src := `ARG fill=#00F
+FROM scratch (size: 20,20; fill: #FFF)
+LAYER (name: top)
+DRAW rectangle (size: 10,10; fill: ${fill})
+WRITE TO out.png
+`
+	if err := os.WriteFile(df, []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	msg, err := run(t, nil, "run", df, "--arg", "fill=#F00")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(msg, df+":5: warning: 1 layers not merged (top)") {
+		t.Errorf("warning %q", msg)
+	}
+	if got := pixel(t, filepath.Join(dir, "out.png"), 2, 2); got != (color.NRGBA{255, 0, 0, 255}) {
+		t.Errorf("%v", got)
+	}
+	_ = os.Remove(filepath.Join(dir, "out.png"))
+	if _, err := run(t, nil, "run", "--check", df); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "out.png")); err == nil {
+		t.Error("--check drew")
+	}
+	if _, err := run(t, nil, "run", df, "--arg", "fill"); err == nil {
+		t.Error("--arg without = was accepted")
+	}
+	if _, err := run(t, nil, "run", filepath.Join(dir, "missing")); err == nil {
+		t.Error("a missing Drawfile was accepted")
+	}
+	_, err = run(t, []byte("FROM scratch (size: 4,4)\nDRAW rectangle (colur: #FFF)\nWRITE TO stdout"), "run", "-")
+	if err == nil || !strings.HasPrefix(err.Error(), "stdin:2: DRAW rectangle: unknown parameter") {
+		t.Errorf("error %v", err)
+	}
+	out, err := run(t, []byte("FROM scratch (size: 4,4)\nWRITE TO stdout"), "run", "-")
+	if err != nil || !strings.HasPrefix(out, "\x89PNG") {
+		t.Errorf("stdout: %v", err)
+	}
+	if _, err := run(t, []byte("FROM scratch (size: 4,4)"), "run", "-"); err == nil || err.Error() != "stdin: no WRITE: the image would go nowhere" {
+		t.Errorf("error %v", err)
+	}
+	if _, err := run(t, []byte("FROM scratch (size: 4,4\n"), "run", "-"); err == nil {
+		t.Error("a broken Drawfile was accepted")
+	}
+	if _, err := run(t, []byte("FROM scratch (size: 4,4)\nWRITE TO ../x.png"), "run", "-"); err == nil {
+		t.Error("a write outside the directory was accepted")
+	}
+}

@@ -1,9 +1,9 @@
 name: CI
 
-# One workflow, three parallel jobs: the build (gofmt, go vet, golangci-lint
+# One workflow, parallel jobs: the build (gofmt, go vet, golangci-lint
 # with gosec and compile through "make"; the tests with coverage; the
-# vulnerability check of the dependencies), the secret scans, and, on pull
-# requests, the dependency review.
+# vulnerability check of the dependencies), the tests on Windows, the secret
+# scans, and, on pull requests, the dependency review.
 # Jobs run side by side on their own runners, so the run takes as long as
 # the slowest of them; CodeQL and releases keep workflows of their own (other
 # triggers and permissions).
@@ -78,6 +78,23 @@ jobs:
       # AGENTS.md, rule 7: no vulnerable dependency reached by the code
       - name: Check for vulnerabilities
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+
+  # the tests on Windows: paths, drive letters and ".exe" differ there
+  windows:
+    name: Test on Windows
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go compiler
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: "go.mod"
+
+      - name: Test
+        run: go test -count=1 ./...
 
   secrets:
     name: Secret scans
