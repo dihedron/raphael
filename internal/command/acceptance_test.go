@@ -175,7 +175,7 @@ func TestCommandsMatchDrawfile(t *testing.T) {
 			src += " (" + ps + ")"
 		}
 		src += "\nWRITE TO file.png\n"
-		df := filepath.Join(dir, "file.raph")
+		df := filepath.Join(dir, "Drawfile")
 		if err := os.WriteFile(df, []byte(src), 0o600); err != nil {
 			t.Fatal(err)
 		}

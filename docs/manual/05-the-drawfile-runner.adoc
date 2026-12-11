@@ -8,4 +8,4 @@ _Check_ (`drawfile.Compile`). For each instruction, in order: arguments are subs
 
 _Run_ (`Program.Run`). The steps run in order on one document. Files are opened only now, through an `os.Root` on the Drawfile's directory, on each `--allow-paths` and, with `--allow-parents=N`, on the directory N levels above. A panic in a step (a decoder or a font parser on a hostile file) is recovered and becomes that step's error. Each `WRITE` flattens a copy of the stack; layers left unmerged give a warning.
 
-Errors carry the line and the instruction (`drawfile.Error`); the command line prefixes the file name: `card.raph:12: DRAW rectangle: unknown parameter "colur"`.
+Errors carry the line and the instruction (`drawfile.Error`); the command line prefixes the file name: `Drawfile:12: DRAW rectangle: unknown parameter "colur"`.

@@ -24,32 +24,15 @@ type Run struct {
 	MaxPixels  int64    `long:"max-pixels" description:"The largest canvas, and image to decode, in pixels" default:"100000000"`
 	MaxLayers  int      `long:"max-layers" description:"The most layers, the base included" default:"32"`
 	File       struct {
-		Name string `positional-arg-name:"DRAWFILE" description:"The Drawfile, or - for standard input (default: the only .raph file here)"`
+		Name string `positional-arg-name:"DRAWFILE" description:"The Drawfile, or - for standard input (default ./Drawfile)"`
 	} `positional-args:"yes"`
-}
-
-// only gives the only .raph file of the current directory.
-func only() (string, error) {
-	files, err := filepath.Glob("*.raph")
-	switch {
-	case err != nil:
-		return "", err
-	case len(files) == 0:
-		return "", errors.New("no .raph file in the current directory: name the Drawfile")
-	case len(files) > 1:
-		return "", fmt.Errorf("%d .raph files in the current directory (%s): name the Drawfile", len(files), strings.Join(files, ", "))
-	}
-	return files[0], nil
 }
 
 // Execute runs the command.
 func (c *Run) Execute([]string) error {
 	name := c.File.Name
 	if name == "" {
-		var err error
-		if name, err = only(); err != nil {
-			return err
-		}
+		name = "Drawfile"
 	}
 	opts := drawfile.Options{
 		Dir:        filepath.Dir(name),

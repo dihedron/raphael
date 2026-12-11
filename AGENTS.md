@@ -7,7 +7,7 @@
 * **Lint:** `make lint` (gofmt, go vet, golangci-lint; every build runs it first).
 * **Fuzz the Drawfile parser:** `go test ./pkg/drawfile -run XXX -fuzz FuzzParse -fuzztime 60s`.
 * **Docs:** `make docs` builds the release manual (rule 12) into `build/docs/` with aldvs, which `docs/build.sh` installs into `build/tools`; `go test ./docs -update` regenerates the parameter reference after a change to a command.
-* **Try the commands:** `make test-run` renders `_test/card.raph`; `_test/test.mk` has one target per command.
+* **Try the commands:** `make test-run` renders `_test/Drawfile`; `_test/test.mk` has one target per command.
 * **Release:** `make release-[major|minor|patch]` depending on whether we are increasing the major, minor or revision level in semantic versioning (e.g. v1.2.3)
 * **Other arguments:** run `make help` to get a list of available command line switches.
 
@@ -46,7 +46,7 @@
 * `pkg/metadata` - The build metadata injected at link time.
 * `.specs/` - Feature design documents; start from `raphael_specification.md`; the Drawfile language and its order of work are in `raphael-drawfile.md`.
 * `docs/` - The release manual in AsciiDoc (`manual.adoc`, its chapters in `manual/`), the theme (`theme/`, the Aldine theme of the aldvs manual), the artwork drawn by raphael from Drawfiles (`common/artwork/`) and the generated parameter reference (`common/generated/`); `docs_test.go` fails when the manual misses a command, blend mode, filter or environment variable. See `.specs/raphael-docs.md`.
-* `_test/` - Sample inputs (`test.jpg`, the Economica font), the example Drawfile `card.raph` and `test.mk`, the make targets that run each command.
+* `_test/` - Sample inputs (`test.jpg`, the Economica font), the example `Drawfile` and `test.mk`, the make targets that run each command.
 * `*.mk` - The build: `go.mk`, `help.mk` and `release.mk` are identical in ligo and netcheck (keep them in sync with those copies); `Makefile` and `custom.mk` hold this project's settings and targets. Run `make help`.
 
 ## Project Notes

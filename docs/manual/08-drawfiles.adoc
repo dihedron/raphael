@@ -41,7 +41,7 @@ image::card.png[The card that the example draws,pdfwidth=80%]
 raphael run [DRAWFILE] [--check] [--arg name=value]... [--allow-paths DIR]... [--allow-parents N] [--max-pixels N] [--max-layers N]
 ----
 
-A Drawfile is a text file ending in `.raph`. `DRAWFILE` names it; without it, raphael runs the only `.raph` file of the current directory, and refuses if there is none or more than one. `-` reads the Drawfile from standard input. raphael first reads the whole Drawfile, substitutes the arguments and checks every step: unknown instructions or parameters, bad values, missing parameters, undefined arguments and steps that would act on the base layer are errors, with their line, and nothing is drawn. `--check` stops there. Then the steps run in order.
+`DRAWFILE` defaults to `./Drawfile`; `-` reads it from standard input. raphael first reads the whole Drawfile, substitutes the arguments and checks every step: unknown instructions or parameters, bad values, missing parameters, undefined arguments and steps that would act on the base layer are errors, with their line, and nothing is drawn. `--check` stops there. Then the steps run in order.
 
 === Syntax
 
@@ -89,23 +89,23 @@ A file named `scratch` or `stdin` is written `./scratch`.
 
 [source,text]
 ----
-# style.raph
+# style.Drawfile
 ARG ink=#1B2A41
 ARG paper=#F4F1EA
 
-# frame.raph
+# frame.Drawfile
 LAYER (name: frame)
 DRAW rectangle (point: 0,0; size: 100%,100%; stroke: ${ink}; stroke-width: 8)
 MERGE
 
-# card.raph
-INCLUDE style.raph
+# Drawfile
+INCLUDE style.Drawfile
 FROM scratch (size: 800,400; fill: ${paper})
-INCLUDE frame.raph
+INCLUDE frame.Drawfile
 WRITE TO card.png
 ----
 
 * The path is written as it is (no `${...}`), relative to the directory of the Drawfile that runs, and confined like every other path (<<safety>>). An included file may include others.
 * The included files are read when the Drawfile is checked, so `--check` sees every step.
-* An error or a warning in an included file names it and its line: `frame.raph:2: DRAW rectangle: unknown parameter "colur"`.
+* An error or a warning in an included file names it and its line: `frame.Drawfile:2: DRAW rectangle: unknown parameter "colur"`.
 * At most 8 nested includes; a file that includes itself, directly or through others, is an error; at most 10,000 instructions in all, the included ones counted.

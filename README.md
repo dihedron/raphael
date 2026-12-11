@@ -7,7 +7,7 @@
 
 # raphael - draw and edit images from the command line or a Drawfile
 
-Raphael draws shapes, text and images onto a picture, transforms it, and composes layers with blend modes. Use it one command at a time, chained in a shell pipe, or describe a whole image in a **Drawfile**, a text file ending in `.raph`, the way a Dockerfile describes a container.
+Raphael draws shapes, text and images onto a picture, transforms it, and composes layers with blend modes. Use it one command at a time, chained in a shell pipe, or describe a whole image in a **Drawfile**, the way a Dockerfile describes a container.
 
 ## Status
 
@@ -80,8 +80,8 @@ WRITE TO card.png
 ```
 
 ```bash
-raphael run card.raph --arg title=Ada
-raphael run --check card.raph     # check it, draw nothing
+raphael run Drawfile --arg title=Ada
+raphael run --check Drawfile      # check it, draw nothing
 ```
 
 - `FROM scratch (...)`, `FROM <file>` or `FROM stdin` starts the image.
@@ -92,7 +92,7 @@ raphael run --check card.raph     # check it, draw nothing
 - `ARG name=default` declares an argument; `${name}` uses it; `--arg name=value` sets it.
 - `WRITE TO <file>` or `WRITE TO stdout (format: jpeg)` writes the image; there may be several.
 
-A Drawfile reads and writes only inside its own directory, unless `--allow-paths` adds another or `--allow-parents=N` lets its paths climb up to N levels with `..`. Canvases and images are limited to 100 megapixels (`--max-pixels`), and there are at most 32 layers (`--max-layers`). The whole Drawfile is checked before anything is drawn; errors name the line. See `.specs/raphael-drawfile.md` for the full language, and `_test/card.raph` for an example.
+A Drawfile reads and writes only inside its own directory, unless `--allow-paths` adds another or `--allow-parents=N` lets its paths climb up to N levels with `..`. Canvases and images are limited to 100 megapixels (`--max-pixels`), and there are at most 32 layers (`--max-layers`). The whole Drawfile is checked before anything is drawn; errors name the line. See `.specs/raphael-drawfile.md` for the full language, and `_test/Drawfile` for an example.
 
 ## Go packages
 
