@@ -4,7 +4,7 @@
 # Prussian ink, ultramarine for marks and links, vermilion for warnings.
 name: raphael-docs
 version: 1.0.0
-description: The theme of raphael's Setup, Operator's and Architecture guides.
+description: The theme of the raphael Manual.
 author: Andrea Funtò <dihedron.dev@gmail.com>
 extends: default
 

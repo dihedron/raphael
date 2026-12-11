@@ -1,5 +1,5 @@
-// Package docs holds the tests that keep the release documents complete
-// (.specs/raphael-docs.md §4): the documents are AsciiDoc, set as PDF by
+// Package docs holds the tests that keep the release manual complete
+// (.specs/raphael-docs.md §4): the manual is AsciiDoc, set as PDF by
 // aldvs through build.sh. The parameter reference is generated from the operations
 // themselves; go test ./docs -update rewrites it.
 package docs
@@ -189,33 +189,32 @@ func read(t *testing.T, doc string) string {
 	return all.String()
 }
 
-// The guides name every blend mode, filter and environment variable.
+// The manual names every blend mode, filter and environment variable.
 func TestComplete(t *testing.T) {
-	guide := read(t, "operators-guide")
+	guide := read(t, "manual")
 	for _, b := range document.Blends() {
 		if !strings.Contains(guide, "`"+b+"`") {
-			t.Errorf("the Operator's Guide does not describe the blend mode %s", b)
+			t.Errorf("the manual does not describe the blend mode %s", b)
 		}
 	}
 	var cmds command.Commands
 	apply := flags.NewParser(&cmds, flags.None).Find("apply")
 	for _, f := range apply.Commands() {
 		if !strings.Contains(guide, "`"+f.Name+"`") {
-			t.Errorf("the Operator's Guide does not describe the filter %s", f.Name)
+			t.Errorf("the manual does not describe the filter %s", f.Name)
 		}
 	}
 	for _, in := range []string{"ARG", "FROM", "WRITE TO", "LOAD", "LAYER", "MERGE", "DRAW", "MASK", "CROP", "APPLY"} {
 		if !strings.Contains(guide, "`"+in) {
-			t.Errorf("the Operator's Guide does not describe %s", in)
+			t.Errorf("the manual does not describe %s", in)
 		}
 	}
 	if !strings.Contains(guide, "include::../"+reference+"[]") {
-		t.Error("the Operator's Guide does not include the reference")
+		t.Error("the manual does not include the reference")
 	}
-	setup := read(t, "setup-guide")
 	for _, v := range []string{"RAPHAEL_LOG_LEVEL", "RAPHAEL_LOG_STREAM", "RAPHAEL_CPU_PROFILE", "RAPHAEL_MEM_PROFILE"} {
-		if !strings.Contains(setup, v) {
-			t.Errorf("the Setup Guide does not describe %s", v)
+		if !strings.Contains(guide, v) {
+			t.Errorf("the manual does not describe %s", v)
 		}
 	}
 }

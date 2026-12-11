@@ -1,23 +1,20 @@
 #!/usr/bin/env bash
-# Builds the release documents (see .specs/raphael-docs.md) into build/docs/
-# (not dist/, which goreleaser cleans): each guide, an AsciiDoc book in docs/,
+# Builds the release manual (see .specs/raphael-docs.md) into build/docs/
+# (not dist/, which goreleaser cleans): the manual, an AsciiDoc book in docs/,
 # is set as a tagged PDF (PDF/UA-1) by aldvs, at a pinned version, in the
 # theme of docs/theme.
 #
-#   docs/build.sh                  # every document
-#   docs/build.sh setup-guide      # one document
+#   docs/build.sh
 #
 # DOCS_VERSION sets the version printed in the documents (default: git
 # describe). Needs Go only: aldvs is installed into build/tools.
 set -euo pipefail
 
 readonly ALDVS_VERSION=v0.11.0
-readonly DOCUMENTS=(setup-guide operators-guide architecture)
+readonly DOCUMENTS=(manual)
 
 declare -A FILE_NAMES=(
-	[setup-guide]=setup-guide
-	[operators-guide]=operators-guide
-	[architecture]=architecture-and-design
+	[manual]=manual
 )
 
 die() {

@@ -1,3 +1,4 @@
+[[safety]]
 == Running Drawfiles safely
 
 A Drawfile may come from someone else, like a Dockerfile from the Internet. raphael lets it draw, and nothing more:

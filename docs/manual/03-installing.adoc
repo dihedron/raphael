@@ -1,0 +1,100 @@
+[[installing]]
+== Installing
+
+=== Choosing a file
+
+The files are named `+raphael_<version>_<system>_<architecture>+`:
+
+[cols="2,2,5",options="header"]
+|===
+|System |Architecture |File
+
+|Debian, Ubuntu
+|x86-64, ARM64
+|`+raphael_<version>_linux_amd64.deb+`, `+..._linux_arm64.deb+`
+
+|Fedora, RHEL, SUSE
+|x86-64, ARM64
+|`+raphael_<version>_linux_amd64.rpm+`, `+..._linux_arm64.rpm+`
+
+|Alpine
+|x86-64, ARM64
+|`+raphael_<version>_linux_amd64.apk+`, `+..._linux_arm64.apk+`
+
+|Any Linux
+|x86-64, ARM64
+|`+raphael_<version>_Linux_x86_64v1.tar.gz+`, `+..._Linux_arm64.tar.gz+`
+
+|macOS
+|Intel, Apple silicon
+|`+raphael_<version>_Darwin_x86_64v1.tar.gz+`, `+..._Darwin_arm64.tar.gz+`
+
+|Windows
+|x86-64, ARM64
+|`+raphael_<version>_Windows_x86_64v1.zip+`, `+..._Windows_arm64.zip+`
+|===
+
+On x86-64 there are three builds, for the levels of the instruction set: `v1` runs on any 64-bit x86 processor; `v2` needs SSE4.2 and POPCNT (processors from about 2009); `v3` needs AVX2 (Intel Haswell, AMD Excavator and later, from about 2013). A newer level can be faster; `v1` always works. The packages without a level (`+linux_amd64+`) are `v1`.
+
+[[checking-the-download]]
+=== Checking the download
+
+Download the checksums file of the same release, and check the file against it:
+
+[source,bash]
+----
+sha256sum --ignore-missing --check raphael_2.1.0_checksums.txt
+----
+
+On macOS, `+shasum -a 256 --ignore-missing --check raphael_2.1.0_checksums.txt+`; on Windows, in PowerShell, compare `+Get-FileHash raphael_2.1.0_Windows_x86_64v1.zip+` with the line of the checksums file.
+
+=== Linux packages
+
+As root:
+
+[source,bash]
+----
+dpkg -i raphael_2.1.0_linux_amd64.deb        # Debian, Ubuntu
+rpm -i raphael_2.1.0_linux_amd64.rpm         # Fedora, RHEL, SUSE
+apk add --allow-untrusted raphael_2.1.0_linux_amd64.apk   # Alpine
+----
+
+The packages install `/usr/bin/raphael` and nothing else: no service, no configuration file, no user. The packages are not signed; check them against the checksums file first (<<checking-the-download>>). `apk` needs `--allow-untrusted` for the same reason.
+
+=== Archives
+
+Each archive holds the program, the licence and the README. On Linux and macOS:
+
+[source,bash]
+----
+tar -xzf raphael_2.1.0_Linux_x86_64v1.tar.gz raphael
+sudo install -m 0755 raphael /usr/local/bin/raphael
+----
+
+On macOS the program is not notarised: the first time, Gatekeeper refuses to run it. Remove the quarantine mark of the downloaded file before installing it:
+
+[source,bash]
+----
+xattr -d com.apple.quarantine raphael
+----
+
+On Windows, extract `raphael.exe` from the zip into a directory of its own, such as `%LOCALAPPDATA%\Programs\raphael`, and add that directory to the `Path` of your user (_Settings_, _System_, _About_, _Advanced system settings_, _Environment Variables_). A new terminal then finds `raphael`.
+
+The options are the same on every system, `--name` included: Windows' `/name` style is not used.
+
+raphael keeps no state: upgrading replaces the program, removing it leaves nothing behind.
+
+=== Upgrading
+
+Install the new package or archive over the old one, as above (`dpkg -i`, `rpm -U`, `apk add`, or the new file in place of the old). Read the release notes first: the _Before upgrading_ section of the README of the release lists the changes that need a change in your commands or Drawfiles. Version 2.0.0 changed the command line (`raphael <action> <object>`); later 2.x versions only add.
+
+=== Removing
+
+[source,bash]
+----
+dpkg -r raphael        # Debian, Ubuntu
+rpm -e raphael         # Fedora, RHEL, SUSE
+apk del raphael        # Alpine
+----
+
+From an archive: delete the program (`/usr/local/bin/raphael`, or `raphael.exe` and its directory on Windows, and the directory's entry in `Path`).

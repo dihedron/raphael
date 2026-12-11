@@ -1,0 +1,32 @@
+[[compiling]]
+== Compiling
+
+raphael is written in Go, with no C code: it compiles on any system Go runs on, for any other.
+
+=== With Go only
+
+With Go (the version in `go.mod`):
+
+[source,bash]
+----
+git clone https://github.com/dihedron/raphael.git
+cd raphael
+go build -o raphael ./cmd/raphael
+----
+
+A build this way has no version information (`raphael version` shows empty fields).
+
+=== With make
+
+The build of the releases needs Go, GoReleaser and golangci-lint. Every build checks the code first (gofmt, go vet, golangci-lint), then builds into `dist/`:
+
+[source,bash]
+----
+make            # lint, then build dist/raphael_linux_amd64_v1/raphael
+make windows    # build dist/raphael_windows_amd64_v1/raphael.exe
+make snapshot   # build for every platform (Linux, macOS, Windows)
+make docs       # build this manual into build/docs (needs Go only)
+make help       # list the targets
+----
+
+The tests run with `go test ./...`. `make test-run` draws the example Drawfile in `_test/`; `_test/test.mk` has a target for every command.

@@ -1,7 +1,6 @@
 name: Docs
 
-# Builds the Setup, Operator's and Architecture and Design guides
-# (.specs/raphael-docs.md) and attaches them to the run.
+# Builds the manual (.specs/raphael-docs.md) and attaches it to the run.
 on:
   push:
     branches: [main]
@@ -29,13 +28,13 @@ jobs:
         with:
           go-version-file: "go.mod"
 
-      - name: Check that the guides are complete
+      - name: Check that the manual is complete
         run: go test ./docs
 
-      - name: Build the guides
+      - name: Build the manual
         run: make docs
 
-      - name: Attach the guides
+      - name: Attach the manual
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: raphael-docs

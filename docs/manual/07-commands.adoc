@@ -1,6 +1,7 @@
+[[commands]]
 == Commands and instructions
 
-This chapter lists every command with its Drawfile instruction and every parameter: a parameter is `--name=value` on the command line and `name: value` in a Drawfile. Besides these, every command that changes an image takes `--input`, `--output`, `--format` and `--quality` (chapter 1). A parameter whose value is `true or false` is a flag on the command line (`--invert`) and `invert: true` in a Drawfile.
+This chapter lists every command with its Drawfile instruction and every parameter: a parameter is `--name=value` on the command line and `name: value` in a Drawfile. Besides these, every command that changes an image takes `--input`, `--output`, `--format` and `--quality` (<<how>>). A parameter whose value is `true or false` is a flag on the command line (`--invert`) and `invert: true` in a Drawfile.
 
 === Shapes
 

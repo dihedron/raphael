@@ -1,3 +1,5 @@
+[appendix]
+[[environment]]
 == Environment reference
 
 raphael has no configuration file. It reads these environment variables, whose prefix is the name of the program in capitals (`+RAPHAEL_+` unless you renamed it; `-` becomes `+_+`, and `.exe` is left out).

@@ -1,0 +1,33 @@
+[[what]]
+== What raphael is
+
+raphael draws shapes, text and images onto a picture, transforms it, and composes layers with blend modes. It is one program with no runtime dependencies: one command at a time (`raphael draw circle ...`), chained in a shell pipe, or a whole image described in a _Drawfile_ and drawn by `raphael run`.
+
+This manual shows how to get started (<<start>>), install raphael (<<installing>>) or build it (<<compiling>>), how it works (<<how>>), and every value, command and Drawfile instruction (<<values>> to <<errors>>).
+
+=== What it is for
+
+Its goals, in order:
+
+. _One definition per operation._ A command and its Drawfile instruction take the same parameters, parsed by the same code, and give the same image; a test checks it for every one.
+. _Safe with other people's Drawfiles._ A Drawfile can draw, and nothing more: it cannot read or write outside its directory or exhaust the machine.
+. _Check before drawing._ A Drawfile is read and checked whole before its first step runs; errors name the line.
+. _Correct compositing._ Layers merge by the W3C's formulas, on straight alpha, tested against values worked out by hand.
+. _One static program_, the same on Linux, macOS and Windows, with its fonts built in.
+
+Out of scope: vector output, a graphical interface, animation, colour management (images are taken as sRGB), and formats beyond PNG, JPEG, GIF and BMP.
+
+=== What you need
+
+* Linux (x86-64 or ARM64), macOS (Intel or Apple silicon) or Windows (x86-64 or ARM64).
+* No libraries, no fonts and no network: the program is statically linked and carries its own fonts.
+* Memory in proportion to the images: a 100-megapixel canvas, the default limit, takes about 400 MB per layer, and about 2.5 GB more while it is blurred.
+
+=== The releases
+
+Each release is on GitHub, at `https://github.com/dihedron/raphael/releases`, with:
+
+* packages for Linux (`.deb`, `.rpm`, `.apk`) and archives for Linux, macOS (`.tar.gz`) and Windows (`.zip`);
+* a software bill of materials (SPDX) for each package;
+* `+raphael_<version>_checksums.txt+`, the SHA-256 checksums of every file;
+* the source code, and this manual in PDF.

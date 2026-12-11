@@ -1,0 +1,51 @@
+= The raphael Manual
+raphael
+:doctype: book
+:lang: en
+:toc:
+:toclevels: 1
+:sectnums:
+:imagesdir: common/artwork
+:title-logo-image: image:logo.png[width=220pt]
+:description: raphael draws and edits images from the command line or a Drawfile: getting started, installing, compiling, how it works, and every command and Drawfile instruction
+
+[preface]
+== About this manual
+
+It describes raphael version {revnumber}, built on {revdate}.
+
+raphael draws and edits images from the command line or a Drawfile: https://github.com/dihedron/raphael[]. Copyright © 2025–2026 Andrea Funtò; the software is licensed under the MIT License. The built-in Go fonts are under the BSD licence of `golang.org/x/image`; Source Sans 3 and JetBrains Mono, the faces of this manual, under the SIL Open Font License 1.1.
+
+include::manual/01-what-raphael-is.adoc[]
+
+include::manual/02-getting-started.adoc[]
+
+include::manual/03-installing.adoc[]
+
+include::manual/04-compiling.adoc[]
+
+include::manual/05-how-it-works.adoc[]
+
+include::manual/05-packages.adoc[leveloffset=+1]
+
+include::manual/05-the-document.adoc[leveloffset=+1]
+
+include::manual/05-operations.adoc[leveloffset=+1]
+
+include::manual/05-the-drawfile-runner.adoc[leveloffset=+1]
+
+include::manual/06-values.adoc[]
+
+include::manual/07-commands.adoc[]
+
+include::manual/08-drawfiles.adoc[]
+
+include::manual/09-layers-and-blend-modes.adoc[]
+
+include::manual/10-running-drawfiles-safely.adoc[]
+
+include::manual/10-threat-model.adoc[leveloffset=+1]
+
+include::manual/11-errors-and-troubleshooting.adoc[]
+
+include::manual/12-environment-reference.adoc[]

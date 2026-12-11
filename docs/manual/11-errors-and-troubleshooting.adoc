@@ -1,3 +1,4 @@
+[[errors]]
 == Errors and troubleshooting
 
 === Errors
@@ -15,7 +16,7 @@ stdin:3: MERGE: would act on the base layer: it needs 1 layers above the base, a
 |Message |Meaning
 
 |`unknown instruction "DRAW square"`
-|no such instruction or object; chapter 3 lists them
+|no such instruction or object; <<commands>> lists them
 
 |`unknown parameter "colur"`
 |no such parameter for this instruction
@@ -24,7 +25,7 @@ stdin:3: MERGE: would act on the base layer: it needs 1 layers above the base, a
 |the parameter has no default
 
 |`invalid value for size: ...`
-|the value is not of the parameter's type (chapter 2)
+|the value is not of the parameter's type (<<values>>)
 
 |`argument x is not declared with ARG`
 |`+${x}+` without `ARG x`
@@ -36,7 +37,7 @@ stdin:3: MERGE: would act on the base layer: it needs 1 layers above the base, a
 |`MERGE`, `DROP`, `LOWER`, `RAISE` or `SET layer` with too few layers
 
 |`outside the Drawfile's directory`
-|a path that leaves it (chapter 6); `--allow-paths`
+|a path that leaves it (<<safety>>); `--allow-paths`
 
 |`... is more than the limit of N pixels`
 |the canvas or an image is too large; `--max-pixels`
