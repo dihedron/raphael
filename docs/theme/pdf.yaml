@@ -1,19 +1,19 @@
 # The PDF look of the Aldine manual. What is not here is the default theme's.
 # tag::page[]
 page:
-  size: A5              # a small book, made to be carried
+  size: A4              # raphael's manual is A4; the rest is the Aldine theme of aldvs
   margin:
-    top: 29mm
-    right: 17mm
-    bottom: 22mm
-    left: 17mm
+    top: 32mm
+    right: 25mm
+    bottom: 26mm
+    left: 25mm
 # end::page[]
 
 # tag::text[]
 text:
   font: cardo
-  size: 10.5pt
-  leading: 14pt
+  size: 11pt
+  leading: 15pt
   colour: ink
   align: justify
   space-after: 5pt
