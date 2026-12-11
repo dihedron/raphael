@@ -35,15 +35,36 @@ type Style struct {
 	Dash        value.Dash   `long:"dash" description:"The dash pattern of the outline, as lengths: 10,4"`
 	LineCap     string       `long:"line-cap" description:"The end of the outline" choice:"butt" choice:"round" choice:"square" default:"butt"`
 	LineJoin    string       `long:"line-join" description:"The corners of the outline" choice:"miter" choice:"round" choice:"bevel" default:"miter"`
-	Rotate      float64      `long:"rotate" description:"The angle in degrees, clockwise, about the centre of the shape or the pivot"`
-	Pivot       *value.Point `long:"pivot" description:"The point to rotate about, as x,y (default the centre of the shape)"`
 	Opacity     float64      `long:"opacity" description:"The opacity of the shape, from 0 to 1" default:"1"`
+	Turn
 }
 
-// draw paints the path that path builds: a closed shape is filled in black
-// unless told otherwise, an open one is stroked in black. cx, cy is the
-// centre to rotate about.
-func (s *Style) draw(d *document.Document, closed bool, cx, cy float64, path func(dc *gg.Context)) error {
+// Turn rotates a shape.
+type Turn struct {
+	Rotate float64      `long:"rotate" description:"The angle in degrees, clockwise, about the pivot: by default the centre of the shape, or the point of text"`
+	Pivot  *value.Point `long:"pivot" description:"The point to rotate about, as x,y (default the centre of the shape)"`
+}
+
+// apply rotates dc about the pivot, or cx, cy.
+func (t *Turn) apply(dc *gg.Context, w, h int, cx, cy float64) {
+	if t.Rotate == 0 {
+		return
+	}
+	if t.Pivot != nil {
+		cx, cy = t.Pivot.Resolve(w, h)
+	}
+	dc.RotateAbout(radians(t.Rotate), cx, cy)
+}
+
+// draw paints a shape: a closed shape is filled in black unless told
+// otherwise, an open one is stroked in black.
+func (s *Style) draw(d *document.Document, sh shape) error {
+	w, h := d.Size()
+	o, err := sh.outline(w, h)
+	if err != nil {
+		return err
+	}
+	closed := o.closed
 	fill, stroke := s.Fill, s.Stroke
 	if !fill.Set() {
 		fill = value.Paint{Kind: value.NoPaint}
@@ -60,15 +81,9 @@ func (s *Style) draw(d *document.Document, closed bool, cx, cy float64, path fun
 			stroke = black
 		}
 	}
-	w, h := d.Size()
 	return d.Draw(func(dc *gg.Context) error {
-		if s.Rotate != 0 {
-			if s.Pivot != nil {
-				cx, cy = s.Pivot.Resolve(w, h)
-			}
-			dc.RotateAbout(radians(s.Rotate), cx, cy)
-		}
-		path(dc)
+		s.apply(dc, w, h, o.cx, o.cy)
+		o.path(dc)
 		if !fill.None() {
 			dc.SetFillBrush(fill.Brush(w, h, s.Opacity))
 			if stroke.None() {

@@ -45,18 +45,80 @@ type Program struct {
 
 // ops gives the operation of an instruction and its object.
 var registry = map[string]func() ops.Op{
-	"DRAW rectangle": func() ops.Op { return &ops.Rectangle{} },
-	"DRAW circle":    func() ops.Op { return &ops.Circle{} },
-	"DRAW ellipse":   func() ops.Op { return &ops.Ellipse{} },
-	"DRAW arc":       func() ops.Op { return &ops.Arc{} },
-	"DRAW text":      func() ops.Op { return &ops.Text{} },
-	"DRAW image":     func() ops.Op { return &ops.Image{} },
-	"CROP rectangle": func() ops.Op { return &ops.CropRectangle{} },
-	"ROTATE image":   func() ops.Op { return &ops.RotateImage{} },
-	"FLIP image":     func() ops.Op { return &ops.FlipImage{} },
-	"SCALE image":    func() ops.Op { return &ops.ScaleImage{} },
-	"LAYER":          func() ops.Op { return &ops.Layer{} },
-	"MERGE":          func() ops.Op { return &ops.Merge{} },
+	"DRAW rectangle":       func() ops.Op { return &ops.DrawRectangle{} },
+	"DRAW circle":          func() ops.Op { return &ops.DrawCircle{} },
+	"DRAW ellipse":         func() ops.Op { return &ops.DrawEllipse{} },
+	"DRAW arc":             func() ops.Op { return &ops.DrawArc{} },
+	"DRAW sector":          func() ops.Op { return &ops.DrawSector{} },
+	"DRAW ring":            func() ops.Op { return &ops.DrawRing{} },
+	"DRAW line":            func() ops.Op { return &ops.DrawLine{} },
+	"DRAW polyline":        func() ops.Op { return &ops.DrawPolyline{} },
+	"DRAW polygon":         func() ops.Op { return &ops.DrawPolygon{} },
+	"DRAW regular-polygon": func() ops.Op { return &ops.DrawRegularPolygon{} },
+	"DRAW star":            func() ops.Op { return &ops.DrawStar{} },
+	"DRAW path":            func() ops.Op { return &ops.DrawPath{} },
+	"DRAW text":            func() ops.Op { return &ops.DrawText{} },
+	"DRAW image":           func() ops.Op { return &ops.Image{} },
+
+	"MASK rectangle":       func() ops.Op { return &ops.MaskRectangle{} },
+	"MASK circle":          func() ops.Op { return &ops.MaskCircle{} },
+	"MASK ellipse":         func() ops.Op { return &ops.MaskEllipse{} },
+	"MASK sector":          func() ops.Op { return &ops.MaskSector{} },
+	"MASK ring":            func() ops.Op { return &ops.MaskRing{} },
+	"MASK polygon":         func() ops.Op { return &ops.MaskPolygon{} },
+	"MASK regular-polygon": func() ops.Op { return &ops.MaskRegularPolygon{} },
+	"MASK star":            func() ops.Op { return &ops.MaskStar{} },
+	"MASK path":            func() ops.Op { return &ops.MaskPath{} },
+	"MASK text":            func() ops.Op { return &ops.MaskText{} },
+
+	"CROP rectangle":       func() ops.Op { return &ops.CropRectangle{} },
+	"CROP circle":          func() ops.Op { return &ops.CropCircle{} },
+	"CROP ellipse":         func() ops.Op { return &ops.CropEllipse{} },
+	"CROP sector":          func() ops.Op { return &ops.CropSector{} },
+	"CROP ring":            func() ops.Op { return &ops.CropRing{} },
+	"CROP polygon":         func() ops.Op { return &ops.CropPolygon{} },
+	"CROP regular-polygon": func() ops.Op { return &ops.CropRegularPolygon{} },
+	"CROP star":            func() ops.Op { return &ops.CropStar{} },
+	"CROP path":            func() ops.Op { return &ops.CropPath{} },
+	"CROP text":            func() ops.Op { return &ops.CropText{} },
+	"CROP auto":            func() ops.Op { return &ops.CropAuto{} },
+
+	"APPLY blur":       func() ops.Op { return &ops.Blur{} },
+	"APPLY sharpen":    func() ops.Op { return &ops.Sharpen{} },
+	"APPLY unsharp":    func() ops.Op { return &ops.Unsharp{} },
+	"APPLY brightness": func() ops.Op { return &ops.Brightness{} },
+	"APPLY contrast":   func() ops.Op { return &ops.Contrast{} },
+	"APPLY saturation": func() ops.Op { return &ops.Saturation{} },
+	"APPLY hue":        func() ops.Op { return &ops.Hue{} },
+	"APPLY gamma":      func() ops.Op { return &ops.Gamma{} },
+	"APPLY grayscale":  func() ops.Op { return &ops.Grayscale{} },
+	"APPLY sepia":      func() ops.Op { return &ops.Sepia{} },
+	"APPLY invert":     func() ops.Op { return &ops.Invert{} },
+	"APPLY threshold":  func() ops.Op { return &ops.Threshold{} },
+	"APPLY emboss":     func() ops.Op { return &ops.Emboss{} },
+	"APPLY edges":      func() ops.Op { return &ops.Edges{} },
+	"APPLY noise":      func() ops.Op { return &ops.Noise{} },
+	"APPLY tint":       func() ops.Op { return &ops.Tint{} },
+	"APPLY shadow":     func() ops.Op { return &ops.Shadow{} },
+
+	"MOVE layer":   func() ops.Op { return &ops.MoveLayer{} },
+	"ROTATE layer": func() ops.Op { return &ops.RotateLayer{} },
+	"SCALE layer":  func() ops.Op { return &ops.ScaleLayer{} },
+	"FLIP layer":   func() ops.Op { return &ops.FlipLayer{} },
+	"SHEAR layer":  func() ops.Op { return &ops.ShearLayer{} },
+
+	"ROTATE image": func() ops.Op { return &ops.RotateImage{} },
+	"FLIP image":   func() ops.Op { return &ops.FlipImage{} },
+	"SCALE image":  func() ops.Op { return &ops.ScaleImage{} },
+	"EXTEND image": func() ops.Op { return &ops.ExtendImage{} },
+
+	"LAYER":     func() ops.Op { return &ops.Layer{} },
+	"DUPLICATE": func() ops.Op { return &ops.Duplicate{} },
+	"MERGE":     func() ops.Op { return &ops.Merge{} },
+	"LOWER":     func() ops.Op { return &ops.Lower{} },
+	"RAISE":     func() ops.Op { return &ops.Raise{} },
+	"DROP":      func() ops.Op { return &ops.Drop{} },
+	"SET layer": func() ops.Op { return &ops.SetLayer{} },
 }
 
 var (
@@ -220,18 +282,27 @@ func Compile(instrs []Instruction, opts Options) (*Program, error) {
 			if err != nil {
 				return nil, fail(what, err)
 			}
+			// the layer sequence (§5): what would act on the base is an error
+			before, need := depth, 0
 			switch o := op.(type) {
-			case *ops.Layer:
+			case *ops.Layer, *ops.Duplicate:
 				depth++
 			case *ops.Load:
 				if o.Into == "layer" {
 					depth++
 				}
-			case *ops.Merge:
-				if depth == 0 {
-					return nil, fail(what, errors.New("no layer to merge: only the base is left"))
-				}
+			case *ops.Merge, *ops.Drop:
+				need = 1
 				depth--
+			case *ops.SetLayer:
+				need = 1
+			case *ops.Lower:
+				need = max(1, o.Steps) + 1
+			case *ops.Raise:
+				need = max(1, o.Steps) + 1
+			}
+			if before < need {
+				return nil, fail(what, fmt.Errorf("would act on the base layer: it needs %d layers above the base, and there are %d", need, before))
 			}
 			if depth+1 > opts.Limits.MaxLayers {
 				return nil, fail(what, fmt.Errorf("more than the limit of %d layers", opts.Limits.MaxLayers))

@@ -84,22 +84,22 @@ func TestShapes(t *testing.T) {
 		point image.Point
 		want  color.NRGBA
 	}{
-		{&Rectangle{}, []string{"--point=10,10", "--size=20,20", "--fill=#F00"}, image.Pt(20, 20), red},
-		{&Rectangle{}, []string{"--point=10,10", "--size=20,20"}, image.Pt(20, 20), blk},
-		{&Rectangle{}, []string{"--point=25%,25%", "--size=50%,50%", "--fill=#F00"}, image.Pt(20, 20), red},
-		{&Rectangle{}, []string{"--point=10,10", "--size=20,20", "--fill=none", "--stroke=#F00", "--stroke-width=4"}, image.Pt(20, 20), white},
-		{&Rectangle{}, []string{"--point=10,10", "--size=20,20", "--fill=none", "--stroke=#F00", "--stroke-width=4"}, image.Pt(10, 20), red},
-		{&Rectangle{}, []string{"--point=10,10", "--size=20,20", "--fill=#0F0", "--stroke=#F00", "--stroke-width=4", "--dash=4,4", "--line-cap=round", "--line-join=bevel"}, image.Pt(20, 20), green},
-		{&Rectangle{}, []string{"--point=10,10", "--size=20,20", "--corner=10", "--fill=#F00"}, image.Pt(10, 10), white},
-		{&Rectangle{}, []string{"--point=10,18", "--size=20,4", "--rotate=90", "--fill=#F00"}, image.Pt(20, 12), red},
-		{&Rectangle{}, []string{"--point=10,18", "--size=20,4", "--rotate=90", "--pivot=10,20", "--fill=#F00"}, image.Pt(8, 25), red},
-		{&Rectangle{}, []string{"--point=0,0", "--size=40,40", "--fill=#F00", "--opacity=0.5"}, image.Pt(20, 20), color.NRGBA{255, 128, 128, 255}},
-		{&Circle{}, []string{"--point=20,20", "--radius=10", "--fill=#F00"}, image.Pt(20, 20), red},
-		{&Circle{}, []string{"--point=20,20", "--radius=10", "--fill=#F00"}, image.Pt(2, 2), white},
-		{&Ellipse{}, []string{"--point=20,20", "--radius=15,5", "--fill=#F00"}, image.Pt(32, 20), red},
-		{&Ellipse{}, []string{"--point=20,20", "--radius=15,5", "--fill=#F00"}, image.Pt(20, 28), white},
-		{&Arc{}, []string{"--point=20,20", "--radius=10", "--range=0,180", "--stroke-width=3"}, image.Pt(20, 30), blk},
-		{&Arc{}, []string{"--point=20,20", "--radius=10", "--range=0,180", "--stroke-width=3"}, image.Pt(20, 20), white},
+		{&DrawRectangle{}, []string{"--point=10,10", "--size=20,20", "--fill=#F00"}, image.Pt(20, 20), red},
+		{&DrawRectangle{}, []string{"--point=10,10", "--size=20,20"}, image.Pt(20, 20), blk},
+		{&DrawRectangle{}, []string{"--point=25%,25%", "--size=50%,50%", "--fill=#F00"}, image.Pt(20, 20), red},
+		{&DrawRectangle{}, []string{"--point=10,10", "--size=20,20", "--fill=none", "--stroke=#F00", "--stroke-width=4"}, image.Pt(20, 20), white},
+		{&DrawRectangle{}, []string{"--point=10,10", "--size=20,20", "--fill=none", "--stroke=#F00", "--stroke-width=4"}, image.Pt(10, 20), red},
+		{&DrawRectangle{}, []string{"--point=10,10", "--size=20,20", "--fill=#0F0", "--stroke=#F00", "--stroke-width=4", "--dash=4,4", "--line-cap=round", "--line-join=bevel"}, image.Pt(20, 20), green},
+		{&DrawRectangle{}, []string{"--point=10,10", "--size=20,20", "--corner=10", "--fill=#F00"}, image.Pt(10, 10), white},
+		{&DrawRectangle{}, []string{"--point=10,18", "--size=20,4", "--rotate=90", "--fill=#F00"}, image.Pt(20, 12), red},
+		{&DrawRectangle{}, []string{"--point=10,18", "--size=20,4", "--rotate=90", "--pivot=10,20", "--fill=#F00"}, image.Pt(8, 25), red},
+		{&DrawRectangle{}, []string{"--point=0,0", "--size=40,40", "--fill=#F00", "--opacity=0.5"}, image.Pt(20, 20), color.NRGBA{255, 128, 128, 255}},
+		{&DrawCircle{}, []string{"--point=20,20", "--radius=10", "--fill=#F00"}, image.Pt(20, 20), red},
+		{&DrawCircle{}, []string{"--point=20,20", "--radius=10", "--fill=#F00"}, image.Pt(2, 2), white},
+		{&DrawEllipse{}, []string{"--point=20,20", "--radius=15,5", "--fill=#F00"}, image.Pt(32, 20), red},
+		{&DrawEllipse{}, []string{"--point=20,20", "--radius=15,5", "--fill=#F00"}, image.Pt(20, 28), white},
+		{&DrawArc{}, []string{"--point=20,20", "--radius=10", "--range=0,180", "--stroke-width=3"}, image.Pt(20, 30), blk},
+		{&DrawArc{}, []string{"--point=20,20", "--radius=10", "--range=0,180", "--stroke-width=3"}, image.Pt(20, 20), white},
 	} {
 		d := canvas(t, "--size=40,40", "--fill=#FFF")
 		if err := run(t, d, c.op, c.args...); err != nil {
@@ -125,21 +125,21 @@ func TestText(t *testing.T) {
 		return false
 	}
 	d := canvas(t, "--size=200,100", "--fill=#FFF")
-	if err := run(t, d, &Text{}, "--point=0,0", "--text=Hi", "--font-size=40", "--font=go-bold"); err != nil {
+	if err := run(t, d, &DrawText{}, "--point=0,0", "--text=Hi", "--font-size=40", "--font=go-bold"); err != nil {
 		t.Fatal(err)
 	}
 	if !dark(d, image.Rect(0, 0, 60, 50)) || dark(d, image.Rect(0, 60, 200, 100)) {
 		t.Error("top-left text is not in the top-left corner")
 	}
 	d = canvas(t, "--size=200,100", "--fill=#FFF")
-	if err := run(t, d, &Text{}, "--point=100%,100%", "--anchor=bottom-right", "--text=Hi", "--font-size=40"); err != nil {
+	if err := run(t, d, &DrawText{}, "--point=100%,100%", "--anchor=bottom-right", "--text=Hi", "--font-size=40"); err != nil {
 		t.Fatal(err)
 	}
 	if dark(d, image.Rect(0, 0, 120, 100)) || !dark(d, image.Rect(120, 40, 200, 100)) {
 		t.Error("bottom-right text is not in the bottom-right corner")
 	}
 	d = canvas(t, "--size=200,100", "--fill=#FFF")
-	if err := run(t, d, &Text{}, "--point=0,0", "--text=one two three four", "--width=60", "--font-size=20", "--align=centre", "--rotate=5"); err != nil {
+	if err := run(t, d, &DrawText{}, "--point=0,0", "--text=one two three four", "--width=60", "--font-size=20", "--align=centre", "--rotate=5"); err != nil {
 		t.Fatal(err)
 	}
 	if !dark(d, image.Rect(0, 40, 70, 100)) {
@@ -156,14 +156,14 @@ func TestText(t *testing.T) {
 		}
 		return io.NopCloser(bytes.NewReader(font)), nil
 	}
-	if err := run(t, d, &Text{}, "--point=0,0", "--text=Hi\nthere", "--font=economica.ttf", "--font-size=30", "--fill=#00F"); err != nil {
+	if err := run(t, d, &DrawText{}, "--point=0,0", "--text=Hi\nthere", "--font=economica.ttf", "--font-size=30", "--fill=#00F"); err != nil {
 		t.Fatal(err)
 	}
-	if err := (&Text{Font: "missing.ttf", Text: "x"}).Apply(d); err == nil {
+	if err := (&DrawText{Shape: Text{Font: "missing.ttf", Text: "x"}}).Apply(d); err == nil {
 		t.Error("a missing font was accepted")
 	}
 	d.Open = func(string) (io.ReadCloser, error) { return io.NopCloser(strings.NewReader("not a font")), nil }
-	if err := (&Text{Font: "bad.ttf", Text: "x"}).Apply(d); err == nil {
+	if err := (&DrawText{Shape: Text{Font: "bad.ttf", Text: "x"}}).Apply(d); err == nil {
 		t.Error("a bad font was accepted")
 	}
 }
@@ -252,7 +252,7 @@ func TestImageAndLayers(t *testing.T) {
 
 func TestTransforms(t *testing.T) {
 	d := canvas(t, "--size=40,20", "--fill=#FFF")
-	_ = run(t, d, &Rectangle{}, "--size=10,20", "--fill=#F00")
+	_ = run(t, d, &DrawRectangle{}, "--size=10,20", "--fill=#F00")
 	_ = (&Layer{Opacity: 1, Blend: "normal"}).Apply(d)
 
 	if err := run(t, d, &FlipImage{}, "--axis=horizontal"); err != nil {

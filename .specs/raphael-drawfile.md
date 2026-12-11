@@ -1,7 +1,7 @@
 # raphael: the Drawfile, and one command line for every operation
 
-- **Document version:** `0.3.0`
-- **Status:** Approved by the owner on 2026-12-11, with `LOAD` (§4.6) added; built in the order of OI-7, steps 1 to 3 first.
+- **Document version:** `0.4.0`
+- **Status:** Approved by the owner on 2026-12-11, with `LOAD` (§4.6) added; built in the order of OI-7: steps 1 to 3 in `v2.0.0`, step 4 (every group of §4) in `v2.1.0`. 0.4.0 gives `LOWER` and `RAISE` a `steps` count (D-8).
 - **Baseline:** `.specs/raphael_specification.md`, `.specs/raphael-fixes.md`.
 - **Version:** the command line changes (§7), so the release is `v2.0.0`.
 
@@ -155,7 +155,7 @@ Every shape takes:
 
 ### 4.4 `MASK <shape> (...)`
 
-The top layer keeps only what lies inside the shape; the rest becomes transparent. The size does not change. The shapes and their geometry are those of §4.3, from `polygon` to `path` and `text` (the outlines of the letters); `invert: true` keeps the outside; `feather` (a length) softens the edge. This is how a shape crops another image: `LAYER`, `DRAW image`, `MASK circle`, `MERGE`.
+The top layer keeps only what lies inside the shape; the rest becomes transparent. The size does not change. The shapes and their geometry are the closed shapes of §4.3 (`rectangle`, `circle`, `ellipse`, `sector`, `ring`, `polygon`, `regular-polygon`, `star`, `path`) and `text` (the outlines of the letters), with `rotate` and `pivot`; `invert: true` keeps the outside; `feather` (a length) softens the edge. This is how a shape crops another image: `LAYER`, `DRAW image`, `MASK circle`, `MERGE`.
 
 ### 4.5 `CROP <shape> (...)`
 
@@ -170,11 +170,12 @@ The whole image (every layer) is cut to the shape's bounding box; pixels outside
 | `LOAD <path> (into: top; point; size)` | Draw the image into the top layer instead, which is the base canvas when no layer was pushed: `DRAW image` with the path as a word. |
 | `DUPLICATE (name; opacity; blend)` | Push a copy of the top layer. |
 | `MERGE` | Composite the top layer onto the one below, with its opacity and blend mode. |
-| `LOWER` / `RAISE` | Swap the top layer with the one below / move the layer below to the top. |
+| `LOWER (steps)` | Move the top layer down `steps` places (default 1); the layer that was below it is the new top. |
+| `RAISE (steps)` | Move the layer `steps` places below the top (default 1) to the top: `LOWER` undone. |
 | `DROP` | Discard the top layer. |
 | `SET layer (opacity; blend; name)` | Change the top layer's settings. |
 
-The base layer (from `FROM`) is never merged, lowered or dropped: doing so is an error. `opacity` is 0 to 1 (default 1). The result of a `MERGE` keeps the name, opacity and blend mode of the lower layer.
+The base layer (from `FROM`) is never merged, lowered, raised, dropped or set: doing so is an error. `opacity` is 0 to 1 (default 1). The result of a `MERGE` keeps the name, opacity and blend mode of the lower layer.
 
 **Blend modes**, as in the W3C Compositing and Blending Level 1 (CSS `mix-blend-mode`) unless noted:
 
@@ -198,7 +199,7 @@ Layer transforms move the top layer's content inside the canvas; what leaves the
 | `ROTATE layer` | `angle`, `pivot` (default the centre) |
 | `SCALE layer` | `factor` (one number, or `fx,fy`), `pivot` |
 | `FLIP layer` | `axis` (`horizontal`, `vertical`) |
-| `SHEAR layer` | `angle` (`ax,ay`) |
+| `SHEAR layer` | `angle` (`ax,ay` in degrees, less than 89; one angle for both), about the centre |
 
 `APPLY <filter> (...)` filters the top layer:
 
@@ -212,7 +213,7 @@ Layer transforms move the top layer's content inside the canvas; what leaves the
 | `grayscale`, `sepia`, `invert` | none |
 | `threshold` | `level` (0 to 255) |
 | `emboss`, `edges` | none |
-| `noise` | `amount`, `monochrome` |
+| `noise` | `amount`, `monochrome`, `seed` (the same seed gives the same noise) |
 | `tint` | `fill` (a colour), `amount` |
 | `shadow` | `offset`, `radius`, `fill` (a colour): a blurred, tinted copy of the layer's alpha, drawn under it |
 
@@ -245,8 +246,9 @@ The checker counts the stack along the file. These are errors, with the line: a 
 | mask | `MASK <shape> (...)` | `raphael mask <shape> ...` |
 | crop | `CROP <shape> (...)` | `raphael crop <shape> ...` |
 | filter | `APPLY <filter> (...)` | `raphael apply <filter> ...` |
-| transform | `MOVE`, `ROTATE`, `SCALE`, `FLIP`, `SHEAR layer` | the same with `image` and the canvas size kept: `raphael rotate image --angle` |
+| transform | `MOVE`, `ROTATE`, `SCALE`, `FLIP`, `SHEAR layer` | `raphael move image`, `raphael shear image`; `rotate`, `flip` and `scale image` cover the others on a single image |
 | transform | `ROTATE`, `FLIP`, `SCALE`, `EXTEND image` | `raphael <action> image ...` |
+| crop | `CROP auto` | `raphael crop auto` |
 | layers | `LAYER`, `LOAD`, `DUPLICATE`, `MERGE`, `LOWER`, `RAISE`, `DROP`, `SET layer` | none: a single image has no stack |
 | arguments, output | `ARG`, `WRITE` | none: `--output` is `WRITE` |
 
@@ -269,7 +271,8 @@ What changes from today: `transform` and `info` go; `zoom` becomes `scale image`
 - **ADR-6 File access through `os.Root`**, opened on the Drawfile's directory and on each `--allow-paths` (T-1).
 - **ADR-7 SVG path data** is parsed by a small parser of our own (the `d` grammar of SVG 1.1, about 250 lines), fuzzed (AC-11).
 - **Packages** (the layout of `AGENTS.md`): `pkg/drawfile` (lexer, parser, checker, runner), `pkg/document` (layers, compositor, limits, encoders), `pkg/ops` (the operations), `pkg/value` (the parameter types), `pkg/metadata` (build metadata); `internal/command` (the command line, one generic `Command[T]` over the operations); `cmd/raphael` (the program). The engine is public, so that Go programs can run Drawfiles.
-- **Found while building:** `gg` v0.43.1's `DrawEllipticalArc` leaves its scale out of the path (it draws a dot), so arcs are built from segments; `gg` writes text in a solid colour only, so a gradient fills the text through a mask; `gg`'s text anchor counts from the top (`ay=0` is the top).
+- **ADR-8 One geometry per shape.** A shape's geometry (`ops.Rectangle`, `ops.Star`, `ops.Text`, ...) is one struct; `Draw[S]`, `Mask[S]` and `Crop[S]` add the paint, the mask or the crop to it, so the three accept the same geometry parameters. Masks fill the shape on a blank canvas and use its coverage. Layer transforms are affine maps of the top layer (`golang.org/x/image/draw`, bilinear).
+- **Found while building:** `gg`'s `DrawEllipticalArc` (still in v0.52.9) leaves its scale out of the path (it draws a dot), so arcs are built from segments; `gg` writes text in a solid colour only, so a gradient fills the text through a mask; `gg`'s text anchor counts from the top (`ay=0` is the top).
 
 ## 9. Threat model
 
@@ -311,6 +314,7 @@ Decided by the owner on 2026-12-11, for 0.1.0's open issues:
 
 Open:
 
+- **D-8** (step 4) As written in 0.3.0, `LOWER` and `RAISE` did the same thing (both swap the top two layers). They now take `steps` and are inverse rotations of the top `steps + 1` layers; with `steps: 1` both swap.
 - **D-7** (OI-7) Order of work, approved: (1) value types, the compositor and the document; (2) the Drawfile parser, checker and runner with `ARG`, `FROM`, `DRAW` of today's shapes, `LAYER`, `MERGE`, `WRITE`; (3) the commands moved to `<action> <object>`; (4) the rest of §4, a group at a time. `v2.0.0` after (3); the groups of (4) in minor releases. Step 2 also has `LOAD`, and the ported transforms (`CROP rectangle`, `ROTATE`, `FLIP`, `SCALE image`).
 - **OI-8 More output formats.** WebP and TIFF encoders are not in `golang.org/x/image` (it decodes WebP only); a pure-Go encoder would be a new dependency. Leave out?
 - **OI-9 Reuse.** `INCLUDE file` to share steps between Drawfiles; later?

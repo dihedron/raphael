@@ -6,7 +6,7 @@ import "testing"
 func TestTextPaint(t *testing.T) {
 	for _, fill := range []string{"#00F", "linear 0,0 200,0 #F00@0 #00F@1"} {
 		d := canvas(t, "--size=200,60", "--fill=#FFF")
-		if err := run(t, d, &Text{}, "--point=0,0", "--text=MMMMMMMMMMMM", "--font-size=50", "--font=go-bold", "--fill="+fill); err != nil {
+		if err := run(t, d, &DrawText{}, "--point=0,0", "--text=MMMMMMMMMMMM", "--font-size=50", "--font=go-bold", "--fill="+fill); err != nil {
 			t.Fatal(err)
 		}
 		img := d.Flatten()

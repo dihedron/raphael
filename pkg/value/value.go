@@ -210,3 +210,102 @@ func (d Dash) MarshalFlag() (string, error) {
 	}
 	return strings.Join(parts, ","), nil
 }
+
+// MaxPoints bounds a list of points, and the commands of a path (T-2).
+const MaxPoints = 10_000
+
+// Points is a list of points, "x,y x,y ...". It is a struct, not a slice,
+// because go-flags reads a slice as a repeated option.
+type Points struct{ P []Point }
+
+// UnmarshalFlag parses points separated by spaces.
+func (p *Points) UnmarshalFlag(s string) error {
+	fields := strings.Fields(s)
+	if len(fields) > MaxPoints {
+		return fmt.Errorf("more than %d points", MaxPoints)
+	}
+	out := make([]Point, len(fields))
+	for i, f := range fields {
+		if err := out[i].UnmarshalFlag(f); err != nil {
+			return err
+		}
+	}
+	p.P = out
+	return nil
+}
+
+// MarshalFlag gives the points separated by spaces.
+func (p Points) MarshalFlag() (string, error) {
+	parts := make([]string, len(p.P))
+	for i, pt := range p.P {
+		parts[i], _ = pt.MarshalFlag()
+	}
+	return strings.Join(parts, " "), nil
+}
+
+// Pair is one number for both axes, or "x,y".
+type Pair struct{ X, Y float64 }
+
+// UnmarshalFlag parses "n" or "x,y".
+func (p *Pair) UnmarshalFlag(s string) error {
+	parts := strings.Split(s, ",")
+	if len(parts) > 2 {
+		return fmt.Errorf("invalid pair %q: one number, or two separated by a comma", s)
+	}
+	var v [2]float64
+	for i, part := range parts {
+		n, err := strconv.ParseFloat(strings.TrimSpace(part), 64)
+		if err != nil || math.IsNaN(n) || math.IsInf(n, 0) {
+			return fmt.Errorf("invalid pair %q: one number, or two separated by a comma", s)
+		}
+		v[i] = n
+	}
+	if len(parts) == 1 {
+		v[1] = v[0]
+	}
+	p.X, p.Y = v[0], v[1]
+	return nil
+}
+
+// MarshalFlag gives "x,y".
+func (p Pair) MarshalFlag() (string, error) { return fmt.Sprintf("%g,%g", p.X, p.Y), nil }
+
+// Border is the widths of the four sides, "top,right,bottom,left", or one
+// length for all; percentages are of the height (top, bottom) or the width.
+type Border struct{ Top, Right, Bottom, Left Length }
+
+// UnmarshalFlag parses one length or four.
+func (b *Border) UnmarshalFlag(s string) error {
+	parts := strings.Split(s, ",")
+	if len(parts) != 1 && len(parts) != 4 {
+		return fmt.Errorf("invalid border %q: one length, or top,right,bottom,left", s)
+	}
+	var l [4]Length
+	for i, part := range parts {
+		if err := l[i].UnmarshalFlag(part); err != nil {
+			return err
+		}
+		if l[i].V < 0 {
+			return fmt.Errorf("invalid border %q: a negative width", s)
+		}
+	}
+	if len(parts) == 1 {
+		l[1], l[2], l[3] = l[0], l[0], l[0]
+	}
+	*b = Border{Top: l[0], Right: l[1], Bottom: l[2], Left: l[3]}
+	return nil
+}
+
+// MarshalFlag gives "top,right,bottom,left".
+func (b Border) MarshalFlag() (string, error) {
+	parts := make([]string, 4)
+	for i, l := range []Length{b.Top, b.Right, b.Bottom, b.Left} {
+		parts[i], _ = l.MarshalFlag()
+	}
+	return strings.Join(parts, ","), nil
+}
+
+// Resolve gives the widths in pixels on a canvas of w by h.
+func (b Border) Resolve(w, h int) (top, right, bottom, left float64) {
+	return b.Top.Resolve(float64(h)), b.Right.Resolve(float64(w)), b.Bottom.Resolve(float64(h)), b.Left.Resolve(float64(w))
+}

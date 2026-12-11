@@ -3,11 +3,13 @@ package ops
 import (
 	"errors"
 	"image"
+	"image/draw"
 	"math"
 
 	"github.com/anthonynsimon/bild/transform"
 	"github.com/dihedron/raphael/pkg/document"
 	"github.com/dihedron/raphael/pkg/value"
+	"github.com/gogpu/gg"
 )
 
 // CropRectangle cuts every layer to a rectangle.
@@ -95,4 +97,45 @@ func (o *ScaleImage) Apply(d *document.Document) error {
 		return errors.New("the scaled image is empty or larger than the pixel limit")
 	}
 	return d.Transform(func(img image.Image) image.Image { return transform.Resize(img, iw, ih, transform.Linear) })
+}
+
+// ExtendImage grows the canvas by a border, painted on the base layer.
+type ExtendImage struct {
+	Border value.Border `long:"border" description:"The widths of the border, as top,right,bottom,left, or one for all" required:"true"`
+	Fill   value.Paint  `long:"fill" description:"The paint of the border on the base layer: none, a colour or a gradient" default:"none"`
+}
+
+// Apply extends.
+func (o *ExtendImage) Apply(d *document.Document) error {
+	w, h := d.Size()
+	t, r, b, l := o.Border.Resolve(w, h)
+	top, left := int(math.Round(t)), int(math.Round(l))
+	nw, nh := w+left+int(math.Round(r)), h+top+int(math.Round(b))
+	if int64(nw)*int64(nh) > d.Limits.MaxPixels {
+		return errors.New("the extended image is larger than the pixel limit")
+	}
+	if err := d.Transform(func(img image.Image) image.Image {
+		out := image.NewNRGBA(image.Rect(0, 0, nw, nh))
+		draw.Draw(out, image.Rect(left, top, left+w, top+h), img, image.Point{}, draw.Src)
+		return out
+	}); err != nil {
+		return err
+	}
+	if !o.Fill.Set() || o.Fill.None() {
+		return nil
+	}
+	base := d.Layers[0]
+	dc := gg.NewContextForImage(base.Image)
+	defer func() { _ = dc.Close() }()
+	dc.SetFillBrush(o.Fill.Brush(nw, nh, 1))
+	fw, fh := float64(nw), float64(nh)
+	dc.DrawRectangle(0, 0, fw, float64(top))
+	dc.DrawRectangle(0, float64(top+h), fw, fh-float64(top+h))
+	dc.DrawRectangle(0, float64(top), float64(left), float64(h))
+	dc.DrawRectangle(float64(left+w), float64(top), fw-float64(left+w), float64(h))
+	if err := dc.Fill(); err != nil {
+		return err
+	}
+	base.Image = document.ToNRGBA(dc.Image())
+	return nil
 }

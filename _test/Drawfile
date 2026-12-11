@@ -1,4 +1,5 @@
-# A card: a photo on a gradient, a glow, a caption and a few shapes.
+# A card: a round photo with a shadow on a gradient, a glow, a caption and
+# a few shapes.
 # raphael run _test/Drawfile --arg title=Hello --arg out=card.png
 ARG title="Hello, world"
 ARG out=card.png
@@ -6,17 +7,26 @@ ARG brand="linear 0,0 100%,0 #FF8800@0 #8800FF@1"
 
 FROM scratch (size: 800,400; fill: "linear 0,0 100%,100% #1B2A41@0 #3E5C76@1")
 
-LOAD test.jpg (point: 4%,10%; size: 320,0; name: photo)
+LAYER (name: glow; blend: screen; opacity: 0.5)
+DRAW circle (point: 24%,50%; radius: 190; fill: "radial 24%,50% 190 #FFFFFF@0.6 #FFFFFF00@1")
 MERGE
 
-LAYER (name: glow; blend: screen; opacity: 0.6)
-DRAW circle (point: 24%,50%; radius: 180; fill: "radial 24%,50% 180 #FFFFFF@0 #FFFFFF00@1")
+LOAD test.jpg (point: 4%,10%; size: 0,320; name: photo)
+MASK circle (point: 24%,50%; radius: 150; feather: 2)
+APPLY shadow (offset: 10,10; radius: 12; fill: #00000099)
 MERGE
 
 DRAW text (point: 50%,22%; text: ${title}; font: Economica/Economica-Regular.ttf; font-size: 72; fill: #F4F1EA)
-DRAW rectangle (point: 72%,55%; size: 100,120; corner: 12; rotate: 30;
+DRAW rectangle (point: 70%,50%; size: 100,120; corner: 12; rotate: 30;
     fill: ${brand}; stroke: #F4F1EA; stroke-width: 4)
 DRAW arc (point: 62%,80%; radius: 120,40; range: 180,360; stroke: #FFC800; stroke-width: 6; dash: 14,8; line-cap: round)
-DRAW ellipse (point: 92%,20%; radius: 30,18; fill: #FFC80099)
+DRAW star (point: 92%,18%; points: 5; radius: 36,15; fill: #FFC800; rotate: 10)
+DRAW ring (point: 88%,78%; radius: 34,22; fill: "conic 88%,78% 0 #FF8800@0 #8800FF@0.5 #FF8800@1")
+DRAW path (d: "M410 180 q15 -20 30 0 t30 0 t30 0 t30 0 t30 0 t30 0"; fill: none; stroke: #F4F1EA; stroke-width: 3; line-cap: round)
+
+LAYER (name: frame)
+DRAW rectangle (point: 0,0; size: 100%,100%; fill: none; stroke: #F4F1EA80; stroke-width: 16)
+APPLY blur (radius: 3)
+MERGE
 
 WRITE TO ${out}

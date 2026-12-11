@@ -4,22 +4,23 @@ Raphael draws shapes, text and images onto a picture, transforms it, and compose
 
 ## Status
 
-Version **2.0.0**.
+Version **2.1.0**.
 
-New in 2.0.0:
+New in 2.1.0:
 
-- **Drawfiles** (`raphael run`): `ARG`, `FROM`, `DRAW`, `LOAD`, `LAYER`, `MERGE`, `CROP rectangle`, `ROTATE`/`FLIP`/`SCALE image`, `WRITE TO`, checked as a whole before anything is drawn, and confined to their directory.
-- **Layers** with opacity and 25 blend modes.
-- **Values** with percentages, gradient paints (linear, radial, conic) and dashes.
-- **Windows** builds, tested in CI.
-
-Before upgrading: the command line is now `raphael <action> <object>`. `transform` and `info` are gone (`crop`, `rotate`, `flip`, `scale image`; `show size`, `show pixel`); `zoom` is `scale image`; `circular-arc` and `elliptical-arc` are `arc`; `--colour`, `--fill` and `--stroke` are now `--fill` and `--stroke` paints and `--stroke-width`; `draw image --image` is `--path`; a rectangle's corner radius is `--corner`.
+- **Shapes:** `line`, `polyline`, `polygon`, `regular-polygon`, `star`, `sector`, `ring` and `path` (SVG path data).
+- **Masks and crops** with any closed shape or text (`MASK`, `CROP`, `raphael mask`, `raphael crop`), and `CROP auto`.
+- **Filters** (`APPLY`, `raphael apply`): blur, sharpen, unsharp, brightness, contrast, saturation, hue, gamma, grayscale, sepia, invert, threshold, emboss, edges, noise, tint, shadow.
+- **Layers:** `DUPLICATE`, `DROP`, `LOWER`, `RAISE`, `SET layer`, and `MOVE`, `ROTATE`, `SCALE`, `FLIP`, `SHEAR layer`; `EXTEND image`.
 
 Known limits (open issues of `.specs/raphael-drawfile.md`):
 
 - Output only in PNG, JPEG, GIF and BMP (OI-8).
 - No `INCLUDE` to share steps between Drawfiles (OI-9).
 - Fonts by path or the built-in Go fonts, not by family name (OI-10).
+- Blurs and feathers fade slightly (by about 2/255) near the edge of the canvas.
+
+See 2.0.0's release notes for the move from 1.x.
 
 ## Commands
 
@@ -27,9 +28,12 @@ The command line is `raphael <action> <object>`. Each command reads one image (`
 
 | Action | Objects |
 | :--- | :--- |
-| `draw` | `canvas`, `rectangle`, `circle`, `ellipse`, `arc`, `text`, `image` |
-| `crop` | `rectangle` |
-| `rotate`, `flip`, `scale` | `image` |
+| `draw` | `canvas`, `rectangle`, `circle`, `ellipse`, `arc`, `sector`, `ring`, `line`, `polyline`, `polygon`, `regular-polygon`, `star`, `path` (SVG path data), `text`, `image` |
+| `mask` | the closed shapes and `text`: keep what is inside (`--invert`: outside; `--feather`) |
+| `crop` | `rectangle`, the other closed shapes and `text` (outside becomes transparent), `auto` (trim the transparent border) |
+| `apply` | `blur`, `sharpen`, `unsharp`, `brightness`, `contrast`, `saturation`, `hue`, `gamma`, `grayscale`, `sepia`, `invert`, `threshold`, `emboss`, `edges`, `noise`, `tint`, `shadow` |
+| `rotate`, `flip`, `scale`, `extend` | `image`: the canvas follows |
+| `move`, `shear` | `image`: inside its canvas |
 | `show` | `size`, `pixel` |
 | `run` | a Drawfile |
 | `version` | |
@@ -56,7 +60,9 @@ raphael draw canvas --size=800,400 --fill=#1B2A41 \
 ARG title="Hello, world"
 FROM scratch (size: 800,400; fill: "linear 0,0 100%,100% #1B2A41@0 #3E5C76@1")
 
-LOAD photo.jpg (point: 4%,10%; size: 320,0)
+LOAD photo.jpg (point: 4%,10%; size: 0,320)
+MASK circle (point: 24%,50%; radius: 150)
+APPLY shadow (offset: 10,10; radius: 12)
 MERGE
 
 LAYER (name: glow; blend: screen; opacity: 0.6)
@@ -73,8 +79,9 @@ raphael run --check Drawfile      # check it, draw nothing
 ```
 
 - `FROM scratch (...)`, `FROM <file>` or `FROM stdin` starts the image.
-- `DRAW`, `CROP`, `ROTATE`, `FLIP` and `SCALE` take the same parameters as the commands, as `name: value`.
+- `DRAW`, `MASK`, `CROP`, `APPLY` and `ROTATE`, `FLIP`, `SCALE`, `EXTEND image` take the same parameters as the commands, as `name: value`. `MASK` and `APPLY` act on the top layer.
 - `LAYER` pushes a transparent layer, and `LOAD <file>` pushes a layer holding an image (`into: top` draws it into the current layer instead). `MERGE` composites the top layer onto the one below, with its `opacity` and one of 25 blend modes (`multiply`, `screen`, `overlay`, `soft-light`, `difference`, `hue`, `erase`, ...).
+- `DUPLICATE` copies the top layer, `DROP` discards it, `LOWER`/`RAISE (steps)` reorder the stack, `SET layer (opacity; blend; name)` changes it, and `MOVE`, `ROTATE`, `SCALE`, `FLIP`, `SHEAR layer` transform its content inside the canvas.
 - `ARG name=default` declares an argument; `${name}` uses it; `--arg name=value` sets it.
 - `WRITE TO <file>` or `WRITE TO stdout (format: jpeg)` writes the image; there may be several.
 

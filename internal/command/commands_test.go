@@ -57,8 +57,30 @@ func TestCommands(t *testing.T) {
 		{"draw image --path " + white + " --size 10,0", image.Pt(5, 2), color.NRGBA{255, 255, 255, 255}},
 		{"flip image --axis horizontal", image.Pt(0, 0), color.NRGBA{255, 255, 255, 255}},
 		{"rotate image --angle 180", image.Pt(10, 10), color.NRGBA{255, 255, 255, 255}},
+		{"draw sector --point 20,10 --radius 9 --range 0,90 --fill #00F", image.Pt(23, 13), color.NRGBA{0, 0, 255, 255}},
+		{"draw ring --point 20,10 --radius 9,4 --fill #00F", image.Pt(20, 10), color.NRGBA{255, 255, 255, 255}},
+		{"draw line --from 0,10 --to 40,10 --stroke-width 3", image.Pt(20, 10), color.NRGBA{0, 0, 0, 255}},
+		{"draw polyline --points=0,10_40,10 --stroke-width 3", image.Pt(20, 10), color.NRGBA{0, 0, 0, 255}},
+		{"draw polygon --points=0,0_40,0_20,20 --fill #00F", image.Pt(20, 5), color.NRGBA{0, 0, 255, 255}},
+		{"draw regular-polygon --point 20,10 --radius 9 --sides 6 --fill #00F", image.Pt(20, 10), color.NRGBA{0, 0, 255, 255}},
+		{"draw star --point 20,10 --points 5 --radius 9,4 --fill #00F", image.Pt(20, 10), color.NRGBA{0, 0, 255, 255}},
+		{"draw path --d=M0_0_H40_V20_H0_Z --fill #00F", image.Pt(20, 10), color.NRGBA{0, 0, 255, 255}},
+		{"mask circle --point 20,10 --radius 5", image.Pt(0, 0), color.NRGBA{255, 255, 255, 0}},
+		{"mask text --point 0,0 --text=M --font-size 30", image.Pt(39, 19), color.NRGBA{255, 255, 255, 0}},
+		{"apply invert", image.Pt(5, 5), color.NRGBA{0, 0, 0, 255}},
+		{"apply shadow", image.Pt(5, 5), color.NRGBA{255, 255, 255, 255}},
+		{"move image --offset 10,0", image.Pt(5, 5), color.NRGBA{}},
+		{"shear image --angle 10,0", image.Pt(20, 10), color.NRGBA{255, 255, 255, 255}},
+		{"extend image --border 2 --fill #F00", image.Pt(0, 0), color.NRGBA{255, 0, 0, 255}},
+		{"crop circle --point 20,10 --radius 5", image.Pt(0, 0), color.NRGBA{}},
+		{"crop auto", image.Pt(0, 0), color.NRGBA{255, 255, 255, 255}},
 	} {
-		args := append(strings.Fields(c.args), "-i", white, "-o", out)
+		// "_" stands for a space inside a value
+		args := strings.Fields(c.args)
+		for i := range args {
+			args[i] = strings.ReplaceAll(args[i], "_", " ")
+		}
+		args = append(args, "-i", white, "-o", out)
 		if msg, err := run(t, nil, args...); err != nil {
 			t.Errorf("%s: %v %s", c.args, err, msg)
 			continue

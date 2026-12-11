@@ -42,7 +42,8 @@ var anchors = map[string][2]float64{
 	"bottom-left": {0, 1}, "bottom": {0.5, 1}, "bottom-right": {1, 1},
 }
 
-// Text writes text.
+// Text is text as a shape: DRAW text paints it, MASK text cuts with the
+// letters.
 type Text struct {
 	Point       value.Point  `long:"point" description:"Where the text is, as x,y (see --anchor)" required:"true"`
 	Text        string       `long:"text" description:"The text" required:"true"`
@@ -52,9 +53,14 @@ type Text struct {
 	Width       value.Length `long:"width" description:"Wrap the text to this width"`
 	Align       string       `long:"align" description:"The alignment of wrapped lines" choice:"left" choice:"centre" choice:"right" default:"left"`
 	LineSpacing float64      `long:"line-spacing" description:"The spacing of wrapped lines, in lines" default:"1"`
-	Fill        value.Paint  `long:"fill" description:"The colour of the text (default #000000)"`
-	Rotate      float64      `long:"rotate" description:"The angle in degrees, clockwise, about the point"`
-	Opacity     float64      `long:"opacity" description:"The opacity of the text, from 0 to 1" default:"1"`
+}
+
+// DrawText writes text.
+type DrawText struct {
+	Shape   Text
+	Fill    value.Paint `long:"fill" description:"The paint of the text: a colour or a gradient (default #000000)"`
+	Opacity float64     `long:"opacity" description:"The opacity of the text, from 0 to 1" default:"1"`
+	Turn
 }
 
 func (o *Text) face(d *document.Document) (*text.FontSource, error) {
@@ -80,8 +86,8 @@ func (o *Text) face(d *document.Document) (*text.FontSource, error) {
 }
 
 // Apply writes the text on the top layer.
-func (o *Text) Apply(d *document.Document) error {
-	src, err := o.face(d)
+func (o *DrawText) Apply(d *document.Document) error {
+	src, err := o.Shape.face(d)
 	if err != nil {
 		return err
 	}
@@ -96,13 +102,13 @@ func (o *Text) Apply(d *document.Document) error {
 		return nil
 	}
 	if fill.Kind == value.Solid {
-		return d.Draw(func(dc *gg.Context) error { o.write(dc, src, w, h, brush); return nil })
+		return d.Draw(func(dc *gg.Context) error { o.Shape.write(dc, src, w, h, brush, &o.Turn); return nil })
 	}
 	// gg writes text in a solid colour only: write it white, and use that as
 	// the mask through which the gradient fills the canvas
 	shape := gg.NewContext(w, h)
 	defer func() { _ = shape.Close() }()
-	o.write(shape, src, w, h, gg.Solid(gg.RGBA{R: 1, G: 1, B: 1, A: 1}))
+	o.Shape.write(shape, src, w, h, gg.Solid(gg.RGBA{R: 1, G: 1, B: 1, A: 1}), &o.Turn)
 	mask := gg.NewMaskFromAlpha(shape.Image())
 	return d.Draw(func(dc *gg.Context) error {
 		dc.SetMask(mask)
@@ -112,13 +118,11 @@ func (o *Text) Apply(d *document.Document) error {
 	})
 }
 
-// write writes the text on dc with brush.
-func (o *Text) write(dc *gg.Context, src *text.FontSource, w, h int, brush gg.Brush) {
+// write writes the text on dc with brush, turned about the point.
+func (o *Text) write(dc *gg.Context, src *text.FontSource, w, h int, brush gg.Brush, t *Turn) {
 	x, y := o.Point.Resolve(w, h)
 	a := anchors[o.Anchor]
-	if o.Rotate != 0 {
-		dc.RotateAbout(radians(o.Rotate), x, y)
-	}
+	t.apply(dc, w, h, x, y)
 	dc.SetFont(src.Face(o.FontSize))
 	dc.SetFillBrush(brush)
 	if width := o.Width.Resolve(float64(w)); width > 0 {
