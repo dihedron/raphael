@@ -27,4 +27,4 @@ A Drawfile may come from someone else, like a Dockerfile from the Internet: `rap
 |Messages name the path and the error, never the content.
 |===
 
-Not covered: the time a Drawfile within the limits takes (a 250-pixel blur on 100 megapixels takes minutes), which a caller bounds with a timeout; and the memory the limits allow, about layers × megapixels × 4 MB.
+Not covered: the time a Drawfile within the limits takes, which a caller bounds with a timeout; and the memory the limits allow, about layers × megapixels × 4 MB, plus about 25 MB per megapixel while a blur, a feather or a shadow runs. Measured (`go test ./pkg/ops -run - -bench Limits -benchtime 1x`, 16 cores): the time grows with the area and the radius; a 250-pixel blur takes about 0.63 s per megapixel, so about a minute and 2.5 GB at the 100-megapixel limit, and each further blur in the Drawfile adds as much time.

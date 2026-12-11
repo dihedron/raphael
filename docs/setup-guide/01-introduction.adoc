@@ -8,7 +8,7 @@ This guide installs raphael, checks that it works, and describes the environment
 
 * Linux (x86-64 or ARM64), macOS (Intel or Apple silicon) or Windows (x86-64 or ARM64).
 * No libraries, no fonts and no network: the program is statically linked and carries its own fonts.
-* Memory in proportion to the images: a 100-megapixel canvas, the default limit, takes about 400 MB per layer.
+* Memory in proportion to the images: a 100-megapixel canvas, the default limit, takes about 400 MB per layer, and about 2.5 GB more while it is blurred.
 
 === The releases
 
