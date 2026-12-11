@@ -60,7 +60,7 @@ var registry = map[string]func() ops.Op{
 }
 
 var (
-	flagName   = regexp.MustCompile("`(?:-\\w, )?--([\\w-]+)'")
+	flagName   = regexp.MustCompile("`(?:[-/]\\w, )?(?:--|/)([\\w-]+)'") // "/name" on Windows
 	expected   = regexp.MustCompile(`\s*\(expected [^)]*\)`)
 	argName    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_-]*$`)
 	errNoValue = errors.New("no value")

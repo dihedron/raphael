@@ -232,14 +232,16 @@ func TestCheckErrors(t *testing.T) {
 }
 
 func TestPaths(t *testing.T) {
+	// an absolute path in another directory, in forward slashes on every system
+	outside := filepath.ToSlash(filepath.Join(t.TempDir(), "x.png"))
 	for src, want := range map[string]string{
-		"FROM scratch (size: 4,4)\nWRITE TO ../x.png":                              "outside the Drawfile's directory",
-		"FROM scratch (size: 4,4)\nDRAW image (path: /etc/passwd)\nWRITE TO a.png": "outside the Drawfile's directory",
-		"ARG p=../../x.png\nFROM scratch (size: 4,4)\nLOAD ${p}\nWRITE TO a.png":   "outside the Drawfile's directory",
-		"FROM ../x.png\nWRITE TO a.png":                                            "outside the Drawfile's directory",
-		"FROM scratch (size: 4,4)\nDRAW image (path: missing.png)\nWRITE TO a.png": "missing.png",
-		"FROM scratch (size: 20000,20000)\nWRITE TO a.png":                         "limit",
-		"FROM stdin\nWRITE TO a.png":                                               "standard input carries the Drawfile",
+		"FROM scratch (size: 4,4)\nWRITE TO ../x.png":                                  "outside the Drawfile's directory",
+		"FROM scratch (size: 4,4)\nDRAW image (path: " + outside + ")\nWRITE TO a.png": "outside the Drawfile's directory",
+		"ARG p=../../x.png\nFROM scratch (size: 4,4)\nLOAD ${p}\nWRITE TO a.png":       "outside the Drawfile's directory",
+		"FROM ../x.png\nWRITE TO a.png":                                                "outside the Drawfile's directory",
+		"FROM scratch (size: 4,4)\nDRAW image (path: missing.png)\nWRITE TO a.png":     "missing.png",
+		"FROM scratch (size: 20000,20000)\nWRITE TO a.png":                             "limit",
+		"FROM stdin\nWRITE TO a.png":                                                   "standard input carries the Drawfile",
 	} {
 		_, prog, err := setup(t, src)
 		if err != nil {

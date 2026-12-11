@@ -39,6 +39,7 @@ builds:
       - osusergo
       - netgo
       - static_build
+      - forceposix # go-flags: "--name" options on Windows too, as documented
     flags:
       - -trimpath
     ldflags:
