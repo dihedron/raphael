@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/dihedron/overlay/command/base"
+	"github.com/dihedron/raphael/command/base"
 	"github.com/gogpu/gg"
 )
 
@@ -13,15 +13,15 @@ type Ellipse struct {
 	base.InputCommand
 	base.OutputCommand
 	// Point is the position in the image where the ellipse will start.
-	Point base.Point `short:"p" long:"point" description:"The coordinates where the ellipse will be written, as an (x,y) point" optional:"true"`
+	Point base.Point `short:"p" long:"point" description:"The coordinates where the ellipse will be written, as an (x,y) point"`
 	// Colour is the colour of the ellipse to be written to the image.
-	Colour base.Colour `short:"c" long:"colour" description:"The colour of the ellipse to be written to the image" optional:"true" default:"#000000"`
+	Colour base.Colour `short:"c" long:"colour" description:"The colour of the ellipse to be written to the image" default:"#000000"`
 	// Fill is whether the ellipse should be filled with the given colour.
-	Fill bool `short:"f" long:"fill" description:"Whether the ellipse should be filled with the given colour, by default it is not" optional:"true"`
+	Fill bool `short:"f" long:"fill" description:"Whether the ellipse should be filled with the given colour, by default it is not"`
 	// Stroke is the width of the ellipse stroke, when fill is false.
-	Stroke float64 `short:"w" long:"stroke" description:"The width of the ellipse stroke, when fill is false" optional:"true" default:"1"`
+	Stroke float64 `short:"w" long:"stroke" description:"The width of the ellipse stroke, when fill is false" default:"1"`
 	// Radius defines the radii (rx and ry) of the ellipse
-	Radius base.Point `short:"r" long:"radius" description:"The radii of the ellipse" optional:"true" default:"10,10"`
+	Radius base.Point `short:"r" long:"radius" description:"The radii of the ellipse" default:"10,10"`
 }
 
 // Execute is the real implementation of the Rectangle command.
@@ -37,20 +37,26 @@ func (cmd *Ellipse) Execute(args []string) error {
 
 	// create the device context with the underlay image
 	dc := gg.NewContextForImage(underlay)
-	defer dc.Close()
+	defer func() { _ = dc.Close() }()
 
 	// set the colour
-	dc.SetRGBA(float64(cmd.Colour.R), float64(cmd.Colour.G), float64(cmd.Colour.B), float64(cmd.Colour.A))
+	dc.SetRGBA(cmd.Colour.R, cmd.Colour.G, cmd.Colour.B, cmd.Colour.A)
 
 	dc.DrawEllipse(cmd.Point.X, cmd.Point.Y, cmd.Radius.X, cmd.Radius.Y)
 
 	if cmd.Fill {
 		slog.Debug("drawing ellipse as fill", "colour", cmd.Colour)
-		dc.Fill()
+		if err := dc.Fill(); err != nil {
+			slog.Error("error drawing", "error", err)
+			return fmt.Errorf("drawing: %w", err)
+		}
 	} else if cmd.Stroke > 0 {
 		slog.Debug("drawing ellipse as stroke", "width", cmd.Stroke)
 		dc.SetLineWidth(cmd.Stroke)
-		dc.Stroke()
+		if err := dc.Stroke(); err != nil {
+			slog.Error("error drawing", "error", err)
+			return fmt.Errorf("drawing: %w", err)
+		}
 	} else {
 		slog.Error("either --fill or --stroke must be specified")
 		return fmt.Errorf("either --fill or --stroke must be specified")

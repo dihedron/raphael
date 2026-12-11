@@ -4,7 +4,7 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/dihedron/overlay/metadata"
+	"github.com/dihedron/raphael/metadata"
 )
 
 // Version is the command that prints information about the application

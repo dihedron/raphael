@@ -1,6 +1,6 @@
-# overlay - A simple tool to write arbitrary text to an existing image
+# raphael - A simple tool to write arbitrary text to an existing image
 
-Overlay is a simple tool to write arbitrary text, in arbitrary user-provided TTF fonts onto existing images. 
+Raphael is a simple tool to write arbitrary text, in arbitrary user-provided TTF fonts onto existing images. 
 It supports several image formats (GIT, BMP, PNG and JPEG) and can be used as a filter in a shell pipeline to apply multiple text sections to the same image incrementally.
 
 ## How to build
@@ -50,7 +50,7 @@ $> make help
 Check the `Makefile`'s `test` and `test-pipeline` targets to check how to run the command against a file or in a pipeline (respectively):
 
 ```bash
-$> 	cat input.jpg | overlay --point=600,100 --size=72 --font=Economica-Regular.ttf --color=#FFFFFF --format=jpg --text="HALLO, WORLD..." | overlay --point=700,160 --size=48 --font=Economica-Regular.ttf --color=#00FF0033  --text="... from me!" --output=output.jpg
+$> 	cat input.jpg | raphael draw text --point=600,100 --size=72 --font=Economica-Regular.ttf --colour=#FFFFFF --format=jpg --text="HALLO, WORLD..." | raphael draw text --point=700,160 --size=48 --font=Economica-Regular.ttf --colour=#00FF0033 --text="... from me!" --output=output.jpg
 ```
 
 The application can be used to convert the image from one format to the other; the input image is automatically detected; when the tools' output is piped (into a file or a subsequent instance of the tool itself) it is necessary to specify the (output) format via the `--format` flag. 

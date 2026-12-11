@@ -1,10 +1,10 @@
 package command
 
 import (
-	"github.com/dihedron/overlay/command/draw"
-	"github.com/dihedron/overlay/command/info"
-	"github.com/dihedron/overlay/command/transform"
-	"github.com/dihedron/overlay/command/version"
+	"github.com/dihedron/raphael/command/draw"
+	"github.com/dihedron/raphael/command/info"
+	"github.com/dihedron/raphael/command/transform"
+	"github.com/dihedron/raphael/command/version"
 )
 
 // Commands is the set of root command groups.
@@ -15,6 +15,6 @@ type Commands struct {
 	Info info.Commands `command:"info" alias:"i" description:"Get information about an image"`
 	// Transform is the set of subcommands to transform images.
 	Transform transform.Commands `command:"transform" alias:"x" description:"Transform images"`
-	// Version prints overlay version information and exits.
+	// Version prints raphael version information and exits.
 	Version version.Version `command:"version" alias:"v" description:"Show the command version and exit."`
 }

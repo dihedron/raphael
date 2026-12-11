@@ -1,13 +1,13 @@
 package draw
 
 import (
-	"github.com/dihedron/overlay/command/draw/arc"
-	"github.com/dihedron/overlay/command/draw/canvas"
-	"github.com/dihedron/overlay/command/draw/circle"
-	"github.com/dihedron/overlay/command/draw/ellipse"
-	"github.com/dihedron/overlay/command/draw/image"
-	"github.com/dihedron/overlay/command/draw/rectangle"
-	"github.com/dihedron/overlay/command/draw/text"
+	"github.com/dihedron/raphael/command/draw/arc"
+	"github.com/dihedron/raphael/command/draw/canvas"
+	"github.com/dihedron/raphael/command/draw/circle"
+	"github.com/dihedron/raphael/command/draw/ellipse"
+	"github.com/dihedron/raphael/command/draw/image"
+	"github.com/dihedron/raphael/command/draw/rectangle"
+	"github.com/dihedron/raphael/command/draw/text"
 )
 
 // Commands is the set of root draw command groups.
@@ -27,5 +27,5 @@ type Commands struct {
 	// CircularArc adds a circular arc as an overlay to an image.
 	CircularArc arc.CircularArc `command:"circular-arc" alias:"a" description:"Add a circular arc as an overlay to an image." `
 	// EllipticalArc adds an elliptical arc as an overlay to an image.
-	//TODO: EllipticalArc arc.EllipticalArc `command:"elliptical-arc" alias:"ea" description:"Add an elliptical arc as an overlay to an image." `
+	EllipticalArc arc.EllipticalArc `command:"elliptical-arc" alias:"ea" description:"Add an elliptical arc as an overlay to an image." `
 }

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/dihedron/overlay/command/base"
+	"github.com/dihedron/raphael/command/base"
 	"github.com/gogpu/gg"
 )
 
@@ -13,17 +13,17 @@ type Circle struct {
 	base.InputCommand
 	base.OutputCommand
 	// Point is the position in the image where the circle will start.
-	Point base.Point `short:"p" long:"point" description:"The coordinates where the circle will be written, as an (x,y) point" optional:"true"`
+	Point base.Point `short:"p" long:"point" description:"The coordinates where the circle will be written, as an (x,y) point"`
 	// // Size is the size of the square to be written to the image.
-	// Size base.Point `short:"s" long:"size" description:"The size of the square to be written to the image, as an (width,height) point" optional:"true"`
+	// Size base.Point `short:"s" long:"size" description:"The size of the square to be written to the image, as an (width,height) point"`
 	// Colour is the colour of the circle to be written to the image.
-	Colour base.Colour `short:"c" long:"colour" description:"The colour of the circle to be written to the image" optional:"true" default:"#000000"`
+	Colour base.Colour `short:"c" long:"colour" description:"The colour of the circle to be written to the image" default:"#000000"`
 	// Fill is whether the circle should be filled with the given colour.
-	Fill bool `short:"f" long:"fill" description:"Whether the circle should be filled with the given colour, by default it is not" optional:"true"`
+	Fill bool `short:"f" long:"fill" description:"Whether the circle should be filled with the given colour, by default it is not"`
 	// Stroke is the width of the circle stroke, when fill is false.
-	Stroke float64 `short:"w" long:"stroke" description:"The width of the circle stroke, when fill is false" optional:"true" default:"1"`
+	Stroke float64 `short:"w" long:"stroke" description:"The width of the circle stroke, when fill is false" default:"1"`
 	// Radius defines the radius of the circle.
-	Radius float64 `short:"r" long:"radius" description:"The radius of the circle" optional:"true" default:"10"`
+	Radius float64 `short:"r" long:"radius" description:"The radius of the circle" default:"10"`
 }
 
 // Execute is the real implementation of the Circle command.
@@ -39,21 +39,27 @@ func (cmd *Circle) Execute(args []string) error {
 
 	// create the device context with the underlay image
 	dc := gg.NewContextForImage(underlay)
-	defer dc.Close()
+	defer func() { _ = dc.Close() }()
 
 	// set the colour
-	dc.SetRGBA(float64(cmd.Colour.R), float64(cmd.Colour.G), float64(cmd.Colour.B), float64(cmd.Colour.A))
+	dc.SetRGBA(cmd.Colour.R, cmd.Colour.G, cmd.Colour.B, cmd.Colour.A)
 
 	slog.Debug("drawing circle", "point", cmd.Point, "radius", cmd.Radius)
 	dc.DrawCircle(cmd.Point.X, cmd.Point.Y, cmd.Radius)
 
 	if cmd.Fill {
 		slog.Debug("drawing circle as fill", "colour", cmd.Colour)
-		dc.Fill()
+		if err := dc.Fill(); err != nil {
+			slog.Error("error drawing", "error", err)
+			return fmt.Errorf("drawing: %w", err)
+		}
 	} else if cmd.Stroke > 0 {
 		slog.Debug("drawing circle as stroke", "width", cmd.Stroke)
 		dc.SetLineWidth(cmd.Stroke)
-		dc.Stroke()
+		if err := dc.Stroke(); err != nil {
+			slog.Error("error drawing", "error", err)
+			return fmt.Errorf("drawing: %w", err)
+		}
 	} else {
 		slog.Error("either --fill or --stroke must be specified")
 		return fmt.Errorf("either --fill or --stroke must be specified")

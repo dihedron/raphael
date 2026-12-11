@@ -5,7 +5,7 @@ import (
 	"log/slog"
 
 	"github.com/anthonynsimon/bild/transform"
-	"github.com/dihedron/overlay/command/base"
+	"github.com/dihedron/raphael/command/base"
 )
 
 // Crop crops an image to the given rectangle.
@@ -13,7 +13,7 @@ type Crop struct {
 	base.InputCommand
 	base.OutputCommand
 	// Rectangle is the rectangle to crop the image to.
-	Rectangle base.Rectangle `short:"r" long:"rectangle" description:"The rectangle to crop the image to" optional:"true" default:"0,0,0,0"`
+	Rectangle base.Rectangle `short:"r" long:"rectangle" description:"The rectangle to crop the image to, as x0,y0,x1,y1" required:"true"`
 }
 
 // Execute is the real implementation of the Rotate command.

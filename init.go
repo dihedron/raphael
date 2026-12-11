@@ -5,12 +5,12 @@ import (
 	"io"
 	"log/slog"
 	"os"
-	"path"
+	"path/filepath"
 	"runtime"
 	"runtime/pprof"
 	"strings"
 
-	"github.com/dihedron/overlay/metadata"
+	"github.com/dihedron/raphael/metadata"
 	"github.com/joho/godotenv"
 )
 
@@ -36,20 +36,12 @@ func init() {
 		slog.Info("successfully loaded .env file", "path", dotenv)
 	}
 
-	// get log elevel from environment variable where, given
-	// the binary name "my-app", the environment variable is "MY_APP_LOG_LEVEL"
-	level, ok := os.LookupEnv(
-		fmt.Sprintf(
-			"%s_LOG_LEVEL",
-			strings.ReplaceAll(
-				strings.ToUpper(
-					path.Base(os.Args[0]),
-				),
-				"-",
-				"_",
-			),
-		),
-	)
+	// given the binary name "my-app", the environment variables are
+	// "MY_APP_LOG_LEVEL", "MY_APP_LOG_STREAM" and so on
+	prefix := envPrefix(os.Args[0])
+
+	// get log level from environment variable
+	level, ok := os.LookupEnv(prefix + "_LOG_LEVEL")
 	if ok {
 		switch strings.ToLower(level) {
 		case "debug", "dbg", "d", "trace", "trc", "t":
@@ -62,25 +54,13 @@ func init() {
 			options.Level = slog.LevelError
 		case "off", "none", "null", "nil", "no", "n":
 			options.Level = LevelNone
-			return
 		}
 	}
 
 	// get the name of the file to log to from environment variable where, given
 	// the binary name "my-app", the environment variable is "MY_APP_LOG_STREAM"
 	var writer io.Writer = os.Stderr
-	stream, ok := os.LookupEnv(
-		fmt.Sprintf(
-			"%s_LOG_STREAM",
-			strings.ReplaceAll(
-				strings.ToUpper(
-					path.Base(os.Args[0]),
-				),
-				"-",
-				"_",
-			),
-		),
-	)
+	stream, ok := os.LookupEnv(prefix + "_LOG_STREAM")
 	if ok {
 		switch strings.ToLower(stream) {
 		case "stderr", "error", "err", "e":
@@ -88,9 +68,9 @@ func init() {
 		case "stdout", "output", "out", "o":
 			writer = os.Stdout
 		case "file":
-			filename := fmt.Sprintf("%s-%d.log", path.Base(os.Args[0]), os.Getpid())
+			filename := fmt.Sprintf("%s-%d.log", filepath.Base(os.Args[0]), os.Getpid())
 			var err error
-			writer, err = os.Create(path.Clean(filename))
+			writer, err = os.Create(filepath.Clean(filename))
 			if err != nil {
 				writer = os.Stderr
 			}
@@ -102,61 +82,50 @@ func init() {
 	slog.SetDefault(slog.New(handler))
 
 	// check if CPU profiling should be enabled
-	filename, ok := os.LookupEnv(
-		fmt.Sprintf(
-			"%s_CPU_PROFILE",
-			strings.ReplaceAll(
-				strings.ToUpper(
-					path.Base(os.Args[0]),
-				),
-				"-",
-				"_",
-			),
-		),
-	)
+	filename, ok := os.LookupEnv(prefix + "_CPU_PROFILE")
 	if ok && filename != "" {
-		f, err := os.Create(path.Clean(filename))
-		if err != nil {
+		if f, err := os.Create(filepath.Clean(filename)); err != nil { //nolint:gosec // the path is the user's own environment variable
 			slog.Error("could not create CPU profile", "error", err)
-		}
-		cpuprof = f
-		if err := pprof.StartCPUProfile(f); err != nil {
+		} else if err := pprof.StartCPUProfile(f); err != nil {
 			slog.Error("could not start CPU profile", "error", err)
+			_ = f.Close()
+		} else {
+			cpuprof = f
 		}
 	}
 
-	// check if CPU profiling should be enabled
-	filename, ok = os.LookupEnv(
-		fmt.Sprintf(
-			"%s_MEM_PROFILE",
-			strings.ReplaceAll(
-				strings.ToUpper(
-					path.Base(os.Args[0]),
-				),
-				"-",
-				"_",
-			),
-		),
-	)
+	// check if memory profiling should be enabled
+	filename, ok = os.LookupEnv(prefix + "_MEM_PROFILE")
 	if ok && filename != "" {
-		f, err := os.Create(path.Clean(filename))
-		if err != nil {
+		if f, err := os.Create(filepath.Clean(filename)); err != nil { //nolint:gosec // the path is the user's own environment variable
 			slog.Error("could not create memory profile", "error", err)
+		} else {
+			memprof = f
 		}
-		memprof = f
 	}
 }
 
 func cleanup() {
 	if cpuprof != nil {
-		defer cpuprof.Close()
-		defer pprof.StopCPUProfile()
+		pprof.StopCPUProfile()
+		if err := cpuprof.Close(); err != nil {
+			slog.Error("could not write CPU profile", "error", err)
+		}
 	}
 	if memprof != nil {
-		defer memprof.Close()
 		runtime.GC() // get up-to-date statistics
 		if err := pprof.WriteHeapProfile(memprof); err != nil {
 			slog.Error("could not write memory profile", "error", err)
 		}
+		if err := memprof.Close(); err != nil {
+			slog.Error("could not write memory profile", "error", err)
+		}
 	}
+}
+
+// envPrefix gives the prefix of the environment variables for the program at
+// path: its name without directory and ".exe", upper case, "-" as "_".
+func envPrefix(path string) string {
+	name := strings.TrimSuffix(filepath.Base(path), ".exe")
+	return strings.ReplaceAll(strings.ToUpper(name), "-", "_")
 }

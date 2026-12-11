@@ -8,7 +8,7 @@
 
 version: 2
 
-project_name: overlay
+project_name: raphael
 
 env:
   - CGO_ENABLED=0
@@ -21,8 +21,8 @@ before:
     - go generate ./...
 
 builds:
-  - id: overlay
-    binary: overlay
+  - id: raphael
+    binary: raphael
     main: .
     goos:
       - linux
@@ -65,7 +65,7 @@ builds:
     mod_timestamp: "{{ .CommitTimestamp }}"
 
 archives:
-  - id: overlay
+  - id: raphael
     formats:
       - tar.gz
     name_template: >-
@@ -89,7 +89,7 @@ upx:
     enabled: false
 
     # Filter by build ID.
-    ids: [overlay]
+    ids: [raphael]
 
     # Filter by GOOS.
     goos: [linux, windows]
@@ -111,12 +111,12 @@ upx:
     #brute: true
 
 nfpms:
-  - id: overlay
-    package_name: overlay
+  - id: raphael
+    package_name: raphael
     homepage: "https://github.com/dihedron"
     maintainer: "Andrea Funtò <dihedron.dev@gmail.com>"
     description: |
-      Overlay is a simple command line tool (CLI)
+      Raphael is a simple command line tool (CLI)
       to write text in arbitrary TTF fonts onto 
       existing images; it supports several image 
       formats (GIT, PNG, JPEG) both as input and 
@@ -130,7 +130,7 @@ nfpms:
       - deb
       - apk
     ids:
-      - overlay
+      - raphael
 #    contents:
 #      - src: ./{{.ProjectName}}.conf
 #        dst: /etc/{{.ProjectName}}.conf
@@ -146,12 +146,12 @@ nfpms:
 # MSI packaging is a GoReleaser Pro feature.
 # If you have GoReleaser Pro, you can uncomment the following section.
 # packagers:
-#   - id: overlay-msi
+#   - id: raphael-msi
 #     name_template: '{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
 #     builds:
-#       - overlay
+#       - raphael
 #     extra_files:
-#       - src: ./overlay.conf
+#       - src: ./raphael.conf
 #     upgrade_code: "53c6e944-a35a-4e67-b3b9-8c9e7a8a0a3a"
 #     msi:
 #       component_id: Netcheck

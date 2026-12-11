@@ -4,7 +4,7 @@ import (
 	"log/slog"
 
 	"github.com/anthonynsimon/bild/transform"
-	"github.com/dihedron/overlay/command/base"
+	"github.com/dihedron/raphael/command/base"
 )
 
 // Flips an image vertically.
