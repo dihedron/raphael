@@ -105,6 +105,7 @@ var drawfileOnly = []struct {
 }{
 	{"INCLUDE <file>", "Put the instructions of another Drawfile here.", &struct{}{}, nil},
 	{"LAYER", "Push a transparent layer.", &ops.Layer{}, nil},
+	{"SET default (...)", "Give defaults to the parameters of the `DRAW`, `MASK` and `CROP` lines that follow; it may come before `FROM`.", &struct{}{}, nil},
 	{"LOAD FROM <file> [AS <name>]", "Load a font file, by the names in it or under the name after `AS`, for the `font` of `DRAW text`, `MASK text` and `CROP text`; it may come before `FROM`.", &struct{}{}, nil},
 	{"LOAD <file>", "Push a layer holding an image file, or draw it into the top layer (`into: top`).", &ops.Load{}, []string{"path"}},
 	{"DUPLICATE", "Push a copy of the top layer.", &ops.Duplicate{}, nil},
@@ -206,7 +207,7 @@ func TestComplete(t *testing.T) {
 			t.Errorf("the manual does not describe the filter %s", f.Name)
 		}
 	}
-	for _, in := range []string{"ARG", "FROM", "WRITE TO", "INCLUDE", "LOAD", "LAYER", "MERGE", "DRAW", "MASK", "CROP", "APPLY"} {
+	for _, in := range []string{"ARG", "FROM", "WRITE TO", "INCLUDE", "SET default", "LOAD", "LAYER", "MERGE", "DRAW", "MASK", "CROP", "APPLY"} {
 		if !strings.Contains(guide, "`"+in) {
 			t.Errorf("the manual does not describe %s", in)
 		}

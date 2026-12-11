@@ -89,6 +89,7 @@ raphael run --check Drawfile      # check it, draw nothing
 - `LAYER` pushes a transparent layer, and `LOAD <file>` pushes a layer holding an image (`into: top` draws it into the current layer instead). `MERGE` composites the top layer onto the one below, with its `opacity` and one of 25 blend modes (`multiply`, `screen`, `overlay`, `soft-light`, `difference`, `hue`, `erase`, ...).
 - `DUPLICATE` copies the top layer, `DROP` discards it, `LOWER`/`RAISE (steps)` reorder the stack, `SET layer (opacity; blend; name)` changes it, and `MOVE`, `ROTATE`, `SCALE`, `FLIP`, `SHEAR layer` transform its content inside the canvas.
 - `font: DejaVu Sans Bold` finds a font by name in `--font-dir`, `RAPHAEL_FONT_DIRS`, `fonts/` next to the Drawfile and, with `--system-fonts`, the system's fonts; `raphael fonts` lists them. `LOAD FROM my-font.ttf [AS my font]` loads one from elsewhere.
+- `SET default (font: Economica Bold; fill: #1B2A41; stroke-width: 2)` gives defaults to the `DRAW`, `MASK` and `CROP` lines that follow.
 - `INCLUDE <file>` puts the instructions of another Drawfile where it stands, to share arguments and steps.
 - `ARG name=default` declares an argument; `${name}` uses it; `--arg name=value` sets it.
 - `WRITE TO <file>` or `WRITE TO stdout (format: jpeg)` writes the image; there may be several.

@@ -116,6 +116,26 @@ LOAD FROM art/Economica-Bold.ttf AS Title Face  # font: Title Face
 
 `font:` also takes a file, when its value has a `/` or ends in `.ttf` or `.otf`: `font: art/Economica-Bold.ttf`.
 
+=== Defaults
+
+`SET default (...)` gives defaults to the parameters of the `DRAW`, `MASK` and `CROP` lines that follow it, so that a font, a size, a paint or a stroke is written once:
+
+[source,text]
+----
+FROM scratch (size: 800,400; fill: #F4F1EA)
+SET default (font: Economica Bold; font-size: 36; fill: #1B2A41; stroke: #1B2A41; stroke-width: 2)
+DRAW text (point: 40,40; text: Title)
+DRAW text (point: 40,100; text: Subtitle; font-size: 24)
+DRAW rectangle (point: 40,160; size: 200,100; fill: none)
+WRITE TO card.png
+----
+
+* A line that gives a parameter keeps its own value (`font-size: 24` above, and `fill: none`); a step without a parameter of that name is not touched: `font` does not reach `DRAW rectangle`.
+* A later `SET default` changes the names it gives and keeps the others. There is no way to unset a default: give another value.
+* Each name must be a parameter of some `DRAW`, `MASK` or `CROP` step, and its value is checked on the `SET default` line.
+* It may come before `FROM`, and an included file can hold it: the defaults hold after the `INCLUDE`.
+* It does not reach `FROM`, `APPLY`, `LOAD`, the layer instructions or the image transforms.
+
 === Including other Drawfiles
 
 `INCLUDE <file>` puts the instructions of another Drawfile where it stands, as if they were written there. They share the arguments, the stack of layers and the checks with the file that includes them, so one file can hold the `ARG`s of a series of images, another a frame drawn on each of them:

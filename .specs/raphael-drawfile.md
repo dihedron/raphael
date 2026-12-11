@@ -1,7 +1,7 @@
 # raphael: the Drawfile, and one command line for every operation
 
-- **Document version:** `0.8.0`
-- **Status:** Approved by the owner on 2026-12-11, with `LOAD` (§4.6) added; built in the order of OI-7: steps 1 to 3 in `v2.0.0`, step 4 (every group of §4) in `v2.1.0`. 0.4.0 gives `LOWER` and `RAISE` a `steps` count (D-8). 0.5.0 adds `INCLUDE` (§4.10, D-9), asked by the owner on 2026-12-11. 0.6.0 adds `--allow-parents` (T-1, D-10). 0.7.0 adds named fonts (§4.6, D-12). 0.8.0 finds fonts by family name in font directories and, on request, among the system's fonts (§4.11, D-13; closes OI-10), and writes the font `LOAD` as `LOAD FROM <file> [AS <name>]`, the name optional (D-14).
+- **Document version:** `0.9.0`
+- **Status:** Approved by the owner on 2026-12-11, with `LOAD` (§4.6) added; built in the order of OI-7: steps 1 to 3 in `v2.0.0`, step 4 (every group of §4) in `v2.1.0`. 0.4.0 gives `LOWER` and `RAISE` a `steps` count (D-8). 0.5.0 adds `INCLUDE` (§4.10, D-9), asked by the owner on 2026-12-11. 0.6.0 adds `--allow-parents` (T-1, D-10). 0.7.0 adds named fonts (§4.6, D-12). 0.8.0 finds fonts by family name in font directories and, on request, among the system's fonts (§4.11, D-13; closes OI-10), and writes the font `LOAD` as `LOAD FROM <file> [AS <name>]`, the name optional (D-14). 0.9.0 adds `SET default (...)` (§4.12, D-15), asked by the owner on 2026-12-11.
 - **Baseline:** `.specs/raphael_specification.md`, `.specs/raphael-fixes.md`.
 - **Version:** the command line changes (§7), so the release is `v2.0.0`.
 
@@ -257,6 +257,16 @@ The directories are scanned once, when a name first needs them: `.ttf` and `.otf
 
 The system's fonts are off by default: with them, the same Drawfile draws differently on two machines, and someone else's Drawfile could choose among the fonts installed on yours (T-6).
 
+### 4.12 `SET default (...)`
+
+`SET default (name: value; ...)` gives defaults to the parameters of the `DRAW`, `MASK` and `CROP` lines that follow it: `SET default (font: Economica Bold; font-size: 24; fill: #1B2A41; stroke-width: 2)`.
+
+- A line that gives a parameter itself keeps its own value; a line whose step has no parameter of that name is not touched (`font` does not reach `DRAW circle`).
+- The defaults hold from the line on, through and after `INCLUDE`s (an included file can hold them); a later `SET default` changes the names it gives and keeps the others.
+- Each name is a parameter of some `DRAW`, `MASK` or `CROP` step, and its value is checked on the `SET default` line, against such a step: an unknown name or a bad value is an error with that line. `SET default` takes at least one parameter and no word after `default`.
+- It may come before `FROM`, like `ARG`; `${...}` is substituted in its values as in every parameter.
+- It does not reach `FROM`, `APPLY`, `LOAD`, the layer instructions or the image transforms, whose parameters (`fill` of `EXTEND image`, `opacity` of `LAYER`) mean other things.
+
 ## 5. The layer sequence, checked before the run
 
 The checker counts the stack along the file. These are errors, with the line: a `MERGE`, `LOWER`, `RAISE`, `DROP` or `SET layer` that would act on the base layer; more layers than the limit (T-2); no `WRITE`; two `WRITE TO stdout`; `FROM` missing, repeated or not first. Unmerged layers at a `WRITE` are a warning (FR-7).
@@ -328,6 +338,7 @@ A Drawfile may come from someone else, like a Dockerfile from the Internet. `rap
 - **AC-14** `LOAD FROM economica.ttf AS Economica` then `DRAW text (font: Economica)` gives the image of `DRAW text (font: economica.ttf)`; a name loaded twice, the name of a built-in font, `LOAD FROM` without a file, and a file that is not a font are errors with their line.
 - **AC-15** `font: Economica` and `font: economica bold` find the fonts of `_test/Economica` given with `--font-dir`, and in a `fonts` directory next to the Drawfile, and draw as the same files by path; the first directory wins a name found twice; a file that is not a font is skipped; an unknown name is an error that names it; `LOAD FROM economica-bold.ttf` without `AS` answers to `font: economica bold`; `raphael fonts --font-dir _test/Economica` lists the four styles.
 - **AC-11** Fuzz targets for the Drawfile parser and the SVG path parser; their seeds (the Drawfiles and paths in `testdata/`) run in `go test`.
+- **AC-16** `SET default (font: economica.ttf; font-size: 30; fill: #F00)` then `DRAW text (point: 0,0; text: Hi)` gives the image of `DRAW text (point: 0,0; text: Hi; font: economica.ttf; font-size: 30; fill: #F00)`; a parameter given on the line wins; a later `SET default` overrides one name and keeps the others; a default in an included file holds after the `INCLUDE`; `DRAW circle` is not touched by `font`; an unknown name, a bad value and `SET default` without parameters are errors with their line.
 
 ## 11. Decisions and open issues
 
@@ -345,6 +356,7 @@ Open:
 - **D-8** (step 4) As written in 0.3.0, `LOWER` and `RAISE` did the same thing (both swap the top two layers). They now take `steps` and are inverse rotations of the top `steps + 1` layers; with `steps: 1` both swap.
 - **D-7** (OI-7) Order of work, approved: (1) value types, the compositor and the document; (2) the Drawfile parser, checker and runner with `ARG`, `FROM`, `DRAW` of today's shapes, `LAYER`, `MERGE`, `WRITE`; (3) the commands moved to `<action> <object>`; (4) the rest of §4, a group at a time. `v2.0.0` after (3); the groups of (4) in minor releases. Step 2 also has `LOAD`, and the ported transforms (`CROP rectangle`, `ROTATE`, `FLIP`, `SCALE image`).
 - **OI-8 More output formats.** WebP and TIFF encoders are not in `golang.org/x/image` (it decodes WebP only); a pure-Go encoder would be a new dependency. Leave out?
+- **D-15** `SET default (...)`, asked by the owner on 2026-12-11: defaults for `DRAW`, `MASK` and `CROP` only, applied when the Drawfile is checked (each line is then filled as if it gave them), so `--check` sees the values and a run does nothing new. No way to unset a default: a later `SET default` gives another value.
 - **D-14** The font `LOAD` is `LOAD FROM <file> [AS <name>]`, asked by the owner on 2026-12-11: it starts with `FROM`, so it never reads as an image `LOAD`, and without `AS` the font answers to its own names. `LOAD "name" FROM` was never released, so it is dropped.
 - **D-13** (OI-10) Fonts by family name, asked by the owner on 2026-12-11: font directories (`--font-dir`, `RAPHAEL_FONT_DIRS`, `fonts` next to the Drawfile) and, by choice, the system's (`--system-fonts`, `RAPHAEL_SYSTEM_FONTS`), as in §4.11; no new dependency (`golang.org/x/image/font/sfnt` reads the names).
 - **D-12** Named fonts, asked by the owner on 2026-12-11: then `LOAD "name" FROM <file>` (D-14 changes it); the name is looked up before the built-in fonts and the paths. It answers part of OI-10 (fonts by name, without a system lookup).
