@@ -1,0 +1,23 @@
+# a card with a round photo, a shadow and a caption
+ARG name="Hello"
+ARG photo=portrait.jpg
+ARG brand="linear 0%,0% 100%,100% #FF8800@0 #8800FF@1"
+
+FROM scratch (size: 800,400; fill: #F4F1EA)
+
+LAYER (name: photo)
+DRAW image (path: ${photo}; point: 5%,10%; size: 320,320)
+MASK circle (point: 25%,50%; radius: 160)
+APPLY shadow (offset: 8,8; radius: 12; fill: #00000080)
+MERGE
+
+LAYER (name: glow; blend: screen; opacity: 0.6)
+DRAW circle (point: 25%,50%; radius: 200; fill: "radial 25%,50% 200 #FFFFFF@0 #FFFFFF00@1")
+MERGE
+
+DRAW text (point: 50%,30%; text: ${name}; font: go-bold; font-size: 72; fill: #1B2A41)
+DRAW rectangle (point: 75%,50%; size: 100,350; rotate: 45; fill: ${brand}; stroke: #112233AA; stroke-width: 4)
+DRAW star (point: 90%,15%; points: 5; radius: 40,16; fill: #FFC800)
+
+WRITE TO card.png
+WRITE TO stdout (format: jpeg; quality: 85)
