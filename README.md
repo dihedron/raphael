@@ -4,22 +4,23 @@ Raphael draws shapes, text and images onto a picture, transforms it, and compose
 
 ## Status
 
-Version **2.0.0**.
+Version **2.1.0**.
 
-New in 2.0.0:
+New in 2.1.0:
 
-- **Drawfiles** (`raphael run`): `ARG`, `FROM`, `DRAW`, `LOAD`, `LAYER`, `MERGE`, `CROP rectangle`, `ROTATE`/`FLIP`/`SCALE image`, `WRITE TO`, checked as a whole before anything is drawn, and confined to their directory.
-- **Layers** with opacity and 25 blend modes.
-- **Values** with percentages, gradient paints (linear, radial, conic) and dashes.
-- **Windows** builds, tested in CI.
-
-Before upgrading: the command line is now `raphael <action> <object>`. `transform` and `info` are gone (`crop`, `rotate`, `flip`, `scale image`; `show size`, `show pixel`); `zoom` is `scale image`; `circular-arc` and `elliptical-arc` are `arc`; `--colour`, `--fill` and `--stroke` are now `--fill` and `--stroke` paints and `--stroke-width`; `draw image --image` is `--path`; a rectangle's corner radius is `--corner`.
+- **Shapes:** `line`, `polyline`, `polygon`, `regular-polygon`, `star`, `sector`, `ring` and `path` (SVG path data).
+- **Masks and crops** with any closed shape or text (`MASK`, `CROP`, `raphael mask`, `raphael crop`), and `CROP auto`.
+- **Filters** (`APPLY`, `raphael apply`): blur, sharpen, unsharp, brightness, contrast, saturation, hue, gamma, grayscale, sepia, invert, threshold, emboss, edges, noise, tint, shadow.
+- **Layers:** `DUPLICATE`, `DROP`, `LOWER`, `RAISE`, `SET layer`, and `MOVE`, `ROTATE`, `SCALE`, `FLIP`, `SHEAR layer`; `EXTEND image`.
 
 Known limits (open issues of `.specs/raphael-drawfile.md`):
 
 - Output only in PNG, JPEG, GIF and BMP (OI-8).
 - No `INCLUDE` to share steps between Drawfiles (OI-9).
 - Fonts by path or the built-in Go fonts, not by family name (OI-10).
+- Blurs and feathers fade slightly (by about 2/255) near the edge of the canvas.
+
+See 2.0.0's release notes for the move from 1.x.
 
 ## Commands
 
