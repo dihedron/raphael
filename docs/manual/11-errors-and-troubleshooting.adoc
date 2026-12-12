@@ -7,7 +7,7 @@ A command prints its error on standard error and ends with status 1. A Drawfile'
 
 [source,text]
 ----
-Drawfile:12: DRAW rectangle: unknown parameter "colur"
+card.dro:12: DRAW rectangle: unknown parameter "colur"
 stdin:3: MERGE LAYER: the layer Sheet is the lowest: there is none below to merge it onto
 ----
 

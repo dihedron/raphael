@@ -33,7 +33,7 @@ type Options struct {
 // state is a Drawfile as it runs.
 type state struct {
 	doc    *document.Document
-	fonts  map[string][]byte // LOAD FROM, by fontdir.Norm of the name
+	fonts  map[string][]byte // LOAD FONT, by fontdir.Norm of the name
 	finder *fontdir.Finder
 	files  *files
 	opts   *Options
@@ -241,22 +241,21 @@ func Compile(instrs []Instruction, opts Options) (*Program, error) {
 				params[i] = Param{Name: p.Name, Value: v}
 			}
 		}
-		// LOAD FROM <file> [AS <name>] loads a font; it may come before FROM.
-		// Without a name, the font answers to the names in its file.
-		if in.Keyword == "LOAD" && len(words) >= 1 && strings.EqualFold(words[0], "FROM") {
-			name, file, named := "", "", len(words) >= 3 && strings.EqualFold(words[2], "AS")
-			switch {
-			case len(words) == 2:
-				file = words[1]
-			case named:
-				file, name = words[1], strings.Join(words[3:], " ")
+		// LOAD FONT [<name>] FROM <file> loads a font; it may come before the
+		// first layer. Without a name, the font answers to the names in its file.
+		if in.Keyword == "LOAD" {
+			w := &layerWords{in: in, words: words}
+			usage := errors.New("LOAD FONT [<name>] FROM <file>, without parameters; an image is NEW LAYER <name> FROM <file>")
+			if !w.keyword("FONT") {
+				return nil, fail(what, usage)
 			}
-			what = "LOAD " + strings.Join(words, " ")
+			name := w.name("FROM")
+			if !w.keyword("FROM") || w.i != len(words)-1 || in.Params != nil {
+				return nil, fail(what, usage)
+			}
+			file := words[w.i]
+			what = "LOAD FONT"
 			switch {
-			case file == "" || in.Params != nil:
-				return nil, fail(what, errors.New("LOAD FROM <file> [AS <name>], without parameters"))
-			case named && strings.TrimSpace(name) == "":
-				return nil, fail(what, errors.New("a font name is needed"))
 			case ops.BuiltinFont(name):
 				return nil, fail(what, fmt.Errorf("%s is a built-in font", name))
 			case name != "" && fontNames[fontdir.Norm(name)]:
@@ -518,9 +517,6 @@ func withDefaults(keyword string, words []string, params []Param, defaults map[s
 }
 
 func compileOp(keyword string, words []string, params []Param) (ops.Op, error) {
-	if keyword == "LOAD" {
-		return nil, errors.New("LOAD FROM <file> [AS <name>] loads a font; an image is NEW LAYER <name> FROM <file>, or DRAW image (path: ...)")
-	}
 	key := keyword
 	switch {
 	case len(words) == 1:

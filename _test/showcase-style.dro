@@ -1,4 +1,4 @@
-# The style of the showcase, included by showcase.Drawfile: arguments,
+# The style of the showcase, included by showcase.dro: arguments,
 # fonts and defaults may come before FROM.
 ARG ink=#1B2A41
 ARG paper=#F4F1EA
@@ -6,7 +6,7 @@ ARG accent=#C8102E
 ARG brand="linear 0,0 100%,0 #FF8800@0 #8800FF@1"
 
 # a font by the names in its file ("Economica Bold"), and one under a name
-LOAD FROM Economica/Economica-Bold.ttf
-LOAD FROM Economica/Economica-RegularItalic.ttf AS Caption
+LOAD FONT FROM Economica/Economica-Bold.ttf
+LOAD FONT Caption FROM Economica/Economica-RegularItalic.ttf
 
 SET default (font: Economica Bold; font-size: 20; fill: ${ink}; stroke: ${ink}; stroke-width: 3)

@@ -1,7 +1,7 @@
 # raphael: the Drawfile, and one command line for every operation
 
-- **Document version:** `1.0.0`
-- **Status:** Approved by the owner on 2026-12-11, with `LOAD` (§4.6) added; built in the order of OI-7: steps 1 to 3 in `v2.0.0`, step 4 (every group of §4) in `v2.1.0`. 0.4.0 gives `LOWER` and `RAISE` a `steps` count (D-8). 0.5.0 adds `INCLUDE` (§4.10, D-9), asked by the owner on 2026-12-11. 0.6.0 adds `--allow-parents` (T-1, D-10). 0.7.0 adds named fonts (§4.6, D-12). 0.8.0 finds fonts by family name in font directories and, on request, among the system's fonts (§4.11, D-13; closes OI-10), and writes the font `LOAD` as `LOAD FROM <file> [AS <name>]`, the name optional (D-14). 0.9.0 adds `SET default (...)` (§4.12, D-15), asked by the owner on 2026-12-11. 0.9.1 states what a blur radius is: a Gaussian of sigma √(2 × radius) (§4.7), asked by the owner on 2026-12-12. 1.0.0 replaces the stack of layers with named layers and an active one (§4.2, §4.6, §5; D-16), designed with the owner on 2026-12-12 in `_test/Redesign.Drawfile`: `FROM`, `LAYER`, `LOAD <file>`, `DUPLICATE`, `LOWER`, `RAISE`, `DROP` and `SET layer` go, with no aliases; `CROP` takes `invert`.
+- **Document version:** `1.1.0`
+- **Status:** Approved by the owner on 2026-12-11, with `LOAD` (§4.6) added; built in the order of OI-7: steps 1 to 3 in `v2.0.0`, step 4 (every group of §4) in `v2.1.0`. 0.4.0 gives `LOWER` and `RAISE` a `steps` count (D-8). 0.5.0 adds `INCLUDE` (§4.10, D-9), asked by the owner on 2026-12-11. 0.6.0 adds `--allow-parents` (T-1, D-10). 0.7.0 adds named fonts (§4.6, D-12). 0.8.0 finds fonts by family name in font directories and, on request, among the system's fonts (§4.11, D-13; closes OI-10), and writes the font `LOAD` as `LOAD FROM <file> [AS <name>]`, the name optional (D-14). 0.9.0 adds `SET default (...)` (§4.12, D-15), asked by the owner on 2026-12-11. 0.9.1 states what a blur radius is: a Gaussian of sigma √(2 × radius) (§4.7), asked by the owner on 2026-12-12. 1.0.0 replaces the stack of layers with named layers and an active one (§4.2, §4.6, §5; D-16), designed with the owner on 2026-12-12 in `_test/redesign.dro`: `FROM`, `LAYER`, `LOAD <file>`, `DUPLICATE`, `LOWER`, `RAISE`, `DROP` and `SET layer` go, with no aliases; `CROP` takes `invert`. 1.1.0, asked by the owner on 2026-12-12: Drawfiles are `*.dro` files, and `raphael run` without a name runs the only one in the directory (D-17); the font `LOAD` is `LOAD FONT [<name>] FROM <file>`, like the layers (D-18).
 - **Baseline:** `.specs/raphael_specification.md`, `.specs/raphael-fixes.md`.
 - **Version:** the command line changes (§7), so the release is `v2.0.0`; 1.0.0 changes the Drawfile's layer instructions, so its release is `v3.0.0`.
 
@@ -40,16 +40,16 @@ Every step that makes sense on a single image is also a command, with the same n
 
 ## 2. Requirements
 
-- **FR-1** `raphael run [FILE]` runs a Drawfile. FILE defaults to `./Drawfile`; `-` reads it from standard input.
+- **FR-1** `raphael run [FILE]` runs a Drawfile. A Drawfile is a `*.dro` file; FILE may be any file, but without FILE `raphael run` runs the only `*.dro` in the current directory, and with none or several it is an error that names them. `-` reads the Drawfile from standard input.
 - **FR-2** `raphael run --check [FILE]` reads and checks the Drawfile, then stops without drawing.
 - **FR-3** The whole Drawfile is read, its arguments substituted and every step checked before the first step runs: unknown instructions, objects or parameters, bad values, missing required parameters, undefined arguments and a broken layer sequence (§5) are reported with the line. Nothing is drawn or written.
 - **FR-4** One canvas size for the whole run, set by the first `NEW LAYER`. Every layer has that size. Only `CROP` and the image-wide transforms (§4.8) change it, for all layers at once.
 - **FR-5** Layers have names and an order (§4.6); one of them is the active layer. Drawing, masking and filters act on the active layer; the layer instructions act on the active layer or on one they name. `WRITE` writes the one visible layer; the run is not changed.
 - **FR-6** At least one `WRITE`, after the first `NEW LAYER`; each writes the image as it is at that point. At most one `WRITE TO stdout`.
-- **FR-7** At each `WRITE`, and at the end of the Drawfile, every layer but one is merged or hidden: one visible layer is left. Otherwise it is an error of the check, which names the visible layers: `Drawfile:31: WRITE TO card.png: 2 visible layers (Photo, Shadow): merge or hide all but one`.
+- **FR-7** At each `WRITE`, and at the end of the Drawfile, every layer but one is merged or hidden: one visible layer is left. Otherwise it is an error of the check, which names the visible layers: `card.dro:31: WRITE TO card.png: 2 visible layers (Photo, Shadow): merge or hide all but one`.
 - **FR-8** Each instruction that changes one image has a command (§7), with parameters equal to the flags.
 - **FR-9** Arguments: `ARG name[=default]` declares one; `${name}` in a value is replaced by it; `raphael run --arg name=value` (repeatable) sets it. An argument used but neither declared with a default nor set is an error; `--arg` for an undeclared name is an error.
-- **FR-10** Errors name the file, the line and the instruction: `Drawfile:12: DRAW rectangle: unknown parameter "colur"`.
+- **FR-10** Errors name the file, the line and the instruction: `card.dro:12: DRAW rectangle: unknown parameter "colur"`.
 
 ## 3. Syntax
 
@@ -110,7 +110,7 @@ A stop is `colour@offset`, the offset from 0 to 1 or a percentage: `"radial 50%,
 
 ### 4.2 The first layer
 
-The first `NEW LAYER` (§4.6) sets the canvas; it comes before every other instruction that draws, but after `ARG`, `INCLUDE`, `LOAD FROM` and `SET default`, which may come first.
+The first `NEW LAYER` (§4.6) sets the canvas; it comes before every other instruction that draws, but after `ARG`, `INCLUDE`, `LOAD FONT` and `SET default`, which may come first.
 
 | Form | Meaning |
 | :--- | :--- |
@@ -181,7 +181,7 @@ Every layer has a name, unique in the Drawfile at any time, an opacity (0 to 1, 
 | `MERGE LAYER [<name>] ONTO <other>` | Composite the layer onto the other, with its opacity and blend mode, wherever the two are in the order; the other keeps its name, place, opacity and blend mode, and becomes active. Layers between the two are not part of it. |
 | `MERGE LAYER [<name>]` | Merge the layer onto the one right below it. |
 | `FLATTEN` | Composite every visible layer, from the lowest up, into the lowest visible one, which becomes active, with opacity 1 and blend `normal`; hidden layers stay. |
-| `LOAD FROM <path> [AS <name>]` | Load a font file (TrueType or OpenType), which `font:` of `DRAW text`, `MASK text` and `CROP text` then uses: by the names in its file (`font: Economica Bold`, and the family alone for a regular style), or by the name after `AS` only (`font: my font`; the rest of the line, quotes optional). That name is not one of the built-in Go fonts and is given once; the step may come before the first layer, like `ARG`. The file is read and checked when the step runs, through the same confinement as every path (T-1), at most 32 MiB. |
+| `LOAD FONT [<name>] FROM <path>` | Load a font file (TrueType or OpenType), which `font:` of `DRAW text`, `MASK text` and `CROP text` then uses: by the names in its file (`font: Economica Bold`, and the family alone for a regular style), or by the name given only (`LOAD FONT Caption FROM x.ttf`, `font: caption`); the name is one word or quoted (§3), as a layer's: `LOAD FONT "My Font" FROM x.ttf`. That name is not one of the built-in Go fonts and is given once; the step may come before the first layer, like `ARG`. The file is read and checked when the step runs, through the same confinement as every path (T-1), at most 32 MiB. |
 
 When the active layer is deleted or hidden, the layer right below it becomes active, or the one right above if it was the lowest. A hidden layer cannot be merged, or merged onto: `SHOW` it first. Every layer, hidden ones too, counts toward the limit of layers (T-2). To draw an image into the active layer, `DRAW image (path: ...)`.
 
@@ -247,14 +247,14 @@ They act on every layer, hidden ones too. `EXTEND IMAGE` paints its `fill` into 
 
 - The path is literal (no `${...}`), relative to the directory of the Drawfile that runs, and confined like every other path (T-1, `--allow-paths`). An included file may include others.
 - Included files are read when the Drawfile is checked, not when it runs, so that `--check` and §5 see every step.
-- Errors and warnings in an included file name that file and its line: `frame.Drawfile:3: DRAW rectangle: unknown parameter "colur"`.
+- Errors and warnings in an included file name that file and its line: `frame.dro:3: DRAW rectangle: unknown parameter "colur"`.
 - Limits (T-3): at most 8 nested includes; a file that includes itself, directly or through others, is an error; each file at most 1 MiB, and at most 10,000 instructions in all, includes counted.
 
 ### 4.11 Fonts by family name
 
 `font:` (in `DRAW text`, `MASK text`, `CROP text` and `raphael draw text`) is looked up in this order:
 
-1. a font loaded with `LOAD FROM <file> [AS <name>]` (§4.6);
+1. a font loaded with `LOAD FONT [<name>] FROM <file>` (§4.6);
 2. a built-in Go font (`go`, `go-bold`, ...);
 3. a value with a `/` or `\`, or ending in `.ttf` or `.otf`, is a file, opened as every path (T-1);
 4. otherwise a family name, `font: DejaVu Sans Bold` or `font: dejavu sans` (the regular style), case and spaces aside, found in the font directories, in order: each `--font-dir` (repeatable; also `RAPHAEL_FONT_DIRS`, a list like `PATH`), then a `fonts` directory next to the Drawfile, then, with `--system-fonts` (or `RAPHAEL_SYSTEM_FONTS=true`), the system's: on Linux `$XDG_DATA_HOME/fonts` (`~/.local/share/fonts`), `~/.fonts` and `fonts` in each of `$XDG_DATA_DIRS` (`/usr/local/share`, `/usr/share`); on macOS `~/Library/Fonts`, `/Library/Fonts`, `/System/Library/Fonts`; on Windows `%LOCALAPPDATA%\Microsoft\Windows\Fonts` and `%WINDIR%\Fonts`. The first font of a name wins;
@@ -272,7 +272,7 @@ The system's fonts are off by default: with them, the same Drawfile draws differ
 - The defaults hold from the line on, through and after `INCLUDE`s (an included file can hold them); a later `SET default` changes the names it gives and keeps the others.
 - Each name is a parameter of some `DRAW`, `MASK` or `CROP` step, and its value is checked on the `SET default` line, against such a step: an unknown name or a bad value is an error with that line. `SET default` takes at least one parameter and no word after `default`.
 - It may come before the first layer, like `ARG`; `${...}` is substituted in its values as in every parameter.
-- It does not reach `APPLY`, `LOAD FROM`, the layer instructions or the image transforms, whose parameters (`fill` of `EXTEND IMAGE`, `opacity` of `NEW LAYER`) mean other things.
+- It does not reach `APPLY`, `LOAD FONT`, the layer instructions or the image transforms, whose parameters (`fill` of `EXTEND IMAGE`, `opacity` of `NEW LAYER`) mean other things.
 
 ## 5. The layer sequence, checked before the run
 
@@ -342,10 +342,10 @@ A Drawfile may come from someone else, like a Dockerfile from the Internet. `rap
 - **AC-10** Two visible layers at a `WRITE`, or at the end of the Drawfile, are an error of the check that names them; with one of them hidden, the image is the other.
 - **AC-12** `NEW LAYER A FROM a.png (point: 10,10)` adds a layer with the image at `10,10`, the rest transparent, right above the active layer.
 - **AC-13** A Drawfile that `INCLUDE`s a file of `ARG`s and one of steps gives the same image as the same instructions written out; a typo in the included file is reported with its name and line; an include outside the directory, one that includes itself, and nesting deeper than 8 fail at `--check`.
-- **AC-14** `LOAD FROM economica.ttf AS Economica` then `DRAW text (font: Economica)` gives the image of `DRAW text (font: economica.ttf)`; a name loaded twice, the name of a built-in font, `LOAD FROM` without a file, and a file that is not a font are errors with their line.
-- **AC-15** `font: Economica` and `font: economica bold` find the fonts of `_test/Economica` given with `--font-dir`, and in a `fonts` directory next to the Drawfile, and draw as the same files by path; the first directory wins a name found twice; a file that is not a font is skipped; an unknown name is an error that names it; `LOAD FROM economica-bold.ttf` without `AS` answers to `font: economica bold`; `raphael fonts --font-dir _test/Economica` lists the four styles.
+- **AC-14** `LOAD FONT Economica FROM economica.ttf` then `DRAW text (font: Economica)` gives the image of `DRAW text (font: economica.ttf)`; a name loaded twice, the name of a built-in font, `LOAD FONT` without `FROM` or without a file, and a file that is not a font are errors with their line.
+- **AC-15** `font: Economica` and `font: economica bold` find the fonts of `_test/Economica` given with `--font-dir`, and in a `fonts` directory next to the Drawfile, and draw as the same files by path; the first directory wins a name found twice; a file that is not a font is skipped; an unknown name is an error that names it; `LOAD FONT FROM economica-bold.ttf` without a name answers to `font: economica bold`; `raphael fonts --font-dir _test/Economica` lists the four styles.
 - **AC-11** Fuzz targets for the Drawfile parser and the SVG path parser; their seeds (the Drawfiles and paths in `testdata/`) run in `go test`.
-- **AC-17** The layer instructions of §4.6 (`_test/Redesign.Drawfile` uses each): `NEW LAYER` and `DUPLICATE LAYER` put the layer right above, and make it active; `STACK`, `RENAME`, `SET`, `HIDE`, `SHOW` and `DELETE` act on the layer named, or on the active one; deleting or hiding the active layer makes the one below active, or the one above for the lowest; `MERGE LAYER A ONTO B` with a layer between them gives `B` with `A` composited and the layer between untouched; `FLATTEN` leaves hidden layers; names ignore case; `CROP circle (invert: true)` clears the inside on every layer and keeps the size; every error of §5 is reported with its line before anything runs.
+- **AC-17** The layer instructions of §4.6 (`_test/redesign.dro` uses each): `NEW LAYER` and `DUPLICATE LAYER` put the layer right above, and make it active; `STACK`, `RENAME`, `SET`, `HIDE`, `SHOW` and `DELETE` act on the layer named, or on the active one; deleting or hiding the active layer makes the one below active, or the one above for the lowest; `MERGE LAYER A ONTO B` with a layer between them gives `B` with `A` composited and the layer between untouched; `FLATTEN` leaves hidden layers; names ignore case; `CROP circle (invert: true)` clears the inside on every layer and keeps the size; every error of §5 is reported with its line before anything runs.
 - **AC-16** `SET default (font: economica.ttf; font-size: 30; fill: #F00)` then `DRAW text (point: 0,0; text: Hi)` gives the image of `DRAW text (point: 0,0; text: Hi; font: economica.ttf; font-size: 30; fill: #F00)`; a parameter given on the line wins; a later `SET default` overrides one name and keeps the others; a default in an included file holds after the `INCLUDE`; `DRAW circle` is not touched by `font`; an unknown name, a bad value and `SET default` without parameters are errors with their line.
 
 ## 11. Decisions and open issues
@@ -359,7 +359,10 @@ Decided by the owner on 2026-12-11, for 0.1.0's open issues:
 - **D-5** (OI-5) Percentages.
 - **D-6** (OI-6) Unmerged layers are a warning. Changed by D-16: an error.
 
-- **D-16** Named layers, designed by the owner on 2026-12-12 (`_test/Redesign.Drawfile`): layers have names and one is active, as in an image editor, in place of a stack whose top is drawn on. The old layer instructions go without aliases (the owner: not used for anything serious yet), so the release is `v3.0.0`. `CROP` acts on every layer and `MASK` on one, so there is no `CROP` of one layer (it would be `MASK`); `CROP` takes `invert`. A layer left over at a `WRITE` is an error, no longer a warning (D-6 changes): a hidden layer is the way to keep one. New layers go right above the one they come from, as in GIMP. A layer named in an instruction does not become active.
+- **D-16** Named layers, designed by the owner on 2026-12-12 (`_test/redesign.dro`): layers have names and one is active, as in an image editor, in place of a stack whose top is drawn on. The old layer instructions go without aliases (the owner: not used for anything serious yet), so the release is `v3.0.0`. `CROP` acts on every layer and `MASK` on one, so there is no `CROP` of one layer (it would be `MASK`); `CROP` takes `invert`. A layer left over at a `WRITE` is an error, no longer a warning (D-6 changes): a hidden layer is the way to keep one. New layers go right above the one they come from, as in GIMP. A layer named in an instruction does not become active.
+
+- **D-17** Drawfiles are `*.dro` files, decided by the owner on 2026-12-12, so that a directory holds several: `raphael run` without a name runs the only `*.dro` in the current directory, and refuses none or several, naming them; a plain `./Drawfile` is no longer found. Any file can still be named (`raphael run x.txt`), and `INCLUDE` takes any path. The examples of the repository are renamed (`_test/showcase.dro`, `_test/card.dro`, ...). "Drawfile" stays the name of the language.
+- **D-18** The font `LOAD` is `LOAD FONT [<name>] FROM <file>`, asked by the owner on 2026-12-12: the same shape as `NEW LAYER <name> FROM <file>`, the name before `FROM`, one word or quoted. `LOAD FROM <file> [AS <name>]` goes without an alias, in the same release as D-16.
 
 Open:
 
@@ -367,9 +370,9 @@ Open:
 - **D-7** (OI-7) Order of work, approved: (1) value types, the compositor and the document; (2) the Drawfile parser, checker and runner with `ARG`, `FROM`, `DRAW` of today's shapes, `LAYER`, `MERGE`, `WRITE`; (3) the commands moved to `<action> <object>`; (4) the rest of §4, a group at a time. `v2.0.0` after (3); the groups of (4) in minor releases. Step 2 also has `LOAD`, and the ported transforms (`CROP rectangle`, `ROTATE`, `FLIP`, `SCALE image`).
 - **OI-8 More output formats.** WebP and TIFF encoders are not in `golang.org/x/image` (it decodes WebP only); a pure-Go encoder would be a new dependency. Leave out?
 - **D-15** `SET default (...)`, asked by the owner on 2026-12-11: defaults for `DRAW`, `MASK` and `CROP` only, applied when the Drawfile is checked (each line is then filled as if it gave them), so `--check` sees the values and a run does nothing new. No way to unset a default: a later `SET default` gives another value.
-- **D-14** The font `LOAD` is `LOAD FROM <file> [AS <name>]`, asked by the owner on 2026-12-11: it starts with `FROM`, so it never reads as an image `LOAD`, and without `AS` the font answers to its own names. `LOAD "name" FROM` was never released, so it is dropped.
+- **D-14** (changed by D-18) The font `LOAD` is `LOAD FROM <file> [AS <name>]`, asked by the owner on 2026-12-11: it starts with `FROM`, so it never reads as an image `LOAD`, and without `AS` the font answers to its own names. `LOAD "name" FROM` was never released, so it is dropped.
 - **D-13** (OI-10) Fonts by family name, asked by the owner on 2026-12-11: font directories (`--font-dir`, `RAPHAEL_FONT_DIRS`, `fonts` next to the Drawfile) and, by choice, the system's (`--system-fonts`, `RAPHAEL_SYSTEM_FONTS`), as in §4.11; no new dependency (`golang.org/x/image/font/sfnt` reads the names).
 - **D-12** Named fonts, asked by the owner on 2026-12-11: then `LOAD "name" FROM <file>` (D-14 changes it); the name is looked up before the built-in fonts and the paths. It answers part of OI-10 (fonts by name, without a system lookup).
-- **D-11** The file is called `Drawfile` (owner, 2026-12-11): `raphael run` without a name reads `./Drawfile`; another Drawfile is named on the command line, by convention `name.Drawfile`. A `.raph` extension was tried and reverted before any release.
+- **D-11** The file is called `Drawfile` (owner, 2026-12-11): `raphael run` without a name reads `./Drawfile`; another Drawfile is named on the command line, by convention `name.Drawfile`. A `.raph` extension was tried and reverted before any release. Changed by D-17.
 - **D-10** `--allow-parents N`, asked by the owner on 2026-12-11: a Drawfile may read and write up to N directories above its own (siblings included, as `../shared/x.png`), at most 8, never the root of the file system.
 - **D-9** (OI-9) `INCLUDE <file>` (§4.10), decided by the owner on 2026-12-11: a literal path, expanded at the check, the rest of the rules unchanged.

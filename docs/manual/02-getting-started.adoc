@@ -28,7 +28,7 @@ On Windows, in PowerShell, write each command on one line or end the lines with 
 
 === A first Drawfile
 
-Save these lines as `Drawfile`:
+Save these lines as `star.dro`:
 
 [source,text]
 ----
@@ -41,8 +41,8 @@ Then:
 
 [source,bash]
 ----
-raphael run --check     # checks the Drawfile, draws nothing
+raphael run --check     # checks star.dro, the only Drawfile here, and draws nothing
 raphael run             # draws star.png
 ----
 
-Both print nothing and end with status 0. An error names the file and the line, as in `Drawfile:2: DRAW star: unknown parameter "pionts"`, and ends with status 1.
+Both print nothing and end with status 0. An error names the file and the line, as in `star.dro:2: DRAW star: unknown parameter "pionts"`, and ends with status 1.

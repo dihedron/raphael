@@ -14,8 +14,8 @@ func TestSetDefault(t *testing.T) {
 		t.Fatal(err)
 	}
 	files := map[string]string{
-		"e.ttf":          string(font),
-		"style.Drawfile": "SET default (font: e.ttf; font-size: 30; fill: #F00)\n",
+		"e.ttf":     string(font),
+		"style.dro": "SET default (font: e.ttf; font-size: 30; fill: #F00)\n",
 	}
 	draw := func(src string) []byte {
 		t.Helper()
@@ -36,7 +36,7 @@ func TestSetDefault(t *testing.T) {
 		"SET default (font: e.ttf; font-size: 30; fill: #F00)\n" + canvas + "DRAW text (point: 0,0; text: Hi)",
 		canvas + "SET default (font: e.ttf; font-size: 30; fill: #00F)\nSET default (fill: #F00)\nDRAW text (point: 0,0; text: Hi)",
 		canvas + "SET default (font: e.ttf; font-size: 12; fill: #F00)\nDRAW text (point: 0,0; text: Hi; font-size: 30)",
-		"INCLUDE style.Drawfile\n" + canvas + "DRAW text (point: 0,0; text: Hi)",
+		"INCLUDE style.dro\n" + canvas + "DRAW text (point: 0,0; text: Hi)",
 	} {
 		if !bytes.Equal(draw(src), want) {
 			t.Errorf("%q draws differently", src)

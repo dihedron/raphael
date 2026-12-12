@@ -98,7 +98,7 @@ var anchors = map[string][2]float64{
 type Text struct {
 	Point       value.Point  `long:"point" description:"Where the text is, as x,y (see --anchor)" required:"true"`
 	Text        string       `long:"text" description:"The text" required:"true"`
-	Font        string       `long:"font" description:"A font file, a built-in Go font (go, go-bold, go-italic, go-bold-italic, go-medium, go-mono, go-mono-bold, go-smallcaps), a family name in the font directories (\"DejaVu Sans Bold\") or, in a Drawfile, a font loaded with LOAD FROM" default:"go"`
+	Font        string       `long:"font" description:"A font file, a built-in Go font (go, go-bold, go-italic, go-bold-italic, go-medium, go-mono, go-mono-bold, go-smallcaps), a family name in the font directories (\"DejaVu Sans Bold\") or, in a Drawfile, a font loaded with LOAD FONT" default:"go"`
 	FontSize    float64      `long:"font-size" description:"The size of the font, in points" default:"12"`
 	Anchor      string       `long:"anchor" description:"Which part of the text is at the point" choice:"top-left" choice:"top" choice:"top-right" choice:"left" choice:"centre" choice:"right" choice:"bottom-left" choice:"bottom" choice:"bottom-right" default:"top-left"`
 	Width       value.Length `long:"width" description:"Wrap the text to this width"`

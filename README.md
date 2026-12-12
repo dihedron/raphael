@@ -17,9 +17,9 @@ New in 2.2.0:
 
 - **`INCLUDE <file>`** puts the instructions of another Drawfile where it stands (at most 8 deep).
 - **`--allow-parents N`** lets a Drawfile's paths climb up to N directories with `..`.
-- **Fonts by name:** `font: DejaVu Sans Bold` finds a font in `--font-dir`, `RAPHAEL_FONT_DIRS`, `fonts/` next to the Drawfile and, with `--system-fonts`, the system's fonts; `raphael fonts` lists them. `LOAD FROM <file> [AS <name>]` loads one from elsewhere.
+- **Fonts by name:** `font: DejaVu Sans Bold` finds a font in `--font-dir`, `RAPHAEL_FONT_DIRS`, `fonts/` next to the Drawfile and, with `--system-fonts`, the system's fonts; `raphael fonts` lists them. `LOAD FONT [<name>] FROM <file>` loads one from elsewhere.
 - **`SET default (...)`** gives defaults (font, size, fill, stroke, ...) to the `DRAW`, `MASK` and `CROP` lines that follow.
-- **One manual**, in the Aldine theme on A4, with Raphael's self-portrait as the logo; `_test/showcase.Drawfile` uses every construct.
+- **One manual**, in the Aldine theme on A4, with Raphael's self-portrait as the logo; `_test/showcase.dro` uses every construct.
 
 Before upgrading: the Go API of `pkg/drawfile` changed (`Options.Warn` takes the file; `Instruction` and `Error` carry `File`); the command line and the Drawfiles of 2.1.0 work as before.
 
@@ -83,23 +83,23 @@ WRITE TO card.png
 ```
 
 ```bash
-raphael run Drawfile --arg title=Ada
-raphael run --check Drawfile      # check it, draw nothing
+raphael run card.dro --arg title=Ada
+raphael run --check card.dro      # check it, draw nothing
 ```
 
-[`_test/showcase.Drawfile`](_test/showcase.Drawfile) uses every instruction, shape, filter, mask and form of value in one sheet; [`_test/Redesign.Drawfile`](_test/Redesign.Drawfile) every instruction on layers.
+[`_test/showcase.dro`](_test/showcase.dro) uses every instruction, shape, filter, mask and form of value in one sheet; [`_test/redesign.dro`](_test/redesign.dro) every instruction on layers.
 
 - The first `NEW LAYER <name> (size: ...)`, or `NEW LAYER <name> FROM <file>` (or `stdin`), sets the canvas.
 - Layers have names; one is active. `DRAW`, `MASK`, `CROP`, `APPLY` and `ROTATE`, `FLIP`, `SCALE`, `EXTEND IMAGE` take the same parameters as the commands, as `name: value`. `DRAW`, `MASK` and `APPLY` act on the active layer; `CROP` and the image transforms on every layer.
 - `NEW LAYER <name>` adds a layer, `FROM <file>` with an image; `DUPLICATE LAYER [<name>] AS <new>` copies one; `PICK LAYER` makes one active; `STACK LAYER [<name>] ABOVE|BELOW <other>` or `TO TOP|BOTTOM` reorders; `SET LAYER (opacity; blend)`, `RENAME LAYER ... AS`, `HIDE LAYER`, `SHOW LAYER`, `DELETE LAYER`; `MOVE`, `ROTATE`, `SCALE`, `FLIP`, `SHEAR LAYER [<name>]` transform a layer's content.
 - `MERGE LAYER [<name>] [ONTO <other>]` composites a layer onto another, with its `opacity` and one of 25 blend modes (`multiply`, `screen`, `overlay`, `soft-light`, `difference`, `hue`, `erase`, ...); `FLATTEN` merges every visible layer. At each `WRITE` one layer is visible: the others are merged or hidden, which the check enforces.
-- `font: DejaVu Sans Bold` finds a font by name in `--font-dir`, `RAPHAEL_FONT_DIRS`, `fonts/` next to the Drawfile and, with `--system-fonts`, the system's fonts; `raphael fonts` lists them. `LOAD FROM my-font.ttf [AS my font]` loads one from elsewhere.
+- `font: DejaVu Sans Bold` finds a font by name in `--font-dir`, `RAPHAEL_FONT_DIRS`, `fonts/` next to the Drawfile and, with `--system-fonts`, the system's fonts; `raphael fonts` lists them. `LOAD FONT ["my font"] FROM my-font.ttf` loads one from elsewhere.
 - `SET default (font: Economica Bold; fill: #1B2A41; stroke-width: 2)` gives defaults to the `DRAW`, `MASK` and `CROP` lines that follow.
 - `INCLUDE <file>` puts the instructions of another Drawfile where it stands, to share arguments and steps.
 - `ARG name=default` declares an argument; `${name}` uses it; `--arg name=value` sets it.
 - `WRITE TO <file>` or `WRITE TO stdout (format: jpeg)` writes the image; there may be several.
 
-A Drawfile reads and writes only inside its own directory, unless `--allow-paths` adds another or `--allow-parents=N` lets its paths climb up to N levels with `..`. Canvases and images are limited to 100 megapixels (`--max-pixels`), and there are at most 32 layers (`--max-layers`). The whole Drawfile is checked before anything is drawn; errors name the line. See `.specs/raphael-drawfile.md` for the full language, and `_test/Drawfile` for an example.
+A Drawfile reads and writes only inside its own directory, unless `--allow-paths` adds another or `--allow-parents=N` lets its paths climb up to N levels with `..`. Canvases and images are limited to 100 megapixels (`--max-pixels`), and there are at most 32 layers (`--max-layers`). The whole Drawfile is checked before anything is drawn; errors name the line. See `.specs/raphael-drawfile.md` for the full language, and `_test/card.dro` for an example.
 
 ## Go packages
 

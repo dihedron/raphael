@@ -26,7 +26,7 @@ type Run struct {
 	MaxPixels   int64    `long:"max-pixels" description:"The largest canvas, and image to decode, in pixels" default:"100000000"`
 	MaxLayers   int      `long:"max-layers" description:"The most layers, the base included" default:"32"`
 	File        struct {
-		Name string `positional-arg-name:"DRAWFILE" description:"The Drawfile, or - for standard input (default ./Drawfile)"`
+		Name string `positional-arg-name:"DRAWFILE" description:"The Drawfile, or - for standard input (default the only *.dro in the current directory)"`
 	} `positional-args:"yes"`
 }
 
@@ -34,7 +34,10 @@ type Run struct {
 func (c *Run) Execute([]string) error {
 	name := c.File.Name
 	if name == "" {
-		name = "Drawfile"
+		var err error
+		if name, err = only("."); err != nil {
+			return err
+		}
 	}
 	opts := drawfile.Options{
 		Dir:         filepath.Dir(name),
@@ -90,4 +93,18 @@ func (c *Run) Execute([]string) error {
 		return located(err)
 	}
 	return nil
+}
+
+// only gives the one Drawfile, *.dro, in dir (D-17).
+func only(dir string) (string, error) {
+	found, err := filepath.Glob(filepath.Join(dir, "*.dro"))
+	switch {
+	case err != nil:
+		return "", err
+	case len(found) == 0:
+		return "", errors.New("no Drawfile (*.dro) here: name one")
+	case len(found) > 1:
+		return "", fmt.Errorf("%d Drawfiles here (%s): name one", len(found), strings.Join(found, ", "))
+	}
+	return found[0], nil
 }

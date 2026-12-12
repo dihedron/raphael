@@ -21,7 +21,7 @@ ARG out=redesign.png
 ARG photo=test.jpg
 
 # arguments, fonts and SET default, as before
-INCLUDE showcase-style.Drawfile
+INCLUDE showcase-style.dro
 
 # ---- the first layer: a new canvas (or NEW LAYER Paper FROM photo.jpg, or
 # FROM stdin, for an image's size) ----
