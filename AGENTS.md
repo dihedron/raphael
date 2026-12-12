@@ -46,6 +46,7 @@
 * `pkg/metadata` - The build metadata injected at link time.
 * `.specs/` - Feature design documents; start from `raphael_specification.md`; the Drawfile language and its order of work are in `raphael-drawfile.md`.
 * `docs/` - The release manual in AsciiDoc (`manual.adoc`, its chapters in `manual/`), the theme (`theme/`, the Aldine theme of the aldvs manual), the artwork drawn by raphael from Drawfiles (`common/artwork/`) and the generated parameter reference (`common/generated/`); `docs_test.go` fails when the manual misses a command, blend mode, filter or environment variable. See `.specs/raphael-docs.md`.
+* `editors/vscode` - A VS Code extension with no code: the TextMate grammar that colours `*.dro` files; `TestGrammar` (pkg/drawfile) fails when it misses a keyword or object of the parser.
 * `_test/` - Sample inputs (`test.jpg`, the Economica font), the example Drawfiles (`card.dro`, `showcase.dro`, `redesign.dro`) and `test.mk`, the make targets that run each command.
 * `*.mk` - The build: `go.mk`, `help.mk` and `release.mk` are identical in ligo and netcheck (keep them in sync with those copies); `Makefile` and `custom.mk` hold this project's settings and targets. Run `make help`.
 

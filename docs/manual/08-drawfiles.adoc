@@ -44,6 +44,10 @@ raphael run [DRAWFILE] [--check] [--arg name=value]... [--allow-paths DIR]... [-
 
 A Drawfile is a `*.dro` file, so a directory can hold several. Without `DRAWFILE`, `raphael run` runs the only `*.dro` in the current directory; with none or several, it names them and asks for one. Any file can be named; `-` reads the Drawfile from standard input. raphael first reads the whole Drawfile, substitutes the arguments and checks every step: unknown instructions or parameters, bad values, missing parameters, undefined arguments, unknown layers and layers left over at a `WRITE` are errors, with their line, and nothing is drawn. `--check` stops there. Then the steps run in order.
 
+=== Editors
+
+`editors/vscode` in the source tree colours Drawfiles in VS Code: keywords, objects, parameters, colours, numbers, arguments and comments. It is not published yet; `editors/vscode/README.md` says how to install it by hand. Its grammar (`syntaxes/drawfile.tmLanguage.json`) is a TextMate grammar, which other editors read too.
+
 === Syntax
 
 * One instruction a line: a keyword, maybe words, maybe parameters in parentheses, `name: value` separated by `;`. The parameters may span several lines; nothing else does.
