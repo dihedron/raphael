@@ -931,7 +931,7 @@ Keep the inside of a rectangle.
 |`feather`
 |length
 |—
-|+Soften the edge over this width (at most 250 pixels)+
+|+Soften the edge with a Gaussian blur of sigma √(2×feather) (at most 250 pixels)+
 
 |`rotate`
 |number
@@ -970,7 +970,7 @@ Keep the inside of a circle.
 |`feather`
 |length
 |—
-|+Soften the edge over this width (at most 250 pixels)+
+|+Soften the edge with a Gaussian blur of sigma √(2×feather) (at most 250 pixels)+
 
 |`rotate`
 |number
@@ -1009,7 +1009,7 @@ Keep the inside of an ellipse.
 |`feather`
 |length
 |—
-|+Soften the edge over this width (at most 250 pixels)+
+|+Soften the edge with a Gaussian blur of sigma √(2×feather) (at most 250 pixels)+
 
 |`rotate`
 |number
@@ -1053,7 +1053,7 @@ Keep the inside of a sector.
 |`feather`
 |length
 |—
-|+Soften the edge over this width (at most 250 pixels)+
+|+Soften the edge with a Gaussian blur of sigma √(2×feather) (at most 250 pixels)+
 
 |`rotate`
 |number
@@ -1092,7 +1092,7 @@ Keep the inside of a ring.
 |`feather`
 |length
 |—
-|+Soften the edge over this width (at most 250 pixels)+
+|+Soften the edge with a Gaussian blur of sigma √(2×feather) (at most 250 pixels)+
 
 |`rotate`
 |number
@@ -1126,7 +1126,7 @@ Keep the inside of a polygon.
 |`feather`
 |length
 |—
-|+Soften the edge over this width (at most 250 pixels)+
+|+Soften the edge with a Gaussian blur of sigma √(2×feather) (at most 250 pixels)+
 
 |`rotate`
 |number
@@ -1170,7 +1170,7 @@ Keep the inside of a regular polygon.
 |`feather`
 |length
 |—
-|+Soften the edge over this width (at most 250 pixels)+
+|+Soften the edge with a Gaussian blur of sigma √(2×feather) (at most 250 pixels)+
 
 |`rotate`
 |number
@@ -1214,7 +1214,7 @@ Keep the inside of a star.
 |`feather`
 |length
 |—
-|+Soften the edge over this width (at most 250 pixels)+
+|+Soften the edge with a Gaussian blur of sigma √(2×feather) (at most 250 pixels)+
 
 |`rotate`
 |number
@@ -1248,7 +1248,7 @@ Keep the inside of SVG path data.
 |`feather`
 |length
 |—
-|+Soften the edge over this width (at most 250 pixels)+
+|+Soften the edge with a Gaussian blur of sigma √(2×feather) (at most 250 pixels)+
 
 |`rotate`
 |number
@@ -1317,7 +1317,7 @@ Keep the inside of the letters.
 |`feather`
 |length
 |—
-|+Soften the edge over this width (at most 250 pixels)+
+|+Soften the edge with a Gaussian blur of sigma √(2×feather) (at most 250 pixels)+
 
 |`rotate`
 |number
@@ -1662,7 +1662,7 @@ Blur (Gaussian).
 |`radius`
 |length
 |required
-|+The radius of the Gaussian blur (at most 250 pixels)+
+|+The size of the blur: a Gaussian of sigma √(2×radius), so 8 is a sigma of 4 and 250 of about 22 (at most 250 pixels)+
 |===
 
 ==== `raphael apply sharpen` · `APPLY sharpen`
@@ -1682,7 +1682,7 @@ Sharpen with an unsharp mask.
 |`radius`
 |length
 |`+1+`
-|+The radius of the mask (at most 250 pixels)+
+|+The size of the mask's blur: a Gaussian of sigma √(10×radius) (at most 250 pixels)+
 
 |`amount`
 |number
@@ -1863,7 +1863,7 @@ Cast a shadow under the image's shape.
 |`radius`
 |length
 |`+4+`
-|+The blur of the shadow (at most 250 pixels)+
+|+The blur of the shadow, as the radius of blur: a Gaussian of sigma √(2×radius) (at most 250 pixels)+
 
 |`fill`
 |colour
