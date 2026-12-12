@@ -1,0 +1,40 @@
+{
+  "name": "raphael-drawfile",
+  "displayName": "raphael Drawfile",
+  "description": "Syntax colouring of raphael Drawfiles (*.dro)",
+  "version": "0.1.0",
+  "publisher": "dihedron",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dihedron/raphael"
+  },
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "drawfile",
+        "aliases": [
+          "Drawfile",
+          "drawfile"
+        ],
+        "extensions": [
+          ".dro"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "drawfile",
+        "scopeName": "source.drawfile",
+        "path": "./syntaxes/drawfile.tmLanguage.json"
+      }
+    ]
+  }
+}

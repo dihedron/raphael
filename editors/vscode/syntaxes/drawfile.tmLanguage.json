@@ -1,0 +1,89 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Drawfile",
+  "scopeName": "source.drawfile",
+  "fileTypes": ["dro"],
+  "patterns": [
+    { "include": "#comment" },
+    { "include": "#arg" },
+    { "include": "#instruction" },
+    { "include": "#params" },
+    { "include": "#word" },
+    { "include": "#string" },
+    { "include": "#substitution" }
+  ],
+  "repository": {
+    "comment": {
+      "match": "^\\s*(#).*$",
+      "name": "comment.line.number-sign.drawfile",
+      "captures": { "1": { "name": "punctuation.definition.comment.drawfile" } }
+    },
+    "arg": {
+      "match": "^\\s*((?i:ARG))\\s+([A-Za-z_][A-Za-z0-9_-]*)(=)?",
+      "captures": {
+        "1": { "name": "keyword.control.drawfile" },
+        "2": { "name": "variable.other.definition.drawfile" },
+        "3": { "name": "keyword.operator.assignment.drawfile" }
+      }
+    },
+    "instruction": {
+      "match": "^\\s*((?i:arg|include|write|set|load|new|duplicate|pick|stack|rename|hide|show|delete|merge|move|draw|mask|crop|apply|rotate|flip|scale|shear|extend|flatten))(?:\\s+((?i:layer|image|font|default|rectangle|circle|ellipse|arc|sector|ring|line|polyline|polygon|regular-polygon|star|path|text|auto|blur|sharpen|unsharp|brightness|contrast|saturation|hue|gamma|grayscale|sepia|invert|threshold|emboss|edges|noise|tint|shadow)))?\\b",
+      "captures": {
+        "1": { "name": "keyword.control.drawfile" },
+        "2": { "name": "support.function.drawfile" }
+      }
+    },
+    "word": {
+      "patterns": [
+        { "match": "\\b(?i:from|as|to|onto|above|below|top|bottom)\\b", "name": "keyword.other.drawfile" },
+        { "match": "\\b(?:stdin|stdout)\\b", "name": "support.constant.drawfile" }
+      ]
+    },
+    "string": {
+      "begin": "\"",
+      "end": "\"",
+      "name": "string.quoted.double.drawfile",
+      "patterns": [
+        { "match": "\\\\[\"\\\\$]", "name": "constant.character.escape.drawfile" },
+        { "include": "#substitution" }
+      ]
+    },
+    "substitution": {
+      "patterns": [
+        {
+          "match": "(\\$\\{)([A-Za-z_][A-Za-z0-9_-]*)(\\})",
+          "captures": {
+            "1": { "name": "punctuation.definition.template-expression.begin.drawfile" },
+            "2": { "name": "variable.other.drawfile" },
+            "3": { "name": "punctuation.definition.template-expression.end.drawfile" }
+          }
+        },
+        { "match": "\\\\\\$", "name": "constant.character.escape.drawfile" }
+      ]
+    },
+    "params": {
+      "begin": "\\(",
+      "end": "\\)",
+      "beginCaptures": { "0": { "name": "punctuation.section.parens.begin.drawfile" } },
+      "endCaptures": { "0": { "name": "punctuation.section.parens.end.drawfile" } },
+      "name": "meta.parameters.drawfile",
+      "patterns": [
+        {
+          "match": "([a-z][a-z0-9-]*)\\s*(:)",
+          "captures": {
+            "1": { "name": "variable.parameter.drawfile" },
+            "2": { "name": "punctuation.separator.key-value.drawfile" }
+          }
+        },
+        { "match": ";", "name": "punctuation.separator.parameter.drawfile" },
+        { "include": "#string" },
+        { "include": "#substitution" },
+        { "match": "#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3,4})\\b", "name": "constant.other.color.drawfile" },
+        { "match": "\\b(?:true|false|none)\\b", "name": "constant.language.drawfile" },
+        { "match": "\\b(?:linear|radial|conic)\\b", "name": "support.type.gradient.drawfile" },
+        { "match": "@", "name": "keyword.operator.drawfile" },
+        { "match": "(?<![\\w./-])-?\\d+(?:\\.\\d+)?%?(?![\\w./])", "name": "constant.numeric.drawfile" }
+      ]
+    }
+  }
+}
