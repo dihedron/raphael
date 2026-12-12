@@ -31,10 +31,10 @@ func compileIn(t *testing.T, files map[string]string, src string) (string, *Prog
 // AC-13: an INCLUDE gives the image of its instructions written out.
 func TestInclude(t *testing.T) {
 	parts := map[string]string{
-		"args.Drawfile":  "ARG fill=#00F\n",
-		"frame.Drawfile": "# a square\nNEW LAYER square\nDRAW rectangle (size: 5,5; fill: ${fill})\nMERGE LAYER\n",
+		"args.dro":  "ARG fill=#00F\n",
+		"frame.dro": "# a square\nNEW LAYER square\nDRAW rectangle (size: 5,5; fill: ${fill})\nMERGE LAYER\n",
 	}
-	dir, prog, err := compileIn(t, parts, "INCLUDE args.Drawfile\nNEW LAYER Base (size: 10,10; fill: #FFF)\nINCLUDE frame.Drawfile\nWRITE TO a.png\n")
+	dir, prog, err := compileIn(t, parts, "INCLUDE args.dro\nNEW LAYER Base (size: 10,10; fill: #FFF)\nINCLUDE frame.dro\nWRITE TO a.png\n")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,24 +65,24 @@ func TestInclude(t *testing.T) {
 func TestIncludeErrors(t *testing.T) {
 	deep := map[string]string{}
 	for i := range 10 {
-		deep[fmt.Sprintf("f%d.Drawfile", i)] = fmt.Sprintf("INCLUDE f%d.Drawfile\n", i+1)
+		deep[fmt.Sprintf("f%d.dro", i)] = fmt.Sprintf("INCLUDE f%d.dro\n", i+1)
 	}
-	deep["f10.Drawfile"] = "MERGE LAYER\n"
+	deep["f10.dro"] = "MERGE LAYER\n"
 	for _, c := range []struct {
 		files     map[string]string
 		src, want string
 	}{
-		{map[string]string{"frame.Drawfile": "NEW LAYER frame\nDRAW rectangle (colur: #F00)\n"}, "NEW LAYER Base (size: 4,4)\nINCLUDE frame.Drawfile\nWRITE TO a.png", `frame.Drawfile:2: DRAW rectangle: unknown parameter "colur"`},
-		{map[string]string{"frame.Drawfile": "MERGE LAYER\n"}, "NEW LAYER Base (size: 4,4)\nINCLUDE frame.Drawfile\nWRITE TO a.png", "frame.Drawfile:1: MERGE LAYER: the layer Base is the lowest"},
-		{map[string]string{"frame.Drawfile": "DRAW rectangle (size: 1,1\n"}, "NEW LAYER Base (size: 4,4)\nINCLUDE frame.Drawfile\nWRITE TO a.png", "2: INCLUDE frame.Drawfile: frame.Drawfile:"},
-		{nil, "NEW LAYER Base (size: 4,4)\nINCLUDE ../x.Drawfile\nWRITE TO a.png", "outside the Drawfile's directory"},
-		{nil, "NEW LAYER Base (size: 4,4)\nINCLUDE missing.Drawfile\nWRITE TO a.png", "missing.Drawfile"},
-		{map[string]string{"a.Drawfile": "INCLUDE b.Drawfile\n", "b.Drawfile": "INCLUDE a.Drawfile\n"}, "NEW LAYER Base (size: 4,4)\nINCLUDE a.Drawfile\nWRITE TO a.png", "a.Drawfile includes itself"},
-		{deep, "NEW LAYER Base (size: 4,4)\nINCLUDE f0.Drawfile\nWRITE TO a.png", "more than 8 nested INCLUDEs"},
+		{map[string]string{"frame.dro": "NEW LAYER frame\nDRAW rectangle (colur: #F00)\n"}, "NEW LAYER Base (size: 4,4)\nINCLUDE frame.dro\nWRITE TO a.png", `frame.dro:2: DRAW rectangle: unknown parameter "colur"`},
+		{map[string]string{"frame.dro": "MERGE LAYER\n"}, "NEW LAYER Base (size: 4,4)\nINCLUDE frame.dro\nWRITE TO a.png", "frame.dro:1: MERGE LAYER: the layer Base is the lowest"},
+		{map[string]string{"frame.dro": "DRAW rectangle (size: 1,1\n"}, "NEW LAYER Base (size: 4,4)\nINCLUDE frame.dro\nWRITE TO a.png", "2: INCLUDE frame.dro: frame.dro:"},
+		{nil, "NEW LAYER Base (size: 4,4)\nINCLUDE ../x.dro\nWRITE TO a.png", "outside the Drawfile's directory"},
+		{nil, "NEW LAYER Base (size: 4,4)\nINCLUDE missing.dro\nWRITE TO a.png", "missing.dro"},
+		{map[string]string{"a.dro": "INCLUDE b.dro\n", "b.dro": "INCLUDE a.dro\n"}, "NEW LAYER Base (size: 4,4)\nINCLUDE a.dro\nWRITE TO a.png", "a.dro includes itself"},
+		{deep, "NEW LAYER Base (size: 4,4)\nINCLUDE f0.dro\nWRITE TO a.png", "more than 8 nested INCLUDEs"},
 		{nil, "INCLUDE\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png", "INCLUDE <file>"},
 		{nil, "INCLUDE a b\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png", "INCLUDE <file>"},
-		{map[string]string{"a.Drawfile": ""}, "INCLUDE a.Drawfile (x: 1)\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png", "INCLUDE <file>"},
-		{map[string]string{"many.Drawfile": strings.Repeat("NEW LAYER x\nDELETE LAYER\n", maxInstructions/2)}, "NEW LAYER Base (size: 4,4)\nINCLUDE many.Drawfile\nWRITE TO a.png", "more than 10000 instructions"},
+		{map[string]string{"a.dro": ""}, "INCLUDE a.dro (x: 1)\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png", "INCLUDE <file>"},
+		{map[string]string{"many.dro": strings.Repeat("NEW LAYER x\nDELETE LAYER\n", maxInstructions/2)}, "NEW LAYER Base (size: 4,4)\nINCLUDE many.dro\nWRITE TO a.png", "more than 10000 instructions"},
 	} {
 		if _, _, err := compileIn(t, c.files, c.src); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%q: %v, want %q", c.src, err, c.want)
@@ -92,8 +92,8 @@ func TestIncludeErrors(t *testing.T) {
 
 // An error of the layers in an included file names that file (FR-7).
 func TestIncludeLayerError(t *testing.T) {
-	_, _, err := compileIn(t, map[string]string{"tail.Drawfile": "NEW LAYER top\nWRITE TO a.png\n"}, "NEW LAYER Base (size: 4,4)\nINCLUDE tail.Drawfile\n")
-	if err == nil || !strings.Contains(err.Error(), "tail.Drawfile:2: WRITE TO a.png: 2 visible layers (Base, top): merge or hide all but one") {
+	_, _, err := compileIn(t, map[string]string{"tail.dro": "NEW LAYER top\nWRITE TO a.png\n"}, "NEW LAYER Base (size: 4,4)\nINCLUDE tail.dro\n")
+	if err == nil || !strings.Contains(err.Error(), "tail.dro:2: WRITE TO a.png: 2 visible layers (Base, top): merge or hide all but one") {
 		t.Errorf("%v", err)
 	}
 }

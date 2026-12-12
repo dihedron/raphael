@@ -108,4 +108,4 @@ test-scale: compile # scale an image
 
 .PHONY: test-run
 test-run: compile # run the example Drawfile
-	@$(_R) run _test/Drawfile --arg out=../$(_O)/card.png --allow-paths=$(_O)
+	@$(_R) run _test/card.dro --arg out=../$(_O)/card.png --allow-paths=$(_O)

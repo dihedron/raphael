@@ -135,9 +135,9 @@ WRITE TO a.png
 	}
 }
 
-// AC-17: _test/Redesign.Drawfile uses every layer instruction, and runs.
+// AC-17: _test/redesign.dro uses every layer instruction, and runs.
 func TestRedesign(t *testing.T) {
-	f, err := os.Open("../../_test/Redesign.Drawfile")
+	f, err := os.Open("../../_test/redesign.dro")
 	if err != nil {
 		t.Fatal(err)
 	}

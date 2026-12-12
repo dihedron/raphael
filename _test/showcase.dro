@@ -1,15 +1,15 @@
 # Every Drawfile construct in one image: a sheet of the shapes, the
 # filters, the masks and the layer instructions, then a series of crops.
-# _test/Redesign.Drawfile shows the layer instructions on their own.
+# _test/redesign.dro shows the layer instructions on their own.
 #
-#   raphael run _test/showcase.Drawfile
-#   raphael run _test/showcase.Drawfile --arg title="Raphael" > badge.jpg
+#   raphael run _test/showcase.dro
+#   raphael run _test/showcase.dro --arg title="Raphael" > badge.jpg
 ARG title="Everything raphael draws"
 ARG out=showcase.png
 # an ARG without a default must be set with --arg, if it is used
 ARG photo
 
-INCLUDE showcase-style.Drawfile
+INCLUDE showcase-style.dro
 
 # the first layer sets the canvas
 NEW LAYER Paper (size: 1200,1100; fill: "linear 0,0 0,100% ${paper}@0 #E4DCCB@1")

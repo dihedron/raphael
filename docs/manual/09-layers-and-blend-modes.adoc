@@ -55,9 +55,9 @@ A name is one word or quoted (`Title`, `"My Background"`); names compare without
 
 When the active layer is deleted or hidden, the one right below it becomes active, or the one right above if it was the lowest. A hidden layer is not merged, nor merged onto: `SHOW` it first. Merging two layers that are apart leaves the layers between them as they were, above the result.
 
-At each `WRITE`, and at the end of the Drawfile, exactly one layer is visible: every other is merged or hidden. raphael checks this, and every name, before anything runs, since a Drawfile has no branches: `Drawfile:31: WRITE TO card.png: 2 visible layers (Photo, Shadow): merge or hide all but one`. There are at most 32 layers, hidden ones included (`--max-layers`).
+At each `WRITE`, and at the end of the Drawfile, exactly one layer is visible: every other is merged or hidden. raphael checks this, and every name, before anything runs, since a Drawfile has no branches: `card.dro:31: WRITE TO card.png: 2 visible layers (Photo, Shadow): merge or hide all but one`. There are at most 32 layers, hidden ones included (`--max-layers`).
 
-A typical use: `NEW LAYER Photo FROM photo.jpg`, `MASK circle`, `APPLY shadow`, `MERGE LAYER` puts a round photo with a shadow on the picture; the mask and the shadow touch only the photo's layer. `_test/Redesign.Drawfile` in the source tree uses every instruction on layers.
+A typical use: `NEW LAYER Photo FROM photo.jpg`, `MASK circle`, `APPLY shadow`, `MERGE LAYER` puts a round photo with a shadow on the picture; the mask and the shadow touch only the photo's layer. `_test/redesign.dro` in the source tree uses every instruction on layers.
 
 === Blend modes
 
@@ -89,4 +89,4 @@ A blend mode says how a layer's colours mix with those below it when it is merge
 |`erase`: the layer cuts holes in what is below; `inside`: the layer shows only where the layer below has pixels
 |===
 
-image::blend-modes.png[The 25 blend modes: an orange-red circle at 80% opacity merged onto a gradient, drawn by docs/common/artwork/blend-modes.Drawfile,pdfwidth=100%]
+image::blend-modes.png[The 25 blend modes: an orange-red circle at 80% opacity merged onto a gradient, drawn by docs/common/artwork/blend-modes.dro,pdfwidth=100%]

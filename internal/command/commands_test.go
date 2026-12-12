@@ -135,7 +135,7 @@ func TestCommands(t *testing.T) {
 
 func TestRun(t *testing.T) {
 	dir := t.TempDir()
-	df := filepath.Join(dir, "Drawfile")
+	df := filepath.Join(dir, "card.dro")
 	src := `ARG fill=#00F
 NEW LAYER Base (size: 20,20; fill: #FFF)
 NEW LAYER top
@@ -166,18 +166,18 @@ WRITE TO out.png
 		t.Error("a missing Drawfile was accepted")
 	}
 	// an error in an included file names that file, not the one that runs
-	if err := os.WriteFile(filepath.Join(dir, "frame.Drawfile"), []byte("NEW LAYER frame\nDRAW rectangle (colur: #FFF)\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "frame.dro"), []byte("NEW LAYER frame\nDRAW rectangle (colur: #FFF)\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	inc := filepath.Join(dir, "inc.Drawfile")
-	if err := os.WriteFile(inc, []byte("NEW LAYER Base (size: 4,4)\nINCLUDE frame.Drawfile\nWRITE TO out.png\n"), 0o600); err != nil {
+	inc := filepath.Join(dir, "inc.dro")
+	if err := os.WriteFile(inc, []byte("NEW LAYER Base (size: 4,4)\nINCLUDE frame.dro\nWRITE TO out.png\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := run(t, nil, "run", "--check", inc); err == nil || !strings.HasPrefix(err.Error(), `frame.Drawfile:2: DRAW rectangle: unknown parameter "colur"`) {
+	if _, err := run(t, nil, "run", "--check", inc); err == nil || !strings.HasPrefix(err.Error(), `frame.dro:2: DRAW rectangle: unknown parameter "colur"`) {
 		t.Errorf("included error %v", err)
 	}
 	// --allow-parents lets the Drawfile write one level up
-	up := filepath.Join(dir, "sub", "up.Drawfile")
+	up := filepath.Join(dir, "sub", "up.dro")
 	if err := os.MkdirAll(filepath.Dir(up), 0o750); err != nil {
 		t.Fatal(err)
 	}
@@ -238,5 +238,40 @@ func TestFonts(t *testing.T) {
 	}
 	if _, err := run(t, nil, "draw", "text", "--point", "0,0", "--text", "M", "--font", "Helvetica", "-i", img, "-o", img); err == nil || !strings.Contains(err.Error(), "no font named") {
 		t.Errorf("--font Helvetica: %v", err)
+	}
+}
+
+// Without a name, raphael run runs the only *.dro in the current directory
+// (D-17).
+func TestRunTheOnlyDrawfile(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	if _, err := run(t, nil, "run"); err == nil || !strings.Contains(err.Error(), "no Drawfile (*.dro) here") {
+		t.Errorf("none: %v", err)
+	}
+	// a plain Drawfile is not found
+	if err := os.WriteFile("Drawfile", []byte("NEW LAYER A (size: 4,4)\nWRITE TO old.png\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(t, nil, "run"); err == nil {
+		t.Error("./Drawfile was run")
+	}
+	if err := os.WriteFile("a.dro", []byte("NEW LAYER A (size: 4,4)\nWRITE TO a.png\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(t, nil, "run"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat("a.png"); err != nil {
+		t.Error(err)
+	}
+	if err := os.WriteFile("b.dro", []byte("NEW LAYER A (size: 4,4)\nWRITE TO b.png\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(t, nil, "run"); err == nil || !strings.Contains(err.Error(), "2 Drawfiles here (a.dro, b.dro): name one") {
+		t.Errorf("two: %v", err)
+	}
+	if _, err := run(t, nil, "run", "b.dro"); err != nil {
+		t.Errorf("named: %v", err)
 	}
 }

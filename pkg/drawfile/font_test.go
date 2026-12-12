@@ -30,7 +30,7 @@ func TestLoadFont(t *testing.T) {
 		}
 		return out.Bytes()
 	}
-	byName := draw("load from economica.ttf as My Font\nNEW LAYER Base (size: 80,40; fill: #FFF)\nDRAW text (point: 0,0; text: Hi; font: My Font; font-size: 30)\nWRITE TO stdout")
+	byName := draw("load font \"My Font\" from economica.ttf\nNEW LAYER Base (size: 80,40; fill: #FFF)\nDRAW text (point: 0,0; text: Hi; font: My Font; font-size: 30)\nWRITE TO stdout")
 	byPath := draw("NEW LAYER Base (size: 80,40; fill: #FFF)\nDRAW text (point: 0,0; text: Hi; font: economica.ttf; font-size: 30)\nWRITE TO stdout")
 	if !bytes.Equal(byName, byPath) {
 		t.Error("the named font draws differently from its file")
@@ -40,12 +40,14 @@ func TestLoadFont(t *testing.T) {
 	}
 	// at the check
 	for src, want := range map[string]string{
-		"LOAD FROM economica.ttf AS a\nLOAD FROM economica.ttf AS a\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":             "2: LOAD FROM economica.ttf AS a: the font a is loaded twice",
-		"LOAD FROM economica.ttf AS go-bold\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":                                     "go-bold is a built-in font",
-		"LOAD FROM\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":                                                              `LOAD FROM <file> [AS <name>]`,
-		"LOAD FROM economica.ttf AS a (size: 1,1)\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":                               `LOAD FROM <file> [AS <name>]`,
-		"LOAD FROM economica.ttf AS\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":                                             "a font name",
-		"NEW LAYER Base (size: 4,4)\nDRAW text (point: 0,0; text: x; font: a)\nLOAD FROM economica.ttf AS a\nWRITE TO a.png": "",
+		"LOAD FONT a FROM economica.ttf\nLOAD FONT a FROM economica.ttf\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":                      "2: LOAD FONT: the font a is loaded twice",
+		"LOAD FONT go-bold FROM economica.ttf\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":                                                "go-bold is a built-in font",
+		"LOAD FONT FROM\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":                                                                      `LOAD FONT [<name>] FROM <file>`,
+		"LOAD FONT a FROM economica.ttf (size: 1,1)\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":                                          `LOAD FONT [<name>] FROM <file>`,
+		"LOAD FONT a economica.ttf\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":                                                           "LOAD FONT [<name>] FROM <file>",
+		"LOAD FROM economica.ttf\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":                                                             "LOAD FONT [<name>] FROM <file>",
+		"LOAD FONT \"My Font\" FROM economica.ttf\nLOAD FONT \"my  font\" FROM economica.ttf\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png": "the font my  font is loaded twice",
+		"NEW LAYER Base (size: 4,4)\nDRAW text (point: 0,0; text: x; font: a)\nLOAD FONT a FROM economica.ttf\nWRITE TO a.png":            "",
 	} {
 		_, prog, err := compileIn(t, files, src)
 		if want == "" {
@@ -63,9 +65,9 @@ func TestLoadFont(t *testing.T) {
 	}
 	// at the run
 	for src, want := range map[string]string{
-		"LOAD FROM bad.ttf AS a\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":     "1: LOAD FROM bad.ttf AS a: font bad.ttf",
-		"LOAD FROM missing.ttf AS a\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png": "missing.ttf",
-		"LOAD FROM ../x.ttf AS a\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":    "outside the Drawfile's directory",
+		"LOAD FONT a FROM bad.ttf\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":     "1: LOAD FONT: font bad.ttf",
+		"LOAD FONT a FROM missing.ttf\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png": "missing.ttf",
+		"LOAD FONT a FROM ../x.ttf\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":    "outside the Drawfile's directory",
 	} {
 		_, prog, err := compileIn(t, files, src)
 		if err != nil {
@@ -78,7 +80,7 @@ func TestLoadFont(t *testing.T) {
 }
 
 // AC-15: a font by its family name, without LOAD, from the fonts directory
-// next to the Drawfile or a --font-dir; LOAD FROM without a name.
+// next to the Drawfile or a --font-dir; LOAD FONT without a name.
 func TestFontsByName(t *testing.T) {
 	regular, err := os.ReadFile("../../_test/Economica/Economica-Regular.ttf")
 	if err != nil {
@@ -146,8 +148,8 @@ func TestFontsByName(t *testing.T) {
 			}
 			o.FontDirs = []string{d}
 		}, text("Economica Bold"), want},
-		"LOAD FROM without a name": {map[string]string{"b.ttf": string(bold)}, nil, "LOAD FROM b.ttf\n" + text("economica bold"), want},
-		"a loaded name wins":       {map[string]string{"fonts/r.ttf": string(regular), "b.ttf": string(bold)}, nil, "LOAD FROM b.ttf AS Economica\n" + text("Economica"), want},
+		"LOAD FONT without a name": {map[string]string{"b.ttf": string(bold)}, nil, "LOAD FONT FROM b.ttf\n" + text("economica bold"), want},
+		"a loaded name wins":       {map[string]string{"fonts/r.ttf": string(regular), "b.ttf": string(bold)}, nil, "LOAD FONT Economica FROM b.ttf\n" + text("Economica"), want},
 	} {
 		got, err := draw(c.files, c.opts, c.src)
 		if err != nil {
@@ -159,10 +161,10 @@ func TestFontsByName(t *testing.T) {
 	if _, err := draw(nil, nil, text("Helvetica")); err == nil || !strings.Contains(err.Error(), `no font named "Helvetica"`) {
 		t.Errorf("an unknown font: %v", err)
 	}
-	if _, err := draw(map[string]string{"b.ttf": string(bold)}, nil, "LOAD FROM b.ttf\nLOAD FROM b.ttf"); err == nil || !strings.Contains(err.Error(), "loaded twice") {
+	if _, err := draw(map[string]string{"b.ttf": string(bold)}, nil, "LOAD FONT FROM b.ttf\nLOAD FONT FROM b.ttf"); err == nil || !strings.Contains(err.Error(), "loaded twice") {
 		t.Errorf("a font loaded twice without a name: %v", err)
 	}
-	if _, err := draw(map[string]string{"x.ttf": "not a font"}, nil, "LOAD FROM x.ttf"); err == nil || !strings.Contains(err.Error(), "x.ttf") {
+	if _, err := draw(map[string]string{"x.ttf": "not a font"}, nil, "LOAD FONT FROM x.ttf"); err == nil || !strings.Contains(err.Error(), "x.ttf") {
 		t.Errorf("a bad file: %v", err)
 	}
 }

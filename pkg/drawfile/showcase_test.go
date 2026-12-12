@@ -10,10 +10,10 @@ import (
 	"github.com/dihedron/raphael/pkg/document"
 )
 
-// _test/showcase.Drawfile holds every construct, and runs.
+// _test/showcase.dro holds every construct, and runs.
 func TestShowcase(t *testing.T) {
 	src := ""
-	for _, name := range []string{"showcase.Drawfile", "showcase-style.Drawfile"} {
+	for _, name := range []string{"showcase.dro", "showcase-style.dro"} {
 		data, err := os.ReadFile(filepath.Join("../../_test", name)) //nolint:gosec // a test file
 		if err != nil {
 			t.Fatal(err)
@@ -35,13 +35,13 @@ func TestShowcase(t *testing.T) {
 			t.Errorf("the showcase has no %s LAYER", verb)
 		}
 	}
-	for _, s := range []string{"ARG photo", "INCLUDE", "SET default", "LOAD FROM", " AS ", "WRITE TO stdout", "WRITE TO ${", "\\$", "linear ", "radial ", "conic ", "%"} {
+	for _, s := range []string{"ARG photo", "INCLUDE", "SET default", "LOAD FONT FROM", "LOAD FONT Caption FROM", "WRITE TO stdout", "WRITE TO ${", "\\$", "linear ", "radial ", "conic ", "%"} {
 		if !strings.Contains(src, s) {
 			t.Errorf("the showcase has no %q", s)
 		}
 	}
 
-	f, err := os.Open("../../_test/showcase.Drawfile")
+	f, err := os.Open("../../_test/showcase.dro")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -105,7 +105,7 @@ var drawfileOnly = []struct {
 }{
 	{"INCLUDE <file>", "Put the instructions of another Drawfile here.", &struct{}{}, nil},
 	{"SET default (...)", "Give defaults to the parameters of the `DRAW`, `MASK` and `CROP` lines that follow; it may come before the first layer.", &struct{}{}, nil},
-	{"LOAD FROM <file> [AS <name>]", "Load a font file, by the names in it or under the name after `AS`, for the `font` of `DRAW text`, `MASK text` and `CROP text`; it may come before the first layer.", &struct{}{}, nil},
+	{"LOAD FONT [<name>] FROM <file>", "Load a font file, by the names in it or under the name given, for the `font` of `DRAW text`, `MASK text` and `CROP text`; it may come before the first layer.", &struct{}{}, nil},
 	{"NEW LAYER <name> (...)", "Add a layer right above the active one, and make it active; the first sets the canvas, with `size`.", &ops.NewLayer{}, nil},
 	{"NEW LAYER <name> FROM <file> (...)", "Add a layer holding an image file (`stdin`: standard input) right above the active one, and make it active; the first takes the image's size.", &ops.LayerFrom{}, []string{"path"}},
 	{"DUPLICATE LAYER [<name>] AS <new> (...)", "Put a copy of the layer right above it, and make it active.", &ops.DuplicateLayer{}, nil},
@@ -210,7 +210,7 @@ func TestComplete(t *testing.T) {
 			t.Errorf("the manual does not describe the filter %s", f.Name)
 		}
 	}
-	for _, in := range []string{"ARG", "WRITE TO", "INCLUDE", "SET default", "LOAD FROM", "NEW LAYER", "DUPLICATE LAYER", "PICK LAYER", "STACK LAYER", "SET LAYER", "RENAME LAYER", "HIDE LAYER", "SHOW LAYER", "DELETE LAYER", "MERGE LAYER", "FLATTEN", "DRAW", "MASK", "CROP", "APPLY"} {
+	for _, in := range []string{"ARG", "WRITE TO", "INCLUDE", "SET default", "LOAD FONT", "NEW LAYER", "DUPLICATE LAYER", "PICK LAYER", "STACK LAYER", "SET LAYER", "RENAME LAYER", "HIDE LAYER", "SHOW LAYER", "DELETE LAYER", "MERGE LAYER", "FLATTEN", "DRAW", "MASK", "CROP", "APPLY"} {
 		if !strings.Contains(guide, "`"+in) {
 			t.Errorf("the manual does not describe %s", in)
 		}
