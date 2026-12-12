@@ -9,7 +9,6 @@ import (
 	"github.com/anthonynsimon/bild/transform"
 	"github.com/dihedron/raphael/pkg/document"
 	"github.com/dihedron/raphael/pkg/value"
-	"github.com/gogpu/gg"
 	"golang.org/x/image/draw"
 	"golang.org/x/image/math/f64"
 )
@@ -96,11 +95,7 @@ func (o *NewLayer) Apply(d *document.Document) error {
 	if err := d.Insert(l, d.Index(d.Active())); err != nil || o.Fill.None() {
 		return err
 	}
-	return d.Draw(func(dc *gg.Context) error {
-		dc.SetFillBrush(o.Fill.Brush(w, h, 1))
-		dc.DrawRectangle(0, 0, float64(w), float64(h))
-		return dc.Fill()
-	})
+	return fill(d, l, o.Fill)
 }
 
 // LayerFrom adds a layer holding an image file right above the active one:

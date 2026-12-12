@@ -82,9 +82,18 @@ func (o *Canvas) New(l document.Limits) (*document.Document, error) {
 	if o.Fill.None() {
 		return d, nil
 	}
+	return d, fill(d, d.Active(), o.Fill)
+}
+
+// fill paints the whole of a layer; a colour is set exactly (B-9).
+func fill(d *document.Document, l *document.Layer, p value.Paint) error {
+	if p.Kind == value.Solid {
+		document.Fill(l, p.Colour.NRGBA())
+		return nil
+	}
 	w, h := d.Size()
-	return d, d.Draw(func(dc *gg.Context) error {
-		dc.SetFillBrush(o.Fill.Brush(w, h, 1))
+	return d.DrawOn(l, func(dc *gg.Context) error {
+		dc.SetFillBrush(p.Brush(w, h, 1))
 		dc.DrawRectangle(0, 0, float64(w), float64(h))
 		return dc.Fill()
 	})

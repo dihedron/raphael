@@ -6,11 +6,13 @@ import (
 	"bytes"
 	"fmt"
 	"image"
+	"image/color"
 	"image/draw"
 	_ "image/gif"  // decoder
 	_ "image/jpeg" // decoder
 	_ "image/png"  // decoder
 	"io"
+	"math"
 	"os"
 
 	"github.com/gogpu/gg"
@@ -113,15 +115,46 @@ func (d *Document) Size() (w, h int) {
 
 // Draw runs fn with a gg context over the active layer, then keeps what it
 // drew.
-func (d *Document) Draw(fn func(dc *gg.Context) error) error {
-	top := d.Active()
-	dc := gg.NewContextForImage(top.Image)
+func (d *Document) Draw(fn func(dc *gg.Context) error) error { return d.DrawOn(d.Active(), fn) }
+
+// DrawOn runs fn on a blank gg context of the layer's size, then composites
+// what it drew over the layer: gg keeps 8-bit premultiplied pixels, so
+// drawing on the layer itself would round every half-transparent pixel of it
+// at each step (B-9).
+func (d *Document) DrawOn(l *Layer, fn func(dc *gg.Context) error) error {
+	b := l.Image.Bounds()
+	dc := gg.NewContext(b.Dx(), b.Dy())
 	defer func() { _ = dc.Close() }()
 	if err := fn(dc); err != nil {
 		return err
 	}
-	top.Image = ToNRGBA(dc.Image())
+	over(l.Image, dc.Image().(*image.RGBA))
 	return nil
+}
+
+// over composites src (premultiplied, of dst's size) over dst (straight
+// alpha), source-over, without rounding src to straight 8 bits first; the
+// pixels src leaves transparent are not touched.
+func over(dst *image.NRGBA, src *image.RGBA) {
+	for i := 0; i+3 < len(dst.Pix) && i+3 < len(src.Pix); i += 4 {
+		if src.Pix[i+3] == 0 {
+			continue
+		}
+		as := float64(src.Pix[i+3]) / 255
+		ab := float64(dst.Pix[i+3]) / 255 * (1 - as)
+		ao := as + ab
+		for k := range 3 {
+			dst.Pix[i+k] = uint8(min(255, math.Round((float64(src.Pix[i+k])+float64(dst.Pix[i+k])*ab)/ao)))
+		}
+		dst.Pix[i+3] = uint8(math.Round(ao * 255))
+	}
+}
+
+// Fill sets every pixel of l to c, exactly.
+func Fill(l *Layer, c color.NRGBA) {
+	for i := 0; i < len(l.Image.Pix); i += 4 {
+		l.Image.Pix[i], l.Image.Pix[i+1], l.Image.Pix[i+2], l.Image.Pix[i+3] = c.R, c.G, c.B, c.A
+	}
 }
 
 // Transform replaces every layer with fn of it; the new size, the same for

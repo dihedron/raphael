@@ -6,6 +6,7 @@ package value
 import (
 	"errors"
 	"fmt"
+	"image/color"
 	"math"
 	"strconv"
 	"strings"
@@ -168,6 +169,12 @@ func (c *Colour) UnmarshalFlag(s string) error {
 	}
 	*c = Colour(parsed)
 	return nil
+}
+
+// NRGBA gives the colour in 8 bits, straight alpha.
+func (c Colour) NRGBA() color.NRGBA {
+	b := func(v float64) uint8 { return uint8(math.Round(v * 255)) }
+	return color.NRGBA{b(c.R), b(c.G), b(c.B), b(c.A)}
 }
 
 // MarshalFlag gives #RRGGBBAA.
