@@ -11,21 +11,25 @@ Raphael draws shapes, text and images onto a picture, transforms it, and compose
 
 ## Status
 
-Version **2.2.0**.
+Version **3.0.0**.
 
-New in 2.2.0:
+New in 3.0.0:
 
-- **`INCLUDE <file>`** puts the instructions of another Drawfile where it stands (at most 8 deep).
-- **`--allow-parents N`** lets a Drawfile's paths climb up to N directories with `..`.
-- **Fonts by name:** `font: DejaVu Sans Bold` finds a font in `--font-dir`, `RAPHAEL_FONT_DIRS`, `fonts/` next to the Drawfile and, with `--system-fonts`, the system's fonts; `raphael fonts` lists them. `LOAD FONT [<name>] FROM <file>` loads one from elsewhere.
-- **`SET default (...)`** gives defaults (font, size, fill, stroke, ...) to the `DRAW`, `MASK` and `CROP` lines that follow.
-- **One manual**, in the Aldine theme on A4, with Raphael's self-portrait as the logo; `_test/showcase.dro` uses every construct.
+- **Named layers and an active one:** every layer has a name; `NEW LAYER <name> [FROM <file>]`, `DUPLICATE`, `PICK`, `STACK`, `SET`, `RENAME`, `HIDE`, `SHOW`, `DELETE` and `MERGE LAYER [<name>] [ONTO <other>]` act on it, and `DRAW`, `MASK` and `APPLY` act on the active layer. `FLATTEN` merges the visible layers. The check follows every layer before anything runs: at a `WRITE` and at the end, exactly one layer may be visible.
+- **`CROP` acts on every layer**, and `CROP ... (invert: true)` clears the inside of the shape.
+- **Drawfiles are `*.dro` files**, so a directory can hold several; `raphael run` without a name runs the only one.
+- **`LOAD FONT [<name>] FROM <file>`**, written like the layers.
+- **TIFF and WebP**, read and written; WebP is written lossless.
+- **Syntax colouring in VS Code**: [`editors/vscode`](editors/vscode/README.md), installed by hand.
 
-Before upgrading: the Go API of `pkg/drawfile` changed (`Options.Warn` takes the file; `Instruction` and `Error` carry `File`); the command line and the Drawfiles of 2.1.0 work as before.
+Before upgrading: the Drawfiles of 2.x need changes. `FROM`, `LAYER`, `LOAD <file>`, `DUPLICATE`, `LOWER`, `RAISE`, `DROP` and `SET layer` are gone, with no aliases: the first layer is `NEW LAYER <name> (size: ...)` or `NEW LAYER <name> FROM <file>`, an image on its own layer is `NEW LAYER <name> FROM <file>`, and layers left visible at a `WRITE` are an error, no longer a warning. `LOAD FROM <file> [AS <name>]` is `LOAD FONT [<name>] FROM <file>`. A file called `Drawfile` is no longer found without its name: rename it to `<something>.dro`. The command line is unchanged, apart from `run`. Go API: `pkg/document` has named layers and `Active()` in place of the stack methods (`Top`, `Push`, `Merge`, `Lower`, `Raise`, `Drop`, ...), `pkg/ops` loses `Load`, `Layer` and `Merge`, and `drawfile.Options.Warn` is gone.
 
 Known limits (items of `.specs/raphael-backlog.md`):
 
 - Blurs and feathers fade slightly (by about 2/255) near the edge of the canvas (B-8).
+- Half-transparent colours drift by about 2/255 each time a step draws on them (B-9).
+- The radius of `unsharp` allows five times the cost of the largest blur (B-7).
+- WebP is written lossless only.
 
 See 2.0.0's release notes for the move from 1.x.
 
