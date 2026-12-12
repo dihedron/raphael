@@ -23,10 +23,10 @@ New in 2.2.0:
 
 Before upgrading: the Go API of `pkg/drawfile` changed (`Options.Warn` takes the file; `Instruction` and `Error` carry `File`); the command line and the Drawfiles of 2.1.0 work as before.
 
-Known limits (open issues of `.specs/raphael-drawfile.md`):
+Known limits (items of `.specs/raphael-backlog.md`):
 
-- Output only in PNG, JPEG, GIF and BMP (OI-8).
-- Blurs and feathers fade slightly (by about 2/255) near the edge of the canvas.
+- Output only in PNG, JPEG, GIF and BMP (B-2 to B-4).
+- Blurs and feathers fade slightly (by about 2/255) near the edge of the canvas (B-8).
 
 See 2.0.0's release notes for the move from 1.x.
 
