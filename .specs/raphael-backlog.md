@@ -1,0 +1,15 @@
+# raphael - backlog
+
+- **Status:** Started on 2026-12-12, asked by the owner: the work not yet done, from the open issues of the specifications and what was found while building. An item is numbered `B-n` once and keeps its number; a done item says where it was done and stays, so the numbers in README.md's Status section still lead somewhere.
+- **How to use it:** a new item goes at the end; an item that is taken up gets its design in a specification (`.specs/`), which names it, before code (AGENTS.md rule 2). README.md's known limits name their item.
+
+## Open
+
+- **B-1 Release v3.0.0.** Named layers (spec 1.0.0), `*.dro` and `LOAD FONT` (1.1.0) and the VS Code grammar (1.2.0) are on `main` but not released. Before tagging: README.md's Status section (rule 17: "New in 3.0.0", "Before upgrading" for the Drawfiles of 2.x, the known limits with their numbers) and the manual's PDF (rule 12).
+- **B-2 TIFF, read and written.** `golang.org/x/image/tiff`, already a dependency, decodes and encodes: register the decoder (`pkg/document/document.go`), add `.tif` and `.tiff` to the encoders (`pkg/document/encode.go`), with `compression` among the `WRITE` parameters (none or deflate). Was part of OI-8 of `raphael-drawfile.md`.
+- **B-3 WebP, read.** `golang.org/x/image/webp`, already a dependency, decodes lossy and lossless WebP: register the decoder, so `NEW LAYER x FROM a.webp`, `DRAW image` and `--input` read it. Was part of OI-8.
+- **B-4 WebP, written.** `golang.org/x/image` has no WebP encoder. A new dependency, either pure Go (the ones known write lossless WebP only) or libwebp through cgo, which breaks the plain cross-compiled builds for macOS and Windows. Which, and is lossless enough? Needs the owner's choice (rule 8 on new dependencies). Was part of OI-8.
+- **B-5 A language server.** `raphael lsp`, over the standard streams: the checker's errors as diagnostics while typing, completion of keywords, objects, parameters, layer and `ARG` names, hover with the parameter's description, go to the `ARG` or the `INCLUDE`d file; semantic tokens would also colour unquoted layer names and `ARG` defaults, which the grammar cannot (D-19). Its own JSON-RPC or a protocol library (a new dependency)? About 5 days for the diagnostics and completion, 10 with the rest. Was OI-11.
+- **B-6 A published VS Code extension.** `editors/vscode` with a client for B-5 (about 100 lines of TypeScript), on the VS Code Marketplace and Open VSX: does it find `raphael` on the `PATH` or bundle it for each platform? Was OI-12.
+- **B-7 The radius of `unsharp` escapes the blur limit.** `unsharp` blurs with a Gaussian of `5 × radius` (sigma √(10 × radius)), so the limit of 250 on its radius allows the cost of a 1250 blur, five times what T-2 of `raphael-drawfile.md` measured. Cap the radius of `unsharp` at 50, or count `5 × radius` against the limit.
+- **B-8 Blurs fade near the edge.** Blurs, feathers and shadows lose about 2/255 near the edge of the canvas (the edge is read as transparent). Known limit of 2.2.0.

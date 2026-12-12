@@ -58,4 +58,4 @@ Since `v2.0.0` the command line is `raphael <action> <object>`, and `raphael run
 
 ## 4. Open issues
 
-- **OI-1** Should there be a limit on the pixels of an input or a canvas (for example 100 megapixels), checked with `image.DecodeConfig` before decoding? Not needed for one local user; needed if `raphael` ever runs behind a service.
+- **OI-1** Should there be a limit on the pixels of an input or a canvas (for example 100 megapixels), checked with `image.DecodeConfig` before decoding? Not needed for one local user; needed if `raphael` ever runs behind a service. Answered by T-2 of `raphael-drawfile.md` (`--max-pixels`).
