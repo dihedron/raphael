@@ -110,13 +110,16 @@ func TestCommands(t *testing.T) {
 	if _, err := run(t, []byte(half), "show", "pixel", "--point", "9,9"); err == nil {
 		t.Error("a pixel outside the image was shown")
 	}
-	for _, name := range []string{"a.jpg", "a.gif", "a.bmp"} {
+	for _, name := range []string{"a.jpg", "a.gif", "a.bmp", "a.tif", "a.webp"} {
 		if _, err := run(t, nil, "draw", "canvas", "--size", "4,4", "-o", filepath.Join(dir, name)); err != nil {
 			t.Errorf("%s: %v", name, err)
 		}
+		if msg, err := run(t, nil, "show", "size", "-i", filepath.Join(dir, name)); err != nil || msg != "4x4\n" {
+			t.Errorf("%s read back: %q %v", name, msg, err)
+		}
 	}
 	for _, args := range [][]string{
-		{"draw", "canvas", "--size", "4,4", "-o", filepath.Join(dir, "a.tiff")},
+		{"draw", "canvas", "--size", "4,4", "-o", filepath.Join(dir, "a.xcf")},
 		{"draw", "canvas", "--size", "4,4", "-o", filepath.Join(dir, "no", "a.png")},
 		{"draw", "canvas", "--size", "50%,4"},
 		{"draw", "rectangle", "--size", "1,1", "-i", filepath.Join(dir, "missing.png")},

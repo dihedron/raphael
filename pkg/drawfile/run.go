@@ -178,7 +178,7 @@ func parse(p *flags.Parser, params []Param) error {
 
 // writeParams are the parameters of WRITE.
 type writeParams struct {
-	Format  string `long:"format" choice:"png" choice:"jpeg" choice:"gif" choice:"bmp"`
+	Format  string `long:"format" choice:"png" choice:"jpeg" choice:"gif" choice:"bmp" choice:"tiff" choice:"webp"`
 	Quality int    `long:"quality" default:"90"`
 }
 

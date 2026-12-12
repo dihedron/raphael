@@ -3,6 +3,7 @@ module github.com/dihedron/raphael
 go 1.27.5
 
 require (
+	github.com/HugoSmits86/nativewebp v1.3.0
 	github.com/anthonynsimon/bild v0.17.1
 	github.com/gogpu/gg v0.52.9
 	github.com/jessevdk/go-flags v1.6.1

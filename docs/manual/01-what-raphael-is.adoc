@@ -15,7 +15,7 @@ Its goals, in order:
 . _Correct compositing._ Layers merge by the W3C's formulas, on straight alpha, tested against values worked out by hand.
 . _One static program_, the same on Linux, macOS and Windows, with its fonts built in.
 
-Out of scope: vector output, a graphical interface, animation, colour management (images are taken as sRGB), and formats beyond PNG, JPEG, GIF and BMP.
+Out of scope: vector output, a graphical interface, animation, colour management (images are taken as sRGB), lossy WebP output, and formats beyond PNG, JPEG, GIF, BMP, TIFF and WebP.
 
 === What you need
 

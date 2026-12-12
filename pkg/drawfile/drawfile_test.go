@@ -261,7 +261,7 @@ func TestCheckErrors(t *testing.T) {
 		"ARG a\nARG a": "declared twice",
 		"ARG 1a":       "invalid argument name",
 		"NEW LAYER Base (size: 4,4)\nWRITE TO stdout\nWRITE TO stdout":                      "WRITE TO stdout appears twice",
-		"NEW LAYER Base (size: 4,4)\nWRITE TO a.tiff":                                       "unsupported output file type",
+		"NEW LAYER Base (size: 4,4)\nWRITE TO a.xcf":                                        "unsupported output file type",
 		"NEW LAYER Base (size: 4,4)\nWRITE TO a.png (format: png)":                          "comes from its extension",
 		"NEW LAYER Base (size: 4,4)\nWRITE a.png":                                           "WRITE TO <file>",
 		"NEW LAYER Base (size: 4,4)\nROTATE image (angle: 1; resize: yes)\nWRITE TO a.png":  "true or false",
