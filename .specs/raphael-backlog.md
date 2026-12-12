@@ -15,3 +15,4 @@
 - **B-2, B-3, B-4** TIFF and WebP, read and written, WebP written lossless only (`raphael-drawfile.md` 1.3.0, D-20). Lossy WebP is not written.
 - **B-1** Release v3.0.0, on 2026-12-12: named layers, `*.dro`, `LOAD FONT`, the VS Code grammar, TIFF and WebP.
 - **B-9** Half-transparent colours no longer drift, and edges are anti-aliased (`raphael-drawfile.md` 1.4.0, D-21).
+- **B-10** Release v3.1.0, on 2026-12-12: B-9 (drawing keeps half-transparent pixels, anti-aliased edges) and shell completions (`raphael-drawfile.md` 1.5.0, D-22).

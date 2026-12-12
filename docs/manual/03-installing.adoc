@@ -43,10 +43,10 @@ Download the checksums file of the same release, and check the file against it:
 
 [source,bash]
 ----
-sha256sum --ignore-missing --check raphael_2.1.0_checksums.txt
+sha256sum --ignore-missing --check raphael_3.1.0_checksums.txt
 ----
 
-On macOS, `+shasum -a 256 --ignore-missing --check raphael_2.1.0_checksums.txt+`; on Windows, in PowerShell, compare `+Get-FileHash raphael_2.1.0_Windows_x86_64v1.zip+` with the line of the checksums file.
+On macOS, `+shasum -a 256 --ignore-missing --check raphael_3.1.0_checksums.txt+`; on Windows, in PowerShell, compare `+Get-FileHash raphael_3.1.0_Windows_x86_64v1.zip+` with the line of the checksums file.
 
 === Linux packages
 
@@ -54,20 +54,20 @@ As root:
 
 [source,bash]
 ----
-dpkg -i raphael_2.1.0_linux_amd64.deb        # Debian, Ubuntu
-rpm -i raphael_2.1.0_linux_amd64.rpm         # Fedora, RHEL, SUSE
-apk add --allow-untrusted raphael_2.1.0_linux_amd64.apk   # Alpine
+dpkg -i raphael_3.1.0_linux_amd64.deb        # Debian, Ubuntu
+rpm -i raphael_3.1.0_linux_amd64.rpm         # Fedora, RHEL, SUSE
+apk add --allow-untrusted raphael_3.1.0_linux_amd64.apk   # Alpine
 ----
 
-The packages install `/usr/bin/raphael` and nothing else: no service, no configuration file, no user. The packages are not signed; check them against the checksums file first (<<checking-the-download>>). `apk` needs `--allow-untrusted` for the same reason.
+The packages install `/usr/bin/raphael` and the completion scripts of bash, zsh and fish (<<shell-completion>>), and nothing else: no service, no configuration file, no user. The packages are not signed; check them against the checksums file first (<<checking-the-download>>). `apk` needs `--allow-untrusted` for the same reason.
 
 === Archives
 
-Each archive holds the program, the licence and the README. On Linux and macOS:
+Each archive holds the program, the licence, the README and the completion scripts (`completions/`). On Linux and macOS:
 
 [source,bash]
 ----
-tar -xzf raphael_2.1.0_Linux_x86_64v1.tar.gz raphael
+tar -xzf raphael_3.1.0_Linux_x86_64v1.tar.gz raphael
 sudo install -m 0755 raphael /usr/local/bin/raphael
 ----
 
@@ -84,9 +84,23 @@ The options are the same on every system, `--name` included: Windows' `/name` st
 
 raphael keeps no state: upgrading replaces the program, removing it leaves nothing behind.
 
+[[shell-completion]]
+=== Shell completion
+
+Tab completes commands, objects and options (`raphael draw ci` gives `circle`, `raphael mask circle --ra` gives `--radius`), and file names elsewhere. The Linux packages set it up for bash, zsh and fish. Otherwise, write the script of your shell where it looks for one; `raphael completion <shell>` prints it, and the archives hold the four in `completions/`:
+
+[source,bash]
+----
+raphael completion bash > ~/.local/share/bash-completion/completions/raphael
+raphael completion zsh > "${fpath[1]}/_raphael"     # a directory of $fpath
+raphael completion fish > ~/.config/fish/completions/raphael.fish
+----
+
+In PowerShell, add `raphael completion powershell | Out-String | Invoke-Expression` to your `$PROFILE`. The scripts are fixed text: Tab never runs raphael, so a script made by one version lists that version's commands.
+
 === Upgrading
 
-Install the new package or archive over the old one, as above (`dpkg -i`, `rpm -U`, `apk add`, or the new file in place of the old). Read the release notes first: the _Before upgrading_ section of the README of the release lists the changes that need a change in your commands or Drawfiles. Version 2.0.0 changed the command line (`raphael <action> <object>`); later 2.x versions only add.
+Install the new package or archive over the old one, as above (`dpkg -i`, `rpm -U`, `apk add`, or the new file in place of the old). Read the release notes first: the _Before upgrading_ section of the README of the release lists the changes that need a change in your commands or Drawfiles. Version 2.0.0 changed the command line (`raphael <action> <object>`); later 2.x versions only add. Version 3.0.0 changed the Drawfile's layer instructions and its file name (`*.dro`); 3.1.0 only adds, but draws the edges of shapes anti-aliased.
 
 === Removing
 

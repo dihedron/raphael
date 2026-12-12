@@ -2113,6 +2113,12 @@ List the fonts found by name.
 |+Look among the system's fonts too (also RAPHAEL_SYSTEM_FONTS=true)+
 |===
 
+==== `raphael completion` · `COMPLETION`
+
+Print the completion script of a shell: bash, fish, powershell or zsh.
+
+No parameters.
+
 ==== `raphael version`
 
 Show the version and exit.
