@@ -9,9 +9,9 @@
 - **B-6 A published VS Code extension.** `editors/vscode` with a client for B-5 (about 100 lines of TypeScript), on the VS Code Marketplace and Open VSX: does it find `raphael` on the `PATH` or bundle it for each platform? Was OI-12.
 - **B-7 The radius of `unsharp` escapes the blur limit.** `unsharp` blurs with a Gaussian of `5 × radius` (sigma √(10 × radius)), so the limit of 250 on its radius allows the cost of a 1250 blur, five times what T-2 of `raphael-drawfile.md` measured. Cap the radius of `unsharp` at 50, or count `5 × radius` against the limit.
 - **B-8 Blurs fade near the edge.** Blurs, feathers and shadows lose about 2/255 near the edge of the canvas (the edge is read as transparent). Known limit of 2.2.0.
-- **B-9 Half-transparent colours drift.** `draw canvas --fill "#3366FF80"` writes `#3165FF80`, and a `draw circle` on that image, away from the circle, gives `#2F63FF80`: each step that draws on a half-transparent pixel loses about 2/255 of its colour (premultiplied alpha rounded, probably in `gg`'s context). Found on 2026-12-12 while checking TIFF and WebP, which are lossless (the same pixel as PNG).
 
 ## Done
 
 - **B-2, B-3, B-4** TIFF and WebP, read and written, WebP written lossless only (`raphael-drawfile.md` 1.3.0, D-20). Lossy WebP is not written.
 - **B-1** Release v3.0.0, on 2026-12-12: named layers, `*.dro`, `LOAD FONT`, the VS Code grammar, TIFF and WebP.
+- **B-9** Half-transparent colours no longer drift, and edges are anti-aliased (`raphael-drawfile.md` 1.4.0, D-21).

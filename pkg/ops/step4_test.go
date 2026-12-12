@@ -24,7 +24,7 @@ func TestNewShapes(t *testing.T) {
 		{&DrawPolygon{}, []string{"--points=0,0 40,0 20,40", "--fill=#F00"}, image.Pt(3, 35), white},
 		{&DrawRegularPolygon{}, []string{"--point=20,20", "--radius=18", "--sides=4", "--fill=#F00"}, image.Pt(20, 5), red},
 		{&DrawRegularPolygon{}, []string{"--point=20,20", "--radius=18", "--sides=4", "--fill=#F00"}, image.Pt(5, 5), white},
-		{&DrawStar{}, []string{"--point=20,20", "--points=5", "--radius=19,6", "--fill=#F00"}, image.Pt(20, 3), red},
+		{&DrawStar{}, []string{"--point=20,20", "--points=5", "--radius=19,6", "--fill=#F00"}, image.Pt(20, 6), red},
 		{&DrawStar{}, []string{"--point=20,20", "--points=5", "--radius=19,6", "--fill=#F00"}, image.Pt(20, 20), red},
 		{&DrawStar{}, []string{"--point=20,20", "--points=5", "--radius=19,6", "--fill=#F00"}, image.Pt(12, 8), white},
 		{&DrawSector{}, []string{"--point=20,20", "--radius=15", "--range=0,90", "--fill=#F00"}, image.Pt(26, 26), red},

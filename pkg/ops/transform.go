@@ -132,18 +132,13 @@ func (o *ExtendImage) Apply(d *document.Document) error {
 	if !o.Fill.Set() || o.Fill.None() {
 		return nil
 	}
-	base := d.Layers[0]
-	dc := gg.NewContextForImage(base.Image)
-	defer func() { _ = dc.Close() }()
-	dc.SetFillBrush(o.Fill.Brush(nw, nh, 1))
-	fw, fh := float64(nw), float64(nh)
-	dc.DrawRectangle(0, 0, fw, float64(top))
-	dc.DrawRectangle(0, float64(top+h), fw, fh-float64(top+h))
-	dc.DrawRectangle(0, float64(top), float64(left), float64(h))
-	dc.DrawRectangle(float64(left+w), float64(top), fw-float64(left+w), float64(h))
-	if err := dc.Fill(); err != nil {
-		return err
-	}
-	base.Image = document.ToNRGBA(dc.Image())
-	return nil
+	return d.DrawOn(d.Layers[0], func(dc *gg.Context) error {
+		dc.SetFillBrush(o.Fill.Brush(nw, nh, 1))
+		fw, fh := float64(nw), float64(nh)
+		dc.DrawRectangle(0, 0, fw, float64(top))
+		dc.DrawRectangle(0, float64(top+h), fw, fh-float64(top+h))
+		dc.DrawRectangle(0, float64(top), float64(left), float64(h))
+		dc.DrawRectangle(float64(left+w), float64(top), fw-float64(left+w), float64(h))
+		return dc.Fill()
+	})
 }

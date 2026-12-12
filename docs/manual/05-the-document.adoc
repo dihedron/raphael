@@ -2,7 +2,7 @@
 
 A `document.Document` is a list of layers of one size, the lowest first, and the active layer. Each `Layer` is an `+*image.NRGBA+` (straight, non-premultiplied alpha), with a name, an opacity, a blend mode and a visibility. The document also carries its `Limits` (pixels and layers) and the function that opens the files operations read, which the Drawfile runner replaces with one confined to its directories.
 
-* `Draw(fn)` gives `fn` a `gg` context over the active layer, and keeps what it drew.
+* `Draw(fn)` gives `fn` a blank `gg` context of the active layer's size and composites what it drew over the layer, in straight alpha; `DrawOn(l, fn)` does the same for another layer. `gg` keeps 8-bit premultiplied pixels: drawing on the layer itself would round its half-transparent pixels at every step. Shapes and strokes are anti-aliased.
 * `Transform(fn)` replaces every layer with `fn` of it, and checks the new size against the limits before keeping anything.
 * `Insert`, `Push`, `Duplicate`, `Restack`, `Rename`, `Hide`, `Show`, `Delete`, `Merge` and `FlattenLayers` are the instructions on layers; `Find` gives a layer by its name. They skip the pixels of a layer without an image, so the checker runs them on layers without pixels (`Checking`) and finds what the run will do.
 * `Flatten` composites the visible layers for `WRITE`, without changing them.
