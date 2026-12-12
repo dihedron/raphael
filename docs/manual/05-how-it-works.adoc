@@ -59,6 +59,10 @@ The command line is `raphael <action> <object>`:
 |
 |lists the fonts that `font:` finds by name (<<drawfiles>>)
 
+|`completion`
+|`bash`, `zsh`, `fish`, `powershell`
+|prints the shell's completion script (<<installing>>)
+
 |`version`
 |
 |prints the version

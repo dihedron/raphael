@@ -10,20 +10,21 @@ import (
 
 // Commands is the set of actions.
 type Commands struct {
-	Draw    Draw            `command:"draw" description:"Draw a canvas, a shape, text or an image"`
-	Mask    Mask            `command:"mask" description:"Keep the part of the image inside a shape"`
-	Crop    Crop            `command:"crop" description:"Cut the image to a shape"`
-	Apply   Apply           `command:"apply" description:"Filter the image"`
-	Move    Move            `command:"move" description:"Move the image inside its canvas"`
-	Rotate  Rotate          `command:"rotate" description:"Rotate the image"`
-	Flip    Flip            `command:"flip" description:"Mirror the image"`
-	Scale   Scale           `command:"scale" description:"Resize the image"`
-	Shear   Shear           `command:"shear" description:"Slant the image inside its canvas"`
-	Extend  Extend          `command:"extend" description:"Grow the canvas"`
-	Show    Show            `command:"show" description:"Show facts about an image"`
-	Run     Run             `command:"run" description:"Run a Drawfile"`
-	Fonts   Fonts           `command:"fonts" description:"List the fonts found by name"`
-	Version version.Version `command:"version" description:"Show the version and exit"`
+	Draw       Draw            `command:"draw" description:"Draw a canvas, a shape, text or an image"`
+	Mask       Mask            `command:"mask" description:"Keep the part of the image inside a shape"`
+	Crop       Crop            `command:"crop" description:"Cut the image to a shape"`
+	Apply      Apply           `command:"apply" description:"Filter the image"`
+	Move       Move            `command:"move" description:"Move the image inside its canvas"`
+	Rotate     Rotate          `command:"rotate" description:"Rotate the image"`
+	Flip       Flip            `command:"flip" description:"Mirror the image"`
+	Scale      Scale           `command:"scale" description:"Resize the image"`
+	Shear      Shear           `command:"shear" description:"Slant the image inside its canvas"`
+	Extend     Extend          `command:"extend" description:"Grow the canvas"`
+	Show       Show            `command:"show" description:"Show facts about an image"`
+	Run        Run             `command:"run" description:"Run a Drawfile"`
+	Fonts      Fonts           `command:"fonts" description:"List the fonts found by name"`
+	Completion Completion      `command:"completion" description:"Print the completion script of a shell: bash, fish, powershell or zsh"`
+	Version    version.Version `command:"version" description:"Show the version and exit"`
 }
 
 // C is the command of an operation.

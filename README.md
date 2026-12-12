@@ -11,27 +11,23 @@ Raphael draws shapes, text and images onto a picture, transforms it, and compose
 
 ## Status
 
-Version **3.0.0**.
+Version **3.1.0**.
 
-New in 3.0.0:
+New in 3.1.0:
 
-- **Named layers and an active one:** every layer has a name; `NEW LAYER <name> [FROM <file>]`, `DUPLICATE`, `PICK`, `STACK`, `SET`, `RENAME`, `HIDE`, `SHOW`, `DELETE` and `MERGE LAYER [<name>] [ONTO <other>]` act on it, and `DRAW`, `MASK` and `APPLY` act on the active layer. `FLATTEN` merges the visible layers. The check follows every layer before anything runs: at a `WRITE` and at the end, exactly one layer may be visible.
-- **`CROP` acts on every layer**, and `CROP ... (invert: true)` clears the inside of the shape.
-- **Drawfiles are `*.dro` files**, so a directory can hold several; `raphael run` without a name runs the only one.
-- **`LOAD FONT [<name>] FROM <file>`**, written like the layers.
-- **TIFF and WebP**, read and written; WebP is written lossless.
-- **Syntax colouring in VS Code**: [`editors/vscode`](editors/vscode/README.md), installed by hand.
+- **Half-transparent colours are kept:** a step no longer rounds the pixels it does not draw on (they lost about 2/255 at each step), and a colour filling a whole canvas or layer is set exactly (B-9).
+- **Anti-aliased edges:** shapes and strokes have smooth edges; until 3.0.0 they were drawn without anti-aliasing.
+- **Shell completion** for bash, zsh, fish and PowerShell: `raphael completion <shell>` prints the script; the Linux packages install bash's, zsh's and fish's, and the archives hold all four in `completions/`.
 
-Before upgrading: the Drawfiles of 2.x need changes. `FROM`, `LAYER`, `LOAD <file>`, `DUPLICATE`, `LOWER`, `RAISE`, `DROP` and `SET layer` are gone, with no aliases: the first layer is `NEW LAYER <name> (size: ...)` or `NEW LAYER <name> FROM <file>`, an image on its own layer is `NEW LAYER <name> FROM <file>`, and layers left visible at a `WRITE` are an error, no longer a warning. `LOAD FROM <file> [AS <name>]` is `LOAD FONT [<name>] FROM <file>`. A file called `Drawfile` is no longer found without its name: rename it to `<something>.dro`. The command line is unchanged, apart from `run`. Go API: `pkg/document` has named layers and `Active()` in place of the stack methods (`Top`, `Push`, `Merge`, `Lower`, `Raise`, `Drop`, ...), `pkg/ops` loses `Load`, `Layer` and `Merge`, and `drawfile.Options.Warn` is gone.
+Before upgrading: the command line and the Drawfiles of 3.0.0 work as before, but images change at the edges of shapes and strokes (anti-aliased) and where half-transparent pixels were drawn over. Go API: `document.Document.DrawOn` and `value.Colour.NRGBA` are new; `Draw` now draws on a blank context and composites it over the layer.
 
 Known limits (items of `.specs/raphael-backlog.md`):
 
 - Blurs and feathers fade slightly (by about 2/255) near the edge of the canvas (B-8).
-- Half-transparent colours drift by about 2/255 each time a step draws on them (B-9).
 - The radius of `unsharp` allows five times the cost of the largest blur (B-7).
 - WebP is written lossless only.
 
-See 2.0.0's release notes for the move from 1.x.
+See 3.0.0's release notes for the move from 2.x, and 2.0.0's for the move from 1.x.
 
 ## Commands
 
@@ -48,6 +44,7 @@ The command line is `raphael <action> <object>`. Each command reads one image (`
 | `show` | `size`, `pixel` |
 | `run` | a Drawfile |
 | `fonts` | lists the fonts found by name |
+| `completion` | `bash`, `zsh`, `fish`, `powershell`: the shell's completion script |
 | `version` | |
 
 Values:
