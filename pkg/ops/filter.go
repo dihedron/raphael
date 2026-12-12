@@ -44,7 +44,7 @@ func recolour(d *document.Document, fn func(image.Image) *image.RGBA) {
 
 // Blur blurs the top layer: APPLY blur.
 type Blur struct {
-	Radius value.Length `long:"radius" description:"The radius of the Gaussian blur (at most 250 pixels)" required:"true"`
+	Radius value.Length `long:"radius" description:"The size of the blur: a Gaussian of sigma √(2×radius), so 8 is a sigma of 4 and 250 of about 22 (at most 250 pixels)" required:"true"`
 }
 
 // Apply blurs.
@@ -72,7 +72,7 @@ func (o *Sharpen) Apply(d *document.Document) error { convolve(d, effect.Sharpen
 
 // Unsharp sharpens the top layer with an unsharp mask: APPLY unsharp.
 type Unsharp struct {
-	Radius value.Length `long:"radius" description:"The radius of the mask (at most 250 pixels)" default:"1"`
+	Radius value.Length `long:"radius" description:"The size of the mask's blur: a Gaussian of sigma √(10×radius) (at most 250 pixels)" default:"1"`
 	Amount float64      `long:"amount" description:"How much to sharpen" default:"1"`
 }
 
@@ -246,7 +246,7 @@ func (o *Tint) Apply(d *document.Document) error {
 // APPLY shadow.
 type Shadow struct {
 	Offset value.Point  `long:"offset" description:"Where the shadow falls, as dx,dy" default:"4,4"`
-	Radius value.Length `long:"radius" description:"The blur of the shadow (at most 250 pixels)" default:"4"`
+	Radius value.Length `long:"radius" description:"The blur of the shadow, as the radius of blur: a Gaussian of sigma √(2×radius) (at most 250 pixels)" default:"4"`
 	Fill   value.Colour `long:"fill" description:"The colour of the shadow" default:"#00000080"`
 }
 

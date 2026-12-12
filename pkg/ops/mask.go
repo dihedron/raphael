@@ -66,7 +66,7 @@ func keep(img *image.NRGBA, cover []uint8) {
 type Mask[S any, P interface{ *S }] struct {
 	Shape   S
 	Invert  bool         `long:"invert" description:"Keep the outside of the shape instead"`
-	Feather value.Length `long:"feather" description:"Soften the edge over this width (at most 250 pixels)"`
+	Feather value.Length `long:"feather" description:"Soften the edge with a Gaussian blur of sigma √(2×feather) (at most 250 pixels)"`
 	Turn
 }
 

@@ -1,7 +1,7 @@
 # raphael: the Drawfile, and one command line for every operation
 
-- **Document version:** `0.9.0`
-- **Status:** Approved by the owner on 2026-12-11, with `LOAD` (§4.6) added; built in the order of OI-7: steps 1 to 3 in `v2.0.0`, step 4 (every group of §4) in `v2.1.0`. 0.4.0 gives `LOWER` and `RAISE` a `steps` count (D-8). 0.5.0 adds `INCLUDE` (§4.10, D-9), asked by the owner on 2026-12-11. 0.6.0 adds `--allow-parents` (T-1, D-10). 0.7.0 adds named fonts (§4.6, D-12). 0.8.0 finds fonts by family name in font directories and, on request, among the system's fonts (§4.11, D-13; closes OI-10), and writes the font `LOAD` as `LOAD FROM <file> [AS <name>]`, the name optional (D-14). 0.9.0 adds `SET default (...)` (§4.12, D-15), asked by the owner on 2026-12-11.
+- **Document version:** `0.9.1`
+- **Status:** Approved by the owner on 2026-12-11, with `LOAD` (§4.6) added; built in the order of OI-7: steps 1 to 3 in `v2.0.0`, step 4 (every group of §4) in `v2.1.0`. 0.4.0 gives `LOWER` and `RAISE` a `steps` count (D-8). 0.5.0 adds `INCLUDE` (§4.10, D-9), asked by the owner on 2026-12-11. 0.6.0 adds `--allow-parents` (T-1, D-10). 0.7.0 adds named fonts (§4.6, D-12). 0.8.0 finds fonts by family name in font directories and, on request, among the system's fonts (§4.11, D-13; closes OI-10), and writes the font `LOAD` as `LOAD FROM <file> [AS <name>]`, the name optional (D-14). 0.9.0 adds `SET default (...)` (§4.12, D-15), asked by the owner on 2026-12-11. 0.9.1 states what a blur radius is: a Gaussian of sigma √(2 × radius) (§4.7), asked by the owner on 2026-12-12.
 - **Baseline:** `.specs/raphael_specification.md`, `.specs/raphael-fixes.md`.
 - **Version:** the command line changes (§7), so the release is `v2.0.0`.
 
@@ -155,7 +155,7 @@ Every shape takes:
 
 ### 4.4 `MASK <shape> (...)`
 
-The top layer keeps only what lies inside the shape; the rest becomes transparent. The size does not change. The shapes and their geometry are the closed shapes of §4.3 (`rectangle`, `circle`, `ellipse`, `sector`, `ring`, `polygon`, `regular-polygon`, `star`, `path`) and `text` (the outlines of the letters), with `rotate` and `pivot`; `invert: true` keeps the outside; `feather` (a length) softens the edge. This is how a shape crops another image: `LAYER`, `DRAW image`, `MASK circle`, `MERGE`.
+The top layer keeps only what lies inside the shape; the rest becomes transparent. The size does not change. The shapes and their geometry are the closed shapes of §4.3 (`rectangle`, `circle`, `ellipse`, `sector`, `ring`, `polygon`, `regular-polygon`, `star`, `path`) and `text` (the outlines of the letters), with `rotate` and `pivot`; `invert: true` keeps the outside; `feather` (a length) softens the edge with a Gaussian blur, as `blur` with that radius. This is how a shape crops another image: `LAYER`, `DRAW image`, `MASK circle`, `MERGE`.
 
 ### 4.5 `CROP <shape> (...)`
 
@@ -206,8 +206,8 @@ Layer transforms move the top layer's content inside the canvas; what leaves the
 
 | Filter | Parameters |
 | :--- | :--- |
-| `blur` | `radius` (Gaussian) |
-| `sharpen`, `unsharp` | `unsharp`: `radius`, `amount` |
+| `blur` | `radius`: a Gaussian of sigma √(2 × radius), so 250, the largest, is a sigma of about 22; blurring again adds the sigmas as squares |
+| `sharpen`, `unsharp` | `unsharp`: `radius` (a Gaussian of sigma √(10 × radius)), `amount` |
 | `brightness`, `contrast`, `saturation` | `amount` (-1 to 1) |
 | `hue` | `angle` |
 | `gamma` | `amount` (> 0) |
@@ -216,7 +216,7 @@ Layer transforms move the top layer's content inside the canvas; what leaves the
 | `emboss`, `edges` | none |
 | `noise` | `amount`, `monochrome`, `seed` (the same seed gives the same noise) |
 | `tint` | `fill` (a colour), `amount` |
-| `shadow` | `offset`, `radius`, `fill` (a colour): a blurred, tinted copy of the layer's alpha, drawn under it |
+| `shadow` | `offset`, `radius` (as `blur`), `fill` (a colour): a blurred, tinted copy of the layer's alpha, drawn under it |
 
 ### 4.8 Image-wide transforms
 
