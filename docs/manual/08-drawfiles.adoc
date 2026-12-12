@@ -10,17 +10,16 @@ ARG name="Hello"
 ARG photo=portrait.jpg
 ARG brand="linear 0%,0% 100%,100% #FF8800@0 #8800FF@1"
 
-FROM scratch (size: 800,400; fill: #F4F1EA)
+NEW LAYER Card (size: 800,400; fill: #F4F1EA)
 
-LAYER (name: photo)
-DRAW image (path: ${photo}; point: 5%,10%; size: 320,320)
+NEW LAYER Photo FROM ${photo} (point: 5%,10%; size: 320,320)
 MASK circle (point: 25%,50%; radius: 160)
 APPLY shadow (offset: 8,8; radius: 12; fill: #00000080)
-MERGE
+MERGE LAYER
 
-LAYER (name: glow; blend: screen; opacity: 0.6)
+NEW LAYER Glow (blend: screen; opacity: 0.6)
 DRAW circle (point: 25%,50%; radius: 200; fill: "radial 25%,50% 200 #FFFFFF@0 #FFFFFF00@1")
-MERGE
+MERGE LAYER Glow ONTO Card
 
 DRAW text (point: 50%,30%; text: ${name}; font: go-bold; font-size: 72; fill: #1B2A41)
 DRAW rectangle (point: 75%,50%; size: 100,350; rotate: 45; fill: ${brand}; stroke: #112233AA; stroke-width: 4)
@@ -43,12 +42,13 @@ image::card.png[The card that the example draws,pdfwidth=80%]
 raphael run [DRAWFILE] [--check] [--arg name=value]... [--allow-paths DIR]... [--allow-parents N] [--max-pixels N] [--max-layers N]
 ----
 
-`DRAWFILE` defaults to `./Drawfile`; `-` reads it from standard input. raphael first reads the whole Drawfile, substitutes the arguments and checks every step: unknown instructions or parameters, bad values, missing parameters, undefined arguments and steps that would act on the base layer are errors, with their line, and nothing is drawn. `--check` stops there. Then the steps run in order.
+`DRAWFILE` defaults to `./Drawfile`; `-` reads it from standard input. raphael first reads the whole Drawfile, substitutes the arguments and checks every step: unknown instructions or parameters, bad values, missing parameters, undefined arguments, unknown layers and layers left over at a `WRITE` are errors, with their line, and nothing is drawn. `--check` stops there. Then the steps run in order.
 
 === Syntax
 
 * One instruction a line: a keyword, maybe words, maybe parameters in parentheses, `name: value` separated by `;`. The parameters may span several lines; nothing else does.
-* Keywords are case-insensitive and written in capitals by convention; objects and parameter names are lower case.
+* Keywords and objects are case-insensitive (`DRAW TEXT` is `draw text`), written in capitals and in lower case by convention; parameter names are lower case.
+* A layer name is one word or quoted (<<layers>>).
 * `+#+` starts a comment only at the start of a line, so `+fill: #112233+` needs no quotes.
 * A value with `;`, `)`, or a space at its start or end is quoted: `"..."`, with `\"`, `\\` and `\$` inside.
 * Paths are relative to the Drawfile's directory (to the current directory for a Drawfile on standard input).
@@ -57,33 +57,33 @@ raphael run [DRAWFILE] [--check] [--arg name=value]... [--allow-paths DIR]... [-
 
 `ARG name` or `ARG name=default` declares an argument, anywhere before it is used. `+${name}+` in a value, or in the words after a keyword (`+WRITE TO ${out}+`), is replaced by its value: from `--arg name=value`, else the default. An argument used without a value is an error, and so is `--arg` for a name the Drawfile does not declare. `\$` is a literal `$`; a value is not read again for `+${+`, so arguments cannot expand each other. An argument may hold a gradient: `+fill: ${brand}+`.
 
-=== The start and the ends
+=== The first layer and the ends
 
-`FROM` comes first (after the `ARG`s) and once:
+The first `NEW LAYER` sets the canvas. `ARG`, `INCLUDE`, `LOAD FROM` and `SET default` may come before it; every other instruction comes after.
 
 [cols="2*",options="header"]
 |===
 |Form |Meaning
 
-|`FROM scratch (size; fill)`
-|a new canvas; `fill` defaults to `none`, transparent
+|`NEW LAYER <name> (size; fill; opacity; blend)`
+|a new canvas of `size`; `fill` defaults to `none`, transparent
 
-|`FROM <file>`
+|`NEW LAYER <name> FROM <file> (opacity; blend)`
 |an image file; its size is the canvas size
 
-|`FROM stdin`
-|an image from standard input (not with `raphael run -`)
+|`NEW LAYER <name> FROM stdin (opacity; blend)`
+|an image from standard input (not with `raphael run -`), once in a Drawfile
 |===
 
-A file named `scratch` or `stdin` is written `./scratch`.
+A file named `stdin` is written `./stdin`.
 
-`WRITE TO <file> (quality)` writes the image as it is at that point, in the format of the extension; `WRITE TO stdout (format; quality)` writes it to standard output, PNG unless `format` says otherwise, at most once. There is at least one `WRITE`; there may be several, along the way. Layers left unmerged at a `WRITE` are flattened into the file, and a warning names them.
+`WRITE TO <file> (quality)` writes the image as it is at that point, in the format of the extension; `WRITE TO stdout (format; quality)` writes it to standard output, PNG unless `format` says otherwise, at most once. There is at least one `WRITE`; there may be several, along the way. At each `WRITE`, and at the end, one layer is visible: the others are merged or hidden (<<layers>>).
 
 === The steps
 
-`DRAW`, `MASK`, `CROP`, `APPLY`, `ROTATE image`, `FLIP image`, `SCALE image`, `EXTEND image`, `MOVE layer` and `SHEAR layer` take the parameters of their commands (<<commands>>). `DRAW`, `MASK` and `APPLY` and the layer transforms act on the top layer; `CROP` and the image transforms on every layer, since all layers keep one size. The instructions on layers are in <<layers>>.
+`DRAW`, `MASK`, `CROP`, `APPLY`, `ROTATE IMAGE`, `FLIP IMAGE`, `SCALE IMAGE`, `EXTEND IMAGE`, `MOVE LAYER` and `SHEAR LAYER` take the parameters of their commands (<<commands>>). `DRAW`, `MASK` and `APPLY` act on the active layer; `CROP` and the image transforms on every layer, hidden ones too, since all layers keep one size. `CROP` takes `invert: true`, which clears the inside of the shape on every layer and keeps the size; to cut one layer, `MASK` it. `EXTEND IMAGE` paints its `fill` into the new border of the lowest layer. The instructions on layers are in <<layers>>.
 
-`LOAD <file> (point; size; name; opacity; blend)` pushes a new layer holding an image, its top-left corner at `point`, scaled to `size` (a side of `0` keeps the ratio); with `into: top` it draws the image into the top layer instead, which is the base when no layer was pushed.
+`DRAW image (path; point; size)` draws an image into the active layer; `NEW LAYER <name> FROM <file>` puts it on a layer of its own.
 
 === Fonts by name
 
@@ -97,7 +97,7 @@ The first font of a name wins. `raphael fonts` lists the names it finds, with th
 
 [source,text]
 ----
-FROM scratch (size: 800,200; fill: #F4F1EA)
+NEW LAYER Canvas (size: 800,200; fill: #F4F1EA)
 DRAW text (point: 50%,50%; anchor: centre; text: Hello; font: Economica Bold; font-size: 72)
 WRITE TO hello.png
 ----
@@ -113,7 +113,7 @@ LOAD FROM art/Economica-Bold.ttf AS Title Face  # font: Title Face
 ----
 
 * Without `AS`, the font answers to the names in its file, as a font in a font directory does. With `AS`, to that name only; it cannot be the name of a built-in font, and it is given once.
-* A loaded font comes before the built-in fonts, the files and the font directories. The line may come before `FROM`, like `ARG`; a name is known from its line on.
+* A loaded font comes before the built-in fonts, the files and the font directories. The line may come before the first layer, like `ARG`; a name is known from its line on.
 * The file is read when the line runs, through the same confinement as every path (<<safety>>), at most 32 MiB, and must be a font.
 
 `font:` also takes a file, when its value has a `/` or ends in `.ttf` or `.otf`: `font: art/Economica-Bold.ttf`.
@@ -124,7 +124,7 @@ LOAD FROM art/Economica-Bold.ttf AS Title Face  # font: Title Face
 
 [source,text]
 ----
-FROM scratch (size: 800,400; fill: #F4F1EA)
+NEW LAYER Canvas (size: 800,400; fill: #F4F1EA)
 SET default (font: Economica Bold; font-size: 36; fill: #1B2A41; stroke: #1B2A41; stroke-width: 2)
 DRAW text (point: 40,40; text: Title)
 DRAW text (point: 40,100; text: Subtitle; font-size: 24)
@@ -135,12 +135,12 @@ WRITE TO card.png
 * A line that gives a parameter keeps its own value (`font-size: 24` above, and `fill: none`); a step without a parameter of that name is not touched: `font` does not reach `DRAW rectangle`.
 * A later `SET default` changes the names it gives and keeps the others. There is no way to unset a default: give another value.
 * Each name must be a parameter of some `DRAW`, `MASK` or `CROP` step, and its value is checked on the `SET default` line.
-* It may come before `FROM`, and an included file can hold it: the defaults hold after the `INCLUDE`.
-* It does not reach `FROM`, `APPLY`, `LOAD`, the layer instructions or the image transforms.
+* It may come before the first layer, and an included file can hold it: the defaults hold after the `INCLUDE`.
+* It does not reach `APPLY`, `LOAD FROM`, the layer instructions or the image transforms.
 
 === Including other Drawfiles
 
-`INCLUDE <file>` puts the instructions of another Drawfile where it stands, as if they were written there. They share the arguments, the stack of layers and the checks with the file that includes them, so one file can hold the `ARG`s of a series of images, another a frame drawn on each of them:
+`INCLUDE <file>` puts the instructions of another Drawfile where it stands, as if they were written there. They share the arguments, the layers and the checks with the file that includes them, so one file can hold the `ARG`s of a series of images, another a frame drawn on each of them:
 
 [source,text]
 ----
@@ -149,18 +149,18 @@ ARG ink=#1B2A41
 ARG paper=#F4F1EA
 
 # frame.Drawfile
-LAYER (name: frame)
+NEW LAYER Frame
 DRAW rectangle (point: 0,0; size: 100%,100%; stroke: ${ink}; stroke-width: 8)
-MERGE
+MERGE LAYER
 
 # Drawfile
 INCLUDE style.Drawfile
-FROM scratch (size: 800,400; fill: ${paper})
+NEW LAYER Canvas (size: 800,400; fill: ${paper})
 INCLUDE frame.Drawfile
 WRITE TO card.png
 ----
 
 * The path is written as it is (no `${...}`), relative to the directory of the Drawfile that runs, and confined like every other path (<<safety>>). An included file may include others.
 * The included files are read when the Drawfile is checked, so `--check` sees every step.
-* An error or a warning in an included file names it and its line: `frame.Drawfile:2: DRAW rectangle: unknown parameter "colur"`.
+* An error in an included file names it and its line: `frame.Drawfile:2: DRAW rectangle: unknown parameter "colur"`.
 * At most 8 nested includes; a file that includes itself, directly or through others, is an error; at most 10,000 instructions in all, the included ones counted.

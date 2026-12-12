@@ -1,0 +1,102 @@
+# The layer syntax, redesigned: every layer has a name, and one layer is the
+# active one, which DRAW, MASK, CROP and APPLY act on.
+#
+# The rules:
+# - Keywords ignore case: DRAW TEXT is draw text.
+# - A name is one word, or quoted: Title, "My Background". Names ignore case
+#   and runs of spaces, as font names do: title is Title.
+# - <VERB> LAYER (...) acts on the active layer; <VERB> LAYER <name> (...) on
+#   the named one.
+# - An instruction that makes a layer (NEW, DUPLICATE) makes it active; a new
+#   layer goes right above the layer it comes from (NEW: the active one).
+#   When the active layer is deleted or hidden, the one below it is active
+#   (the one above, if it was the lowest).
+# - The first layer sets the canvas; every layer has the canvas's size.
+# - A WRITE, and the end of the file, need every layer merged or hidden but
+#   one; the check finds a layer left over before anything runs.
+
+ARG title="Everything raphael draws"
+ARG out=redesign.png
+# an ARG without a default must be set with --arg, if it is used
+ARG photo=test.jpg
+
+# arguments, fonts and SET default, as before
+INCLUDE showcase-style.Drawfile
+
+# ---- the first layer: a new canvas (or NEW LAYER Paper FROM photo.jpg, or
+# FROM stdin, for an image's size) ----
+NEW LAYER "My Background" (size: 1200,800; fill: "linear 0,0 0,100% ${paper}@0 #E4DCCB@1")
+
+# ---- the title, and an echo of it ----
+NEW LAYER Title
+DRAW TEXT (point: 50%,40; anchor: centre; text: ${title}; font-size: 56)
+# the copy is active now
+DUPLICATE LAYER Title AS Echo (opacity: 0.35; blend: multiply)
+MOVE LAYER (offset: 4,4)
+MOVE LAYER Title (offset: 7,2)
+
+# ---- the stack: order, settings, names ----
+STACK LAYER Echo BELOW Title
+STACK LAYER Echo ABOVE Title
+STACK LAYER Echo TO BOTTOM
+STACK LAYER Echo TO TOP
+SET LAYER Echo (opacity: 0.5)
+SET LAYER (blend: darken)
+RENAME LAYER Echo AS Shadow
+RENAME LAYER AS Echo
+
+# ---- the transforms of one layer ----
+PICK LAYER Title
+ROTATE LAYER (angle: -2)
+SCALE LAYER Echo (factor: 1.05)
+FLIP LAYER Echo (axis: horizontal)
+SHEAR LAYER Echo (angle: 4)
+
+# ---- a photo on its own layer, cut round, with a shadow ----
+NEW LAYER Photo FROM ${photo} (point: 80,180; size: 400,0; opacity: 0.9)
+MASK circle (point: 280,380; radius: 180)
+APPLY shadow (offset: 8,8; radius: 12)
+# an image drawn into the active layer (was LOAD <path> (into: top))
+DRAW image (path: apple.png; point: 420,180; size: 0,80)
+
+# ---- one layer cut round, and a layer thrown away ----
+NEW LAYER Badge
+DRAW star (point: 1000,300; points: 5; radius: 120,48; fill: ${accent})
+# MASK acts on the active layer only, and keeps its size
+MASK circle (point: 1000,300; radius: 100)
+# invert: true keeps the outside instead: a hole in the badge
+MASK circle (point: 1000,300; radius: 20; invert: true)
+NEW LAYER Scrap
+DRAW rectangle (point: 0,0; size: 100%,100%; fill: #F00)
+DELETE LAYER Scrap
+
+# ---- layers seen or not ----
+NEW LAYER Grid (opacity: 0.2)
+DRAW line (from: 0,400; to: 1200,400)
+HIDE LAYER Grid
+SHOW LAYER Grid
+HIDE LAYER Grid
+
+# ---- merging: two layers, apart in the stack or not ----
+# Echo and Title need not be next to each other; Title stays, and is active
+MERGE LAYER Echo ONTO Title
+# the active layer, onto the one below it
+MERGE LAYER
+# a named one, onto the one below it
+MERGE LAYER Photo
+
+# ---- the whole image ----
+# every visible layer onto the lowest; Grid stays hidden
+FLATTEN
+ROTATE IMAGE (angle: 90; resize: true)
+FLIP IMAGE (axis: vertical)
+SCALE IMAGE (factor: 0.5)
+EXTEND IMAGE (border: 20; fill: ${paper})
+# CROP acts on every layer: it clears what lies outside the shape and cuts
+# the canvas to the shape's bounding box
+CROP rectangle (point: 10,10; size: 380,580)
+# invert: true clears the inside on every layer; the size stays, since the
+# outside's bounding box is the whole canvas
+CROP circle (point: 200,300; radius: 40; invert: true)
+
+WRITE TO ${out}

@@ -137,20 +137,17 @@ func TestRun(t *testing.T) {
 	dir := t.TempDir()
 	df := filepath.Join(dir, "Drawfile")
 	src := `ARG fill=#00F
-FROM scratch (size: 20,20; fill: #FFF)
-LAYER (name: top)
+NEW LAYER Base (size: 20,20; fill: #FFF)
+NEW LAYER top
 DRAW rectangle (size: 10,10; fill: ${fill})
+MERGE LAYER
 WRITE TO out.png
 `
 	if err := os.WriteFile(df, []byte(src), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	msg, err := run(t, nil, "run", df, "--arg", "fill=#F00")
-	if err != nil {
+	if _, err := run(t, nil, "run", df, "--arg", "fill=#F00"); err != nil {
 		t.Fatal(err)
-	}
-	if !strings.Contains(msg, df+":5: warning: 1 layers not merged (top)") {
-		t.Errorf("warning %q", msg)
 	}
 	if got := pixel(t, filepath.Join(dir, "out.png"), 2, 2); got != (color.NRGBA{255, 0, 0, 255}) {
 		t.Errorf("%v", got)
@@ -169,11 +166,11 @@ WRITE TO out.png
 		t.Error("a missing Drawfile was accepted")
 	}
 	// an error in an included file names that file, not the one that runs
-	if err := os.WriteFile(filepath.Join(dir, "frame.Drawfile"), []byte("LAYER\nDRAW rectangle (colur: #FFF)\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "frame.Drawfile"), []byte("NEW LAYER frame\nDRAW rectangle (colur: #FFF)\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	inc := filepath.Join(dir, "inc.Drawfile")
-	if err := os.WriteFile(inc, []byte("FROM scratch (size: 4,4)\nINCLUDE frame.Drawfile\nWRITE TO out.png\n"), 0o600); err != nil {
+	if err := os.WriteFile(inc, []byte("NEW LAYER Base (size: 4,4)\nINCLUDE frame.Drawfile\nWRITE TO out.png\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := run(t, nil, "run", "--check", inc); err == nil || !strings.HasPrefix(err.Error(), `frame.Drawfile:2: DRAW rectangle: unknown parameter "colur"`) {
@@ -184,7 +181,7 @@ WRITE TO out.png
 	if err := os.MkdirAll(filepath.Dir(up), 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(up, []byte("FROM scratch (size: 4,4)\nWRITE TO ../up.png\n"), 0o600); err != nil {
+	if err := os.WriteFile(up, []byte("NEW LAYER Base (size: 4,4)\nWRITE TO ../up.png\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := run(t, nil, "run", up); err == nil {
@@ -193,21 +190,21 @@ WRITE TO out.png
 	if _, err := run(t, nil, "run", "--allow-parents=1", up); err != nil {
 		t.Errorf("--allow-parents=1: %v", err)
 	}
-	_, err = run(t, []byte("FROM scratch (size: 4,4)\nDRAW rectangle (colur: #FFF)\nWRITE TO stdout"), "run", "-")
+	_, err := run(t, []byte("NEW LAYER Base (size: 4,4)\nDRAW rectangle (colur: #FFF)\nWRITE TO stdout"), "run", "-")
 	if err == nil || !strings.HasPrefix(err.Error(), "stdin:2: DRAW rectangle: unknown parameter") {
 		t.Errorf("error %v", err)
 	}
-	out, err := run(t, []byte("FROM scratch (size: 4,4)\nWRITE TO stdout"), "run", "-")
+	out, err := run(t, []byte("NEW LAYER Base (size: 4,4)\nWRITE TO stdout"), "run", "-")
 	if err != nil || !strings.HasPrefix(out, "\x89PNG") {
 		t.Errorf("stdout: %v", err)
 	}
-	if _, err := run(t, []byte("FROM scratch (size: 4,4)"), "run", "-"); err == nil || err.Error() != "stdin: no WRITE: the image would go nowhere" {
+	if _, err := run(t, []byte("NEW LAYER Base (size: 4,4)"), "run", "-"); err == nil || err.Error() != "stdin: no WRITE: the image would go nowhere" {
 		t.Errorf("error %v", err)
 	}
-	if _, err := run(t, []byte("FROM scratch (size: 4,4\n"), "run", "-"); err == nil {
+	if _, err := run(t, []byte("NEW LAYER Base (size: 4,4\n"), "run", "-"); err == nil {
 		t.Error("a broken Drawfile was accepted")
 	}
-	if _, err := run(t, []byte("FROM scratch (size: 4,4)\nWRITE TO ../x.png"), "run", "-"); err == nil {
+	if _, err := run(t, []byte("NEW LAYER Base (size: 4,4)\nWRITE TO ../x.png"), "run", "-"); err == nil {
 		t.Error("a write outside the directory was accepted")
 	}
 }

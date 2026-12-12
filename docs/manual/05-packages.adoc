@@ -44,7 +44,7 @@ flowchart TD
 |the operations: shapes, text, images, masks, crops, filters, layer operations and transforms
 
 |`pkg/document`
-|an image as raphael edits it: a stack of layers, the compositor and its 25 blend modes, the limits, decoding and encoding
+|an image as raphael edits it: named layers, the compositor and its 25 blend modes, the limits, decoding and encoding
 
 |`pkg/value`
 |the parameter types, each parsing itself: lengths with percentages, points, sizes, radii, ranges, colours, paints and gradients, dashes, points, pairs, borders, SVG path data

@@ -3,6 +3,7 @@ package ops
 import (
 	"image"
 	"image/color"
+	"strings"
 	"testing"
 
 	"github.com/dihedron/raphael/pkg/document"
@@ -67,7 +68,7 @@ func TestNewShapes(t *testing.T) {
 func layer(t *testing.T) *document.Document {
 	t.Helper()
 	d := canvas(t, "--size=40,40", "--fill=#FFF")
-	if err := run(t, d, &Layer{}); err != nil {
+	if err := run(t, d, &NewLayer{Name: "layer"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := run(t, d, &DrawRectangle{}, "--point=10,10", "--size=20,20", "--fill=#F00"); err != nil {
@@ -76,7 +77,7 @@ func layer(t *testing.T) *document.Document {
 	return d
 }
 
-func alpha(d *document.Document, x, y int) uint8 { return d.Top().Image.NRGBAAt(x, y).A }
+func alpha(d *document.Document, x, y int) uint8 { return d.Active().Image.NRGBAAt(x, y).A }
 
 // AC-7
 func TestMaskAndCrop(t *testing.T) {
@@ -144,48 +145,123 @@ func TestMaskAndCrop(t *testing.T) {
 	}
 }
 
-func TestLayerStack(t *testing.T) {
-	d := layer(t)
-	if err := run(t, d, &Duplicate{}, "--opacity=0.5"); err != nil {
+// AC-17, the layer instructions as operations; the order and the active
+// layer are tested in pkg/document.
+func TestLayerInstructions(t *testing.T) {
+	d := layer(t) // base, layer (active)
+	names := func() string {
+		s := ""
+		for _, l := range d.Layers {
+			n := l.Name[:1]
+			if l == d.Active() {
+				n = strings.ToUpper(n)
+			}
+			s += n
+		}
+		return s
+	}
+	if err := run(t, d, &DuplicateLayer{As: "copy"}, "--opacity=0.5"); err != nil {
 		t.Fatal(err)
 	}
-	if len(d.Layers) != 3 || d.Top().Name != "layer copy" || d.Top().Opacity != 0.5 || alpha(d, 20, 20) != 255 {
-		t.Errorf("duplicate: %d layers, %+v", len(d.Layers), d.Top())
+	if names() != "blC" || d.Active().Opacity != 0.5 || alpha(d, 20, 20) != 255 {
+		t.Errorf("duplicate: %s %+v", names(), d.Active())
 	}
-	if err := run(t, d, &SetLayer{}, "--name=b", "--blend=multiply"); err != nil {
+	if err := run(t, d, &DuplicateLayer{As: "x"}, "--opacity=2"); err == nil {
+		t.Error("opacity 2 accepted")
+	}
+	if err := run(t, d, &SetLayer{Target: Target{Layer: "layer"}}, "--blend=multiply", "--opacity=0.25"); err != nil {
 		t.Fatal(err)
 	}
-	if d.Top().Name != "b" || d.Top().Opacity != 0.5 || d.Top().Blend != "multiply" {
-		t.Errorf("set: %+v", d.Top())
+	if l := d.Layers[1]; l.Blend != "multiply" || l.Opacity != 0.25 || names() != "blC" {
+		t.Errorf("set: %+v", l)
 	}
 	if err := run(t, d, &SetLayer{}, "--opacity=2"); err == nil {
 		t.Error("opacity 2 accepted")
 	}
-	_ = run(t, d, &Layer{}, "--name=c")
-	names := func() string {
-		s := ""
-		for _, l := range d.Layers[1:] {
-			s += l.Name[:1]
+	for _, c := range []struct {
+		op   Op
+		want string
+	}{
+		{&StackLayer{Where: "bottom"}, "Cbl"},
+		{&StackLayer{Where: "top"}, "blC"},
+		{&StackLayer{Where: "below", Other: "base"}, "Cbl"},
+		{&StackLayer{Where: "above", Other: "base"}, "bCl"},
+		{&StackLayer{Where: "above", Other: "layer"}, "blC"},
+		{&StackLayer{Target: Target{Layer: "base"}, Where: "above", Other: "copy"}, "lCb"},
+		{&StackLayer{Target: Target{Layer: "base"}, Where: "below", Other: "layer"}, "blC"},
+		{&PickLayer{Target: Target{Layer: "base"}}, "Blc"},
+		{&RenameLayer{Target: Target{Layer: "copy"}, As: "echo"}, "Ble"},
+		{&HideLayer{}, "bLe"},
+		{&ShowLayer{Target: Target{Layer: "base"}}, "bLe"},
+		{&MergeLayer{Target: Target{Layer: "echo"}, Onto: "base"}, "Bl"},
+		{&MergeLayer{Target: Target{Layer: "layer"}}, "B"},
+	} {
+		if err := c.op.Apply(d); err != nil || names() != c.want {
+			t.Errorf("%T %+v: %s %v, want %s", c.op, c.op, names(), err, c.want)
 		}
-		return s
 	}
-	if err := run(t, d, &Lower{}, "--steps=2"); err != nil || names() != "clb" {
-		t.Errorf("lower 2: %s %v", names(), err)
+	_ = run(t, d, &NewLayer{Name: "n"})
+	if err := (&DeleteLayer{}).Apply(d); err != nil || names() != "B" {
+		t.Errorf("delete: %s %v", names(), err)
 	}
-	if err := run(t, d, &Raise{}, "--steps=2"); err != nil || names() != "lbc" {
-		t.Errorf("raise 2: %s %v", names(), err)
-	}
-	if err := run(t, d, &Lower{}, "--steps=3"); err == nil {
-		t.Error("lowering under the base was accepted")
-	}
-	if err := run(t, d, &Drop{}); err != nil || names() != "lb" {
-		t.Errorf("drop: %s %v", names(), err)
-	}
-	_ = run(t, d, &Drop{})
-	_ = run(t, d, &Drop{})
-	for _, op := range []Op{&Drop{}, &Lower{Steps: 1}, &Raise{Steps: 1}, &SetLayer{}, &Lower{}} {
+	for _, op := range []Op{
+		&StackLayer{Where: "above", Other: "base"},
+		&StackLayer{Where: "above", Other: "nope"},
+		&PickLayer{Target: Target{Layer: "nope"}},
+		&MergeLayer{Onto: "nope"},
+		&MergeLayer{Target: Target{Layer: "nope"}},
+		&DeleteLayer{},
+		&RenameLayer{As: ""},
+		&DuplicateLayer{Target: Target{Layer: "nope"}, As: "x"},
+		&SetLayer{Target: Target{Layer: "nope"}},
+		&HideLayer{Target: Target{Layer: "nope"}},
+		&ShowLayer{Target: Target{Layer: "nope"}},
+		&DeleteLayer{Target: Target{Layer: "nope"}},
+		&RenameLayer{Target: Target{Layer: "nope"}, As: "x"},
+		&StackLayer{Target: Target{Layer: "nope"}, Where: "top"},
+		&MoveLayer{Target: Target{Layer: "nope"}},
+	} {
 		if op.Apply(d) == nil {
-			t.Errorf("%T on the base was accepted", op)
+			t.Errorf("%T %+v was accepted", op, op)
+		}
+	}
+	if err := (Target{}).Check(document.Empty(document.DefaultLimits)); err == nil {
+		t.Error("the active layer of no layer")
+	}
+	if err := (&Flatten{}).Apply(d); err != nil || len(d.Layers) != 1 {
+		t.Errorf("flatten: %v", err)
+	}
+}
+
+// A layer named in a transform is transformed, and the active layer stays.
+func TestNamedTransform(t *testing.T) {
+	d := layer(t)
+	if err := run(t, d, &MoveLayer{Target: Target{Layer: "base"}}, "--offset=0,30"); err != nil {
+		t.Fatal(err)
+	}
+	if d.Active().Name != "layer" || alpha(d, 20, 20) != 255 || d.Layers[0].Image.NRGBAAt(5, 5).A != 0 {
+		t.Errorf("MOVE LAYER base: active %s", d.Active().Name)
+	}
+}
+
+// CROP (invert: true) clears the inside on every layer and keeps the size.
+func TestCropInvert(t *testing.T) {
+	for _, c := range []struct {
+		op   Op
+		args []string
+	}{
+		{&CropCircle{}, []string{"--point=20,20", "--radius=10", "--invert"}},
+		{&CropRectangle{}, []string{"--point=10,10", "--size=20,20", "--invert"}},
+	} {
+		d := layer(t)
+		if err := run(t, d, c.op, c.args...); err != nil {
+			t.Fatal(err)
+		}
+		if w, h := d.Size(); w != 40 || h != 40 {
+			t.Errorf("%T: %dx%d", c.op, w, h)
+		}
+		if alpha(d, 20, 20) != 0 || d.Layers[0].Image.NRGBAAt(20, 20).A != 0 || d.Layers[0].Image.NRGBAAt(2, 2).A != 255 {
+			t.Errorf("%T: the inside is kept, or the outside cleared", c.op)
 		}
 	}
 }
@@ -248,7 +324,7 @@ func TestBlurFringe(t *testing.T) {
 	if err := run(t, d, &Blur{}, "--radius=6"); err != nil {
 		t.Fatal(err)
 	}
-	img := d.Top().Image
+	img := d.Active().Image
 	for i := 0; i < len(img.Pix); i += 4 {
 		if a := img.Pix[i+3]; a > 8 && (img.Pix[i] < 250 || img.Pix[i+1] > 5 || img.Pix[i+2] > 5) {
 			t.Fatalf("pixel %d: %v", i/4, img.Pix[i:i+4])
@@ -285,7 +361,7 @@ func TestFilters(t *testing.T) {
 			t.Errorf("%T: %v", c.op, err)
 			continue
 		}
-		if got := d.Top().Image.NRGBAAt(4, 4); !near(got, c.want, 1) {
+		if got := d.Active().Image.NRGBAAt(4, 4); !near(got, c.want, 1) {
 			t.Errorf("%T %v: %v, want %v", c.op, c.args, got, c.want)
 		}
 	}
@@ -307,7 +383,7 @@ func TestFilters(t *testing.T) {
 	a, b := grey(), grey()
 	_ = run(t, a, &Noise{}, "--seed=7")
 	_ = run(t, b, &Noise{}, "--seed=7")
-	if string(a.Top().Image.Pix) != string(b.Top().Image.Pix) {
+	if string(a.Active().Image.Pix) != string(b.Active().Image.Pix) {
 		t.Error("noise differs for one seed")
 	}
 	for _, c := range []struct {
@@ -333,7 +409,7 @@ func TestShadow(t *testing.T) {
 	if err := run(t, d, &Shadow{}, "--offset=6,6", "--radius=0", "--fill=#0000FF"); err != nil {
 		t.Fatal(err)
 	}
-	top := d.Top().Image
+	top := d.Active().Image
 	if got := top.NRGBAAt(20, 20); got != red {
 		t.Errorf("the layer is not on top of its shadow: %v", got)
 	}

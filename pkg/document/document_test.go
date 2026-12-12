@@ -76,10 +76,10 @@ func TestBlend(t *testing.T) {
 			{Image: filled(hex(c.base)), Opacity: 1, Blend: "normal"},
 			{Image: filled(hex(c.layer)), Opacity: c.opacity, Blend: c.mode},
 		}, Limits: DefaultLimits}
-		if err := d.Merge(); err != nil {
+		if err := d.Merge(1, 0); err != nil {
 			t.Fatal(err)
 		}
-		got := d.Top().Image.NRGBAAt(1, 1)
+		got := d.Layers[0].Image.NRGBAAt(1, 1)
 		if want := hex(c.want); !close1(got, want) && (got.A != 0 || want.A != 0) {
 			t.Errorf("%s of %s over %s at %v: %v, want %v", c.mode, c.layer, c.base, c.opacity, got, want)
 		}
@@ -107,17 +107,14 @@ func TestStack(t *testing.T) {
 	if w, h := d.Size(); w != 4 || h != 3 {
 		t.Errorf("size %dx%d", w, h)
 	}
-	if d.Merge() == nil {
-		t.Error("the base layer was merged")
-	}
 	if _, err := d.Push("a", 1, "normal"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := d.Push("b", 1, "normal"); err == nil {
 		t.Error("the layer limit was not applied")
 	}
-	if got := d.Unmerged(); len(got) != 1 || got[0] != "a" {
-		t.Errorf("unmerged %v", got)
+	if got := d.Visible(); len(got) != 2 || got[1] != "a" {
+		t.Errorf("visible %v", got)
 	}
 	if err := d.Draw(func(dc *gg.Context) error {
 		dc.SetRGBA(0, 0, 1, 1)
@@ -134,7 +131,7 @@ func TestStack(t *testing.T) {
 		t.Errorf("undrawn pixel %v", got)
 	}
 	if len(d.Layers) != 2 {
-		t.Error("Flatten changed the stack")
+		t.Error("Flatten changed the layers")
 	}
 	if _, err := New(20, 20, Limits{MaxPixels: 100, MaxLayers: 2}); err == nil {
 		t.Error("the pixel limit was not applied")

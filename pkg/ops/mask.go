@@ -92,7 +92,7 @@ func (o *Mask[S, P]) Apply(d *document.Document) error {
 			cover[i] = 255 - c
 		}
 	}
-	keep(d.Top().Image, cover)
+	keep(d.Active().Image, cover)
 	return nil
 }
 
@@ -111,9 +111,11 @@ type (
 )
 
 // Crop cuts every layer to a shape's bounding box, clearing what lies
-// outside the shape: CROP <shape>, raphael crop <shape>.
+// outside the shape: CROP <shape>, raphael crop <shape>. Inverted, it
+// clears the inside and keeps the size.
 type Crop[S any, P interface{ *S }] struct {
-	Shape S
+	Shape  S
+	Invert bool `long:"invert" description:"Clear the inside of the shape instead, and keep the size"`
 	Turn
 }
 
@@ -122,6 +124,15 @@ func (o *Crop[S, P]) Apply(d *document.Document) error {
 	cover, err := silhouette(d, P(&o.Shape), &o.Turn)
 	if err != nil {
 		return err
+	}
+	if o.Invert {
+		for i, c := range cover {
+			cover[i] = 255 - c
+		}
+		for _, l := range d.Layers {
+			keep(l.Image, cover)
+		}
+		return nil
 	}
 	w, _ := d.Size()
 	r := bounds(cover, w)

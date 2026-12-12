@@ -22,6 +22,7 @@ type Instruction struct {
 	Line    int
 	Keyword string // in capitals
 	Words   []string
+	Quoted  []bool // which words were quoted, wholly or in part: a quoted word is never a keyword
 	Params  []Param
 }
 
@@ -121,21 +122,22 @@ func (l *lexer) quoted() (string, error) {
 }
 
 // word reads a word after the keyword, up to a blank or "(": quoted parts
-// may hold either (name="Hello, world").
-func (l *lexer) word() (string, error) {
+// may hold either (name="Hello, world"); quoted tells whether there was one.
+func (l *lexer) word() (w string, quoted bool, err error) {
 	var b strings.Builder
 	for !l.eof() && !strings.ContainsRune(" \t\r\n(", rune(l.peek())) {
 		if l.peek() == '"' {
 			q, err := l.quoted()
 			if err != nil {
-				return "", err
+				return "", false, err
 			}
 			b.WriteString(q)
+			quoted = true
 			continue
 		}
 		b.WriteByte(l.next())
 	}
-	return b.String(), nil
+	return b.String(), quoted, nil
 }
 
 // params reads (name: value; ...); "(" is next.
@@ -242,11 +244,12 @@ func Parse(r io.Reader) ([]Instruction, error) {
 				}
 				break
 			}
-			w, err := l.word()
+			w, quoted, err := l.word()
 			if err != nil {
 				return nil, err
 			}
 			in.Words = append(in.Words, w)
+			in.Quoted = append(in.Quoted, quoted)
 		}
 		out = append(out, in)
 	}

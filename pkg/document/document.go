@@ -4,7 +4,6 @@ package document
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"image"
 	"image/draw"
@@ -28,17 +27,24 @@ type Limits struct {
 var DefaultLimits = Limits{MaxPixels: 100_000_000, MaxLayers: 32}
 
 // Layer is a canvas-sized image with the way it merges onto the one below.
+// The checker of a Drawfile uses layers without an image.
 type Layer struct {
 	Name    string
 	Image   *image.NRGBA
 	Opacity float64
 	Blend   Blend
+	Hidden  bool
 }
 
-// Document is a stack of layers of one size; Layers[0] is the base.
+// Document is a list of layers of one size, the lowest first, one of them
+// active.
 type Document struct {
 	Layers []*Layer
 	Limits Limits
+	active *Layer
+	// Checking marks the checker's document, whose layers have no image:
+	// the layer instructions run on it without pixels.
+	Checking bool
 	// Fonts are the fonts loaded under a name (LOAD ... FROM in a
 	// Drawfile), by fontdir.Norm of the name; DRAW text looks here first.
 	Fonts map[string][]byte
@@ -60,16 +66,31 @@ func (l Limits) check(w, h int) error {
 	return nil
 }
 
-// New gives a document with a transparent base layer of w by h.
-func New(w, h int, l Limits) (*Document, error) {
+// Empty gives a document without layers: the first one inserted sets its
+// size.
+func Empty(l Limits) *Document {
+	return &Document{
+		Limits: l,
+		Open:   func(name string) (io.ReadCloser, error) { return os.Open(name) }, //nolint:gosec // the user's own path; callers confine it (T-1)
+	}
+}
+
+// NewLayer gives a transparent layer of w by h, within the limits.
+func NewLayer(name string, w, h int, l Limits) (*Layer, error) {
 	if err := l.check(w, h); err != nil {
 		return nil, err
 	}
-	return &Document{
-		Layers: []*Layer{{Name: "base", Image: image.NewNRGBA(image.Rect(0, 0, w, h)), Opacity: 1, Blend: "normal"}},
-		Limits: l,
-		Open:   func(name string) (io.ReadCloser, error) { return os.Open(name) }, //nolint:gosec // the user's own path; callers confine it (T-1)
-	}, nil
+	return &Layer{Name: name, Image: image.NewNRGBA(image.Rect(0, 0, w, h)), Opacity: 1, Blend: "normal"}, nil
+}
+
+// New gives a document with one transparent layer, "base", of w by h.
+func New(w, h int, l Limits) (*Document, error) {
+	base, err := NewLayer("base", w, h, l)
+	if err != nil {
+		return nil, err
+	}
+	d := Empty(l)
+	return d, d.Insert(base, -1)
 }
 
 // NewFromImage gives a document whose base layer is img.
@@ -88,113 +109,10 @@ func (d *Document) Size() (w, h int) {
 	return b.Dx(), b.Dy()
 }
 
-// Top gives the layer that is drawn on.
-func (d *Document) Top() *Layer { return d.Layers[len(d.Layers)-1] }
-
-// Push adds a transparent layer on top.
-func (d *Document) Push(name string, opacity float64, blend Blend) (*Layer, error) {
-	if len(d.Layers) >= d.Limits.MaxLayers {
-		return nil, fmt.Errorf("more than the limit of %d layers", d.Limits.MaxLayers)
-	}
-	w, h := d.Size()
-	l := &Layer{Name: name, Image: image.NewNRGBA(image.Rect(0, 0, w, h)), Opacity: opacity, Blend: blend}
-	d.Layers = append(d.Layers, l)
-	return l, nil
-}
-
-// Merge composites the top layer onto the one below; the result keeps the
-// name, opacity and blend mode of the lower layer.
-func (d *Document) Merge() error {
-	if len(d.Layers) < 2 {
-		return errors.New("no layer to merge: only the base is left")
-	}
-	top := d.Top()
-	d.Layers = d.Layers[:len(d.Layers)-1]
-	composite(d.Top().Image, top.Image, top.Opacity, top.Blend)
-	return nil
-}
-
-// Duplicate pushes a copy of the top layer, with its own settings.
-func (d *Document) Duplicate(name string, opacity float64, blend Blend) error {
-	src := d.Top().Image
-	l, err := d.Push(name, opacity, blend)
-	if err == nil {
-		copy(l.Image.Pix, src.Pix)
-	}
-	return err
-}
-
-// above checks that n layers above the base are there to act on.
-func (d *Document) above(n int, what string) error {
-	if n < 1 || len(d.Layers)-1 < n {
-		return fmt.Errorf("%s needs %d layers above the base: there are %d", what, n, len(d.Layers)-1)
-	}
-	return nil
-}
-
-// Lower moves the top layer down n places; the layer that was below it is
-// now the top.
-func (d *Document) Lower(n int) error {
-	if n < 1 {
-		return errors.New("the steps are at least 1")
-	}
-	if err := d.above(n+1, "lowering"); err != nil {
-		return err
-	}
-	top := len(d.Layers) - 1
-	l := d.Layers[top]
-	copy(d.Layers[top-n+1:], d.Layers[top-n:top])
-	d.Layers[top-n] = l
-	return nil
-}
-
-// Raise moves the layer n places below the top to the top: Lower(n) undone.
-func (d *Document) Raise(n int) error {
-	if n < 1 {
-		return errors.New("the steps are at least 1")
-	}
-	if err := d.above(n+1, "raising"); err != nil {
-		return err
-	}
-	top := len(d.Layers) - 1
-	l := d.Layers[top-n]
-	copy(d.Layers[top-n:top], d.Layers[top-n+1:])
-	d.Layers[top] = l
-	return nil
-}
-
-// Drop discards the top layer.
-func (d *Document) Drop() error {
-	if err := d.above(1, "dropping"); err != nil {
-		return err
-	}
-	d.Layers = d.Layers[:len(d.Layers)-1]
-	return nil
-}
-
-// Unmerged gives the names of the layers above the base.
-func (d *Document) Unmerged() []string {
-	var names []string
-	for _, l := range d.Layers[1:] {
-		names = append(names, l.Name)
-	}
-	return names
-}
-
-// Flatten gives the image of all the layers merged, without changing the
-// document.
-func (d *Document) Flatten() *image.NRGBA {
-	out := image.NewNRGBA(d.Layers[0].Image.Bounds())
-	copy(out.Pix, d.Layers[0].Image.Pix)
-	for _, l := range d.Layers[1:] {
-		composite(out, l.Image, l.Opacity, l.Blend)
-	}
-	return out
-}
-
-// Draw runs fn with a gg context over the top layer, then keeps what it drew.
+// Draw runs fn with a gg context over the active layer, then keeps what it
+// drew.
 func (d *Document) Draw(fn func(dc *gg.Context) error) error {
-	top := d.Top()
+	top := d.Active()
 	dc := gg.NewContextForImage(top.Image)
 	defer func() { _ = dc.Close() }()
 	if err := fn(dc); err != nil {

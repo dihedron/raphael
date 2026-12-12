@@ -68,8 +68,8 @@ The command line is `raphael <action> <object>`:
 
 === Drawfiles and layers
 
-A _Drawfile_ describes an image as a list of steps, the way a Dockerfile describes a container: a start (`FROM`), steps that draw and transform, and one or more ends (`WRITE TO`). Every command is also a step of a Drawfile, with the same parameters, written `name: value`: `raphael draw rectangle --size=100,350 --rotate=45` is `DRAW rectangle (size: 100,350; rotate: 45)`.
+A _Drawfile_ describes an image as a list of steps, the way a Dockerfile describes a container: a first layer (`NEW LAYER`), steps that draw and transform, and one or more ends (`WRITE TO`). Every command is also a step of a Drawfile, with the same parameters, written `name: value`: `raphael draw rectangle --size=100,350 --rotate=45` is `DRAW rectangle (size: 100,350; rotate: 45)`.
 
-A Drawfile also has what a single command cannot: _layers_. An image is a stack of layers of one size; drawing, masks and filters act on the top layer; `MERGE` composites it onto the layer below with an opacity and a blend mode (<<layers>>). So a photo can be masked round and given a shadow without touching the rest of the image.
+A Drawfile also has what a single command cannot: _layers_. An image is a list of named layers of one size; drawing, masks and filters act on the active one; `MERGE LAYER` composites a layer onto another with an opacity and a blend mode (<<layers>>). So a photo can be masked round and given a shadow without touching the rest of the image.
 
 Running a Drawfile is in <<drawfiles>>; running one written by someone else, in <<safety>>. The rest of this chapter is for whoever reads or changes the code.

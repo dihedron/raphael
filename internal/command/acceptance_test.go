@@ -170,7 +170,7 @@ func TestCommandsMatchDrawfile(t *testing.T) {
 			t.Errorf("%s: %v %s", cmd, err, msg)
 			continue
 		}
-		src := "FROM in.png\n" + instruction(cmd)
+		src := "NEW LAYER In FROM in.png\n" + instruction(cmd)
 		if ps != "" {
 			src += " (" + ps + ")"
 		}

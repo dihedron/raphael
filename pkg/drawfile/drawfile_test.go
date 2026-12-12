@@ -2,6 +2,7 @@ package drawfile
 
 import (
 	"bytes"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
@@ -16,12 +17,12 @@ import (
 func TestParse(t *testing.T) {
 	src := `# a comment
 ARG name="Hello \"you\""
-FROM scratch (size: 80,40; fill: #F4F1EA)
+new layer "My Base" (size: 80,40; fill: #F4F1EA)
   # an indented comment
 DRAW rectangle (point: 10%,10%;
     size: 20,20 ; fill: #112233AA;)
 DRAW text (text: "a; b)"; point: 0,0)
-merge
+merge LAYER
 WRITE TO "out file.png"
 WRITE TO stdout ()
 `
@@ -31,10 +32,10 @@ WRITE TO stdout ()
 	}
 	want := []Instruction{
 		{Line: 2, Keyword: "ARG", Words: []string{`name=Hello "you"`}},
-		{Line: 3, Keyword: "FROM", Words: []string{"scratch"}, Params: []Param{{"size", "80,40"}, {"fill", "#F4F1EA"}}},
+		{Line: 3, Keyword: "NEW", Words: []string{"layer", "My Base"}, Quoted: []bool{false, true}, Params: []Param{{"size", "80,40"}, {"fill", "#F4F1EA"}}},
 		{Line: 5, Keyword: "DRAW", Words: []string{"rectangle"}, Params: []Param{{"point", "10%,10%"}, {"size", "20,20"}, {"fill", "#112233AA"}}},
 		{Line: 7, Keyword: "DRAW", Words: []string{"text"}, Params: []Param{{"text", "a; b)"}, {"point", "0,0"}}},
-		{Line: 8, Keyword: "MERGE"},
+		{Line: 8, Keyword: "MERGE", Words: []string{"LAYER"}, Quoted: []bool{false}},
 		{Line: 9, Keyword: "WRITE", Words: []string{"TO", "out file.png"}},
 		{Line: 10, Keyword: "WRITE", Words: []string{"TO", "stdout"}, Params: []Param{}},
 	}
@@ -43,7 +44,8 @@ WRITE TO stdout ()
 	}
 	for i := range want {
 		g, w := got[i], want[i]
-		if g.Line != w.Line || g.Keyword != w.Keyword || strings.Join(g.Words, "|") != strings.Join(w.Words, "|") || len(g.Params) != len(w.Params) || (g.Params == nil) != (w.Params == nil) {
+		if g.Line != w.Line || g.Keyword != w.Keyword || strings.Join(g.Words, "|") != strings.Join(w.Words, "|") || len(g.Params) != len(w.Params) || (g.Params == nil) != (w.Params == nil) ||
+			(w.Quoted != nil && fmt.Sprint(g.Quoted) != fmt.Sprint(w.Quoted)) {
 			t.Errorf("%d: %+v, want %+v", i, g, w)
 			continue
 		}
@@ -54,9 +56,9 @@ WRITE TO stdout ()
 		}
 	}
 	for _, bad := range []string{
-		"FROM scratch (size 1,1)",
-		"FROM scratch (size: 1,1",
-		"FROM scratch (size: 1,1) x",
+		"NEW LAYER Base (size 1,1)",
+		"NEW LAYER Base (size: 1,1",
+		"NEW LAYER Base (size: 1,1) x",
 		`DRAW text (text: "open)`,
 		"DRAW text (text: \"a\nb\")",
 		"(size: 1)",
@@ -130,12 +132,13 @@ func TestRun(t *testing.T) {
 	dir, prog, err := setup(t, `
 ARG fill=#0000FF
 ARG out=out.png
-FROM scratch (size: 40,40; fill: #FFFFFF)
+NEW LAYER Base (size: 40,40; fill: #FFFFFF)
 DRAW rectangle (point: 0,0; size: 50%,100%; fill: ${fill})
-LAYER (name: half; opacity: 0.5)
+NEW LAYER half (opacity: 0.5)
 DRAW rectangle (point: 0,30; size: 40,10; fill: #FF0000)
-MERGE
-LOAD red.png (point: 30,0; name: red)
+MERGE LAYER
+NEW LAYER red FROM red.png (point: 30,0)
+MERGE LAYER
 WRITE TO ${out}
 WRITE TO stdout (format: jpeg; quality: 80)
 `)
@@ -143,9 +146,7 @@ WRITE TO stdout (format: jpeg; quality: 80)
 		t.Fatal(err)
 	}
 	var stdout bytes.Buffer
-	var warnings []string
 	prog.opts.Stdout = &stdout
-	prog.opts.Warn = func(_ string, line int, msg string) { warnings = append(warnings, msg) }
 	if err := prog.Run(); err != nil {
 		t.Fatal(err)
 	}
@@ -169,14 +170,11 @@ WRITE TO stdout (format: jpeg; quality: 80)
 	if !bytes.HasPrefix(stdout.Bytes(), []byte{0xFF, 0xD8}) {
 		t.Error("standard output is not a JPEG")
 	}
-	if len(warnings) != 2 || !strings.Contains(warnings[0], "1 layers not merged (red)") {
-		t.Errorf("warnings %v", warnings)
-	}
 }
 
 func TestArgsFromTheCommandLine(t *testing.T) {
 	dir := t.TempDir()
-	src := "ARG out\nFROM scratch (size: 4,4)\nWRITE TO ${out}\n"
+	src := "ARG out\nNEW LAYER Base (size: 4,4)\nWRITE TO ${out}\n"
 	instrs, _ := Parse(strings.NewReader(src))
 	if _, err := Compile(instrs, Options{Dir: dir, Limits: document.DefaultLimits}); err == nil || !strings.Contains(err.Error(), "no value") {
 		t.Errorf("an unset argument: %v", err)
@@ -200,41 +198,39 @@ func TestArgsFromTheCommandLine(t *testing.T) {
 func TestStep4(t *testing.T) {
 	dir, prog, err := setup(t, `
 ARG name="Hello"
-FROM scratch (size: 200,100; fill: #F4F1EA)
-LAYER (name: photo)
+NEW LAYER Base (size: 200,100; fill: #F4F1EA)
+NEW LAYER photo
 DRAW image (path: red.png; point: 10,10; size: 80,80)
 MASK circle (point: 50,50; radius: 40)
 APPLY shadow (offset: 4,4; radius: 3; fill: #00000080)
-MERGE
-LAYER (name: glow; blend: screen; opacity: 0.6)
+MERGE LAYER
+NEW LAYER glow (blend: screen; opacity: 0.6)
 DRAW circle (point: 50,50; radius: 45; fill: "radial 50,50 45 #FFFFFF@0 #FFFFFF00@1")
-MERGE
+MERGE LAYER
 DRAW text (point: 100,20; text: ${name}; font: go-bold; font-size: 20; fill: #1B2A41)
 DRAW star (point: 180,15; points: 5; radius: 12,5; fill: #FFC800)
 DRAW path (d: "M120 60 l20 0 l-10 20 z"; fill: #00F)
-DUPLICATE (name: copy)
-MOVE layer (offset: 0,0)
-SET layer (opacity: 0.5)
-LAYER
+DUPLICATE LAYER AS copy
+MOVE LAYER (offset: 0,0)
+SET LAYER (opacity: 0.5)
+NEW LAYER ring
 DRAW ring (point: 160,70; radius: 20,10; fill: #0F0)
-ROTATE layer (angle: 10)
-SCALE layer (factor: 0.9)
-FLIP layer (axis: vertical)
-SHEAR layer (angle: 5,0)
+ROTATE LAYER (angle: 10)
+SCALE LAYER (factor: 0.9)
+FLIP LAYER (axis: vertical)
+SHEAR LAYER (angle: 5,0)
 APPLY blur (radius: 1)
-LOWER
-RAISE
-DROP
-MERGE
-EXTEND image (border: 10; fill: #000)
+STACK LAYER BELOW copy
+STACK LAYER TO TOP
+DELETE LAYER
+MERGE LAYER
+EXTEND IMAGE (border: 10; fill: #000)
 CROP auto
 WRITE TO card.png
 `)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var warnings []string
-	prog.opts.Warn = func(_ string, line int, msg string) { warnings = append(warnings, msg) }
 	if err := prog.Run(); err != nil {
 		t.Fatal(err)
 	}
@@ -248,45 +244,29 @@ WRITE TO card.png
 	if got := pixel(t, out, 12, 12); got.R < 200 || got.G < 200 {
 		t.Errorf("the photo's corner was not masked: %v", got)
 	}
-	if len(warnings) != 0 {
-		t.Errorf("warnings: %v", warnings)
-	}
 }
 
 func TestCheckErrors(t *testing.T) {
 	for src, want := range map[string]string{
-		"FROM scratch (size: 4,4)\nDRAW rectangle (size: 1,1; colur: #FFF)\nWRITE TO a.png": `2: DRAW rectangle: unknown parameter "colur"`,
-		"FROM scratch (size: 4,4)\nDRAW rectangle (point: 1,1)\nWRITE TO a.png":             "2: DRAW rectangle: the required parameter size was not specified",
-		"FROM scratch (size: 4,4)\nDRAW rectangle (size: x)\nWRITE TO a.png":                "2: DRAW rectangle: invalid value for size",
-		"FROM scratch (size: 4,4)\nDRAW square (size: 1,1)\nWRITE TO a.png":                 `unknown instruction "DRAW square"`,
-		"FROM scratch (size: 4,4)\nDRAW rectangle (size: ${x})\nWRITE TO a.png":             "argument x is not declared",
-		"FROM scratch (size: 4,4)\nMERGE\nWRITE TO a.png":                                   "2: MERGE: would act on the base layer",
-		"FROM scratch (size: 4,4)\nLAYER\nMERGE\nMERGE\nWRITE TO a.png":                     "4: MERGE: would act on the base layer",
-		"FROM scratch (size: 4,4)\nDROP\nWRITE TO a.png":                                    "2: DROP: would act on the base layer",
-		"FROM scratch (size: 4,4)\nSET layer (name: x)\nWRITE TO a.png":                     "2: SET layer: would act on the base layer",
-		"FROM scratch (size: 4,4)\nLAYER\nLOWER\nWRITE TO a.png":                            "3: LOWER: would act on the base layer",
-		"FROM scratch (size: 4,4)\nLAYER\nLAYER\nRAISE (steps: 2)\nWRITE TO a.png":          "4: RAISE: would act on the base layer",
-		"FROM scratch (size: 4,4)\nLAYER\nDROP\nMERGE\nWRITE TO a.png":                      "4: MERGE: would act on the base layer",
-		"FROM scratch (size: 4,4)\nAPPLY glow\nWRITE TO a.png":                              `unknown instruction "APPLY glow"`,
-		"FROM scratch (size: 4,4)\nDRAW path (d: M0 0 X)\nWRITE TO a.png":                   "invalid path data",
-		"FROM scratch (size: 4,4)\n":                                                        "no WRITE",
-		"DRAW rectangle (size: 1,1)":                                                        "the first instruction (after ARG) is FROM",
-		"ARG a\nARG a":                                                                      "declared twice",
-		"ARG 1a":                                                                            "invalid argument name",
-		"FROM scratch (size: 4,4)\nFROM scratch (size: 4,4)":                                "FROM appears twice",
-		"FROM scratch (size: 4,4)\nWRITE TO stdout\nWRITE TO stdout":                        "WRITE TO stdout appears twice",
-		"FROM scratch (size: 4,4)\nWRITE TO a.tiff":                                         "unsupported output file type",
-		"FROM scratch (size: 4,4)\nWRITE TO a.png (format: png)":                            "comes from its extension",
-		"FROM scratch (size: 4,4)\nWRITE a.png":                                             "WRITE TO <file>",
-		"FROM scratch (size: 4,4)\nROTATE image (angle: 1; resize: yes)\nWRITE TO a.png":    "true or false",
-		"FROM scratch (size: 4,4)\nDRAW rectangle (size: 1,1; size: 2,2)\nWRITE TO a.png":   "given twice",
-		"FROM scratch (size: 4,4)\nLOAD a.png (path: b.png)\nWRITE TO a.png":                "its word",
-		"FROM scratch (size: 4,4)\nLOAD\nWRITE TO a.png":                                    "LOAD <file>",
-		"FROM scratch (size: 4,4)\nDRAW rectangle x (size: 1,1)\nWRITE TO a.png":            "too many words",
-		"FROM stdin (size: 4,4)":                                                            "takes no parameters",
-		"FROM a.png (size: 4,4)":                                                            "takes no parameters",
-		"FROM":                                                                              "FROM scratch",
-		"FROM scratch (size: 4,4)\n" + strings.Repeat("LAYER\n", 32) + "WRITE TO a.png":     "more than the limit of 32 layers",
+		"NEW LAYER Base (size: 4,4)\nDRAW rectangle (size: 1,1; colur: #FFF)\nWRITE TO a.png": `2: DRAW rectangle: unknown parameter "colur"`,
+		"NEW LAYER Base (size: 4,4)\nDRAW rectangle (point: 1,1)\nWRITE TO a.png":             "2: DRAW rectangle: the required parameter size was not specified",
+		"NEW LAYER Base (size: 4,4)\nDRAW rectangle (size: x)\nWRITE TO a.png":                "2: DRAW rectangle: invalid value for size",
+		"NEW LAYER Base (size: 4,4)\nDRAW square (size: 1,1)\nWRITE TO a.png":                 `unknown instruction "DRAW square"`,
+		"NEW LAYER Base (size: 4,4)\nDRAW rectangle (size: ${x})\nWRITE TO a.png":             "argument x is not declared",
+		"NEW LAYER Base (size: 4,4)\nAPPLY glow\nWRITE TO a.png":                              `unknown instruction "APPLY glow"`,
+		"NEW LAYER Base (size: 4,4)\nDRAW path (d: M0 0 X)\nWRITE TO a.png":                   "invalid path data",
+		"NEW LAYER Base (size: 4,4)\n":                                                        "no WRITE",
+		"DRAW rectangle (size: 1,1)":                                                          "1: DRAW rectangle: no layer yet",
+		"NEW LAYER Base (size: 4,4)\nLOAD a.png\nWRITE TO a.png":                              "an image is NEW LAYER <name> FROM <file>",
+		"ARG a\nARG a": "declared twice",
+		"ARG 1a":       "invalid argument name",
+		"NEW LAYER Base (size: 4,4)\nWRITE TO stdout\nWRITE TO stdout":                      "WRITE TO stdout appears twice",
+		"NEW LAYER Base (size: 4,4)\nWRITE TO a.tiff":                                       "unsupported output file type",
+		"NEW LAYER Base (size: 4,4)\nWRITE TO a.png (format: png)":                          "comes from its extension",
+		"NEW LAYER Base (size: 4,4)\nWRITE a.png":                                           "WRITE TO <file>",
+		"NEW LAYER Base (size: 4,4)\nROTATE image (angle: 1; resize: yes)\nWRITE TO a.png":  "true or false",
+		"NEW LAYER Base (size: 4,4)\nDRAW rectangle (size: 1,1; size: 2,2)\nWRITE TO a.png": "given twice",
+		"NEW LAYER Base (size: 4,4)\nDRAW rectangle x (size: 1,1)\nWRITE TO a.png":          "too many words",
 	} {
 		_, _, err := setup(t, src)
 		if err == nil || !strings.Contains(err.Error(), want) {
@@ -299,13 +279,13 @@ func TestPaths(t *testing.T) {
 	// an absolute path in another directory, in forward slashes on every system
 	outside := filepath.ToSlash(filepath.Join(t.TempDir(), "x.png"))
 	for src, want := range map[string]string{
-		"FROM scratch (size: 4,4)\nWRITE TO ../x.png":                                  "outside the Drawfile's directory",
-		"FROM scratch (size: 4,4)\nDRAW image (path: " + outside + ")\nWRITE TO a.png": "outside the Drawfile's directory",
-		"ARG p=../../x.png\nFROM scratch (size: 4,4)\nLOAD ${p}\nWRITE TO a.png":       "outside the Drawfile's directory",
-		"FROM ../x.png\nWRITE TO a.png":                                                "outside the Drawfile's directory",
-		"FROM scratch (size: 4,4)\nDRAW image (path: missing.png)\nWRITE TO a.png":     "missing.png",
-		"FROM scratch (size: 20000,20000)\nWRITE TO a.png":                             "limit",
-		"FROM stdin\nWRITE TO a.png":                                                   "standard input carries the Drawfile",
+		"NEW LAYER Base (size: 4,4)\nWRITE TO ../x.png":                                                     "outside the Drawfile's directory",
+		"NEW LAYER Base (size: 4,4)\nDRAW image (path: " + outside + ")\nWRITE TO a.png":                    "outside the Drawfile's directory",
+		"ARG p=../../x.png\nNEW LAYER Base (size: 4,4)\nNEW LAYER x FROM ${p}\nMERGE LAYER\nWRITE TO a.png": "outside the Drawfile's directory",
+		"NEW LAYER Base FROM ../x.png\nWRITE TO a.png":                                                      "outside the Drawfile's directory",
+		"NEW LAYER Base (size: 4,4)\nDRAW image (path: missing.png)\nWRITE TO a.png":                        "missing.png",
+		"NEW LAYER Base (size: 20000,20000)\nWRITE TO a.png":                                                "limit",
+		"NEW LAYER Base FROM stdin\nWRITE TO a.png":                                                         "standard input carries the Drawfile",
 	} {
 		_, prog, err := setup(t, src)
 		if err != nil {
@@ -316,7 +296,7 @@ func TestPaths(t *testing.T) {
 		}
 	}
 	// a directory given with --allow-paths may be written
-	dir, prog, err := setup(t, "FROM red.png\nWRITE TO ../allowed/x.png")
+	dir, prog, err := setup(t, "NEW LAYER Base FROM red.png\nWRITE TO ../allowed/x.png")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -329,12 +309,12 @@ func TestPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got := pixel(t, filepath.Join(allowed, "x.png"), 1, 1); got != (color.NRGBA{255, 0, 0, 255}) {
-		t.Errorf("FROM red.png gives %v", got)
+		t.Errorf("NEW LAYER Base FROM red.png gives %v", got)
 	}
-	// FROM stdin
+	// NEW LAYER ... FROM stdin
 	var buf bytes.Buffer
 	_ = png.Encode(&buf, image.NewNRGBA(image.Rect(0, 0, 3, 2)))
-	dir, prog, err = setup(t, "FROM stdin\nWRITE TO a.png")
+	dir, prog, err = setup(t, "NEW LAYER Base FROM stdin\nWRITE TO a.png")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -350,9 +330,9 @@ func TestPaths(t *testing.T) {
 // FuzzParse: no input makes the parser fail other than with an error (AC-11).
 func FuzzParse(f *testing.F) {
 	for _, s := range []string{
-		"FROM scratch (size: 1,1)\nWRITE TO a.png",
+		"NEW LAYER Base (size: 1,1)\nWRITE TO a.png",
 		`ARG a="x\"y"` + "\nDRAW text (text: ${a}; point: 0,0)",
-		"LAYER (\n opacity: 0.5;\n blend: multiply\n)\nMERGE",
+		"NEW LAYER x (\n opacity: 0.5;\n blend: multiply\n)\nMERGE LAYER x ONTO \"y\"",
 		"# comment\n\tWRITE TO stdout ()",
 	} {
 		f.Add(s)
@@ -384,22 +364,22 @@ func TestAllowParents(t *testing.T) {
 		}
 		return prog.Run()
 	}
-	if err := try("FROM scratch (size: 4,4)\nWRITE TO ../x.png", 0); err == nil || !strings.Contains(err.Error(), "--allow-parents") {
+	if err := try("NEW LAYER Base (size: 4,4)\nWRITE TO ../x.png", 0); err == nil || !strings.Contains(err.Error(), "--allow-parents") {
 		t.Errorf("0 levels: %v", err)
 	}
-	if err := try("FROM scratch (size: 4,4)\nWRITE TO ../x.png", 1); err != nil {
+	if err := try("NEW LAYER Base (size: 4,4)\nWRITE TO ../x.png", 1); err != nil {
 		t.Errorf("1 level: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(top, "a", "x.png")); err != nil {
 		t.Error(err)
 	}
-	if err := try("FROM ../x.png\nWRITE TO ../../y.png", 1); err == nil || !strings.Contains(err.Error(), "outside") {
+	if err := try("NEW LAYER Base FROM ../x.png\nWRITE TO ../../y.png", 1); err == nil || !strings.Contains(err.Error(), "outside") {
 		t.Errorf("2 levels with 1: %v", err)
 	}
-	if err := try("FROM ../x.png\nWRITE TO ../../y.png", 2); err != nil {
+	if err := try("NEW LAYER Base FROM ../x.png\nWRITE TO ../../y.png", 2); err != nil {
 		t.Errorf("2 levels: %v", err)
 	}
-	if err := try("FROM scratch (size: 4,4)\nWRITE TO a.png", 9); err == nil || !strings.Contains(err.Error(), "0 to 8") {
+	if err := try("NEW LAYER Base (size: 4,4)\nWRITE TO a.png", 9); err == nil || !strings.Contains(err.Error(), "0 to 8") {
 		t.Errorf("9: %v", err)
 	}
 	// a climb that reaches the root of the file system
