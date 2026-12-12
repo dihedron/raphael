@@ -45,7 +45,7 @@ func (in *Input) read() (*document.Document, error) {
 // Output writes the image a command makes.
 type Output struct {
 	Output  flags.Filename `short:"o" long:"output" description:"The output image, or - for standard output; the extension gives the format" default:"-"`
-	Format  string         `short:"x" long:"format" description:"The format on standard output" choice:"png" choice:"jpeg" choice:"gif" choice:"bmp" default:"png"`
+	Format  string         `short:"x" long:"format" description:"The format on standard output" choice:"png" choice:"jpeg" choice:"gif" choice:"bmp" choice:"tiff" choice:"webp" default:"png"`
 	Quality int            `long:"quality" description:"The quality of a JPEG, from 1 to 100" default:"90"`
 }
 

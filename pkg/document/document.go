@@ -14,7 +14,9 @@ import (
 	"os"
 
 	"github.com/gogpu/gg"
-	_ "golang.org/x/image/bmp" // decoder
+	_ "golang.org/x/image/bmp"  // decoder
+	_ "golang.org/x/image/tiff" // decoder
+	_ "golang.org/x/image/webp" // decoder
 )
 
 // Limits bound the memory a document may take (T-2).

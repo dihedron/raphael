@@ -8,7 +8,7 @@ raphael edits one image at a time. Each command reads an image, changes it, and 
 raphael draw circle --input=photo.jpg --point=50%,50% --radius=40 --fill=#E0553A --output=out.png
 ----
 
-`--input` (`-i`) is a file, or `-` for standard input, the default; `--output` (`-o`) a file, whose extension gives the format (`.png`, `.jpg` or `.jpeg`, `.gif`, `.bmp`), or `-` for standard output, the default, where `--format` (`-x`) gives it (`png` by default). `--quality` sets the quality of a JPEG, from 1 to 100 (default 90). Because both ends default to the standard streams, commands chain in a pipe:
+`--input` (`-i`) is a file, or `-` for standard input, the default; `--output` (`-o`) a file, whose extension gives the format (`.png`, `.jpg` or `.jpeg`, `.gif`, `.bmp`, `.tif` or `.tiff`, `.webp`), or `-` for standard output, the default, where `--format` (`-x`) gives it (`png` by default). `--quality` sets the quality of a JPEG, from 1 to 100 (default 90). TIFF is written with Deflate compression, WebP lossless; both, and PNG, JPEG, GIF and BMP, are read. Because both ends default to the standard streams, commands chain in a pipe:
 
 [source,bash]
 ----

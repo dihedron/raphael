@@ -55,10 +55,10 @@ stdin:3: MERGE LAYER: the layer Sheet is the lowest: there is none below to merg
 |too many layers at once, hidden ones included; merge or delete sooner, or `--max-layers`
 
 |`unsupported output file type`
-|the extension is not `.png`, `.jpg`, `.jpeg`, `.gif` or `.bmp`
+|the extension is not `.png`, `.jpg`, `.jpeg`, `.gif`, `.bmp`, `.tif`, `.tiff` or `.webp`
 
 |`input: image: unknown format`
-|the input is not a PNG, JPEG, GIF or BMP image
+|the input is not a PNG, JPEG, GIF, BMP, TIFF or WebP image
 |===
 
 === Troubleshooting
