@@ -67,16 +67,16 @@ raphael draw canvas --size=800,400 --fill=#1B2A41 \
 
 ```dockerfile
 ARG title="Hello, world"
-FROM scratch (size: 800,400; fill: "linear 0,0 100%,100% #1B2A41@0 #3E5C76@1")
+NEW LAYER Card (size: 800,400; fill: "linear 0,0 100%,100% #1B2A41@0 #3E5C76@1")
 
-LOAD photo.jpg (point: 4%,10%; size: 0,320)
+NEW LAYER Photo FROM photo.jpg (point: 4%,10%; size: 0,320)
 MASK circle (point: 24%,50%; radius: 150)
 APPLY shadow (offset: 10,10; radius: 12)
-MERGE
+MERGE LAYER
 
-LAYER (name: glow; blend: screen; opacity: 0.6)
+NEW LAYER Glow (blend: screen; opacity: 0.6)
 DRAW circle (point: 24%,50%; radius: 180; fill: "radial 24%,50% 180 #FFFFFF@0 #FFFFFF00@1")
-MERGE
+MERGE LAYER Glow ONTO Card
 
 DRAW text (point: 50%,22%; text: ${title}; font: go-bold; font-size: 72; fill: #F4F1EA)
 WRITE TO card.png
@@ -87,12 +87,12 @@ raphael run Drawfile --arg title=Ada
 raphael run --check Drawfile      # check it, draw nothing
 ```
 
-[`_test/showcase.Drawfile`](_test/showcase.Drawfile) uses every instruction, shape, filter, mask and form of value in one sheet.
+[`_test/showcase.Drawfile`](_test/showcase.Drawfile) uses every instruction, shape, filter, mask and form of value in one sheet; [`_test/Redesign.Drawfile`](_test/Redesign.Drawfile) every instruction on layers.
 
-- `FROM scratch (...)`, `FROM <file>` or `FROM stdin` starts the image.
-- `DRAW`, `MASK`, `CROP`, `APPLY` and `ROTATE`, `FLIP`, `SCALE`, `EXTEND image` take the same parameters as the commands, as `name: value`. `MASK` and `APPLY` act on the top layer.
-- `LAYER` pushes a transparent layer, and `LOAD <file>` pushes a layer holding an image (`into: top` draws it into the current layer instead). `MERGE` composites the top layer onto the one below, with its `opacity` and one of 25 blend modes (`multiply`, `screen`, `overlay`, `soft-light`, `difference`, `hue`, `erase`, ...).
-- `DUPLICATE` copies the top layer, `DROP` discards it, `LOWER`/`RAISE (steps)` reorder the stack, `SET layer (opacity; blend; name)` changes it, and `MOVE`, `ROTATE`, `SCALE`, `FLIP`, `SHEAR layer` transform its content inside the canvas.
+- The first `NEW LAYER <name> (size: ...)`, or `NEW LAYER <name> FROM <file>` (or `stdin`), sets the canvas.
+- Layers have names; one is active. `DRAW`, `MASK`, `CROP`, `APPLY` and `ROTATE`, `FLIP`, `SCALE`, `EXTEND IMAGE` take the same parameters as the commands, as `name: value`. `DRAW`, `MASK` and `APPLY` act on the active layer; `CROP` and the image transforms on every layer.
+- `NEW LAYER <name>` adds a layer, `FROM <file>` with an image; `DUPLICATE LAYER [<name>] AS <new>` copies one; `PICK LAYER` makes one active; `STACK LAYER [<name>] ABOVE|BELOW <other>` or `TO TOP|BOTTOM` reorders; `SET LAYER (opacity; blend)`, `RENAME LAYER ... AS`, `HIDE LAYER`, `SHOW LAYER`, `DELETE LAYER`; `MOVE`, `ROTATE`, `SCALE`, `FLIP`, `SHEAR LAYER [<name>]` transform a layer's content.
+- `MERGE LAYER [<name>] [ONTO <other>]` composites a layer onto another, with its `opacity` and one of 25 blend modes (`multiply`, `screen`, `overlay`, `soft-light`, `difference`, `hue`, `erase`, ...); `FLATTEN` merges every visible layer. At each `WRITE` one layer is visible: the others are merged or hidden, which the check enforces.
 - `font: DejaVu Sans Bold` finds a font by name in `--font-dir`, `RAPHAEL_FONT_DIRS`, `fonts/` next to the Drawfile and, with `--system-fonts`, the system's fonts; `raphael fonts` lists them. `LOAD FROM my-font.ttf [AS my font]` loads one from elsewhere.
 - `SET default (font: Economica Bold; fill: #1B2A41; stroke-width: 2)` gives defaults to the `DRAW`, `MASK` and `CROP` lines that follow.
 - `INCLUDE <file>` puts the instructions of another Drawfile where it stands, to share arguments and steps.

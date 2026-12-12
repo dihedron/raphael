@@ -28,7 +28,6 @@ type Options struct {
 	Limits      document.Limits
 	Stdin       io.Reader // nil when the Drawfile itself came from standard input
 	Stdout      io.Writer
-	Warn        func(file string, line int, msg string) // file is "" for the Drawfile itself
 }
 
 // state is a Drawfile as it runs.
@@ -123,13 +122,7 @@ var registry = map[string]func() ops.Op{
 	"SCALE image":  func() ops.Op { return &ops.ScaleImage{} },
 	"EXTEND image": func() ops.Op { return &ops.ExtendImage{} },
 
-	"LAYER":     func() ops.Op { return &ops.Layer{} },
-	"DUPLICATE": func() ops.Op { return &ops.Duplicate{} },
-	"MERGE":     func() ops.Op { return &ops.Merge{} },
-	"LOWER":     func() ops.Op { return &ops.Lower{} },
-	"RAISE":     func() ops.Op { return &ops.Raise{} },
-	"DROP":      func() ops.Op { return &ops.Drop{} },
-	"SET layer": func() ops.Op { return &ops.SetLayer{} },
+	"FLATTEN": func() ops.Op { return &ops.Flatten{} },
 }
 
 var (
@@ -212,7 +205,16 @@ func Compile(instrs []Instruction, opts Options) (*Program, error) {
 		}
 		return *v, nil
 	}
-	from, writes, stdout, depth := false, 0, false, 0
+	// the layers, without pixels: the layer instructions run on them now (§5)
+	chk := document.Empty(opts.Limits)
+	chk.Checking = true
+	writes, stdout, stdin := 0, false, false
+	oneVisible := func(what string) error {
+		if v := chk.Visible(); len(v) != 1 {
+			return fmt.Errorf("%d visible layers (%s): merge or hide all but one", len(v), strings.Join(v, ", "))
+		}
+		return nil
+	}
 	fontNames := map[string]bool{}
 	defaults := map[string]string{} // of SET default
 	for _, in := range instrs {
@@ -268,7 +270,7 @@ func Compile(instrs []Instruction, opts Options) (*Program, error) {
 		}
 		// SET default (...) gives defaults to the DRAW, MASK and CROP lines
 		// that follow (§4.12); it may come before FROM.
-		if in.Keyword == "SET" && len(words) >= 1 && words[0] == "default" {
+		if in.Keyword == "SET" && len(words) >= 1 && strings.EqualFold(words[0], "default") {
 			if len(words) != 1 || len(params) == 0 {
 				return nil, fail(what, errors.New("SET default (name: value; ...)"))
 			}
@@ -280,8 +282,33 @@ func Compile(instrs []Instruction, opts Options) (*Program, error) {
 			}
 			continue
 		}
-		if !from && in.Keyword != "ARG" && in.Keyword != "FROM" {
-			return nil, fail(what, errors.New("the first instruction (after ARG) is FROM"))
+		// objects are case-insensitive: DRAW TEXT is DRAW text
+		switch in.Keyword {
+		case "DRAW", "MASK", "CROP", "APPLY", "ROTATE", "FLIP", "SCALE", "EXTEND":
+			if len(words) > 0 && !strings.EqualFold(words[0], "LAYER") {
+				words[0] = strings.ToLower(words[0])
+				what = in.Keyword + " " + words[0]
+			}
+		}
+		if op, ok, err := compileLayer(in, words, params); ok {
+			what = in.Keyword + " LAYER"
+			if err == nil {
+				err = checkLayer(chk, op)
+			}
+			if err != nil {
+				return nil, fail(what, err)
+			}
+			if f, ok := op.(*ops.LayerFrom); ok && f.Path == "stdin" {
+				if stdin {
+					return nil, fail(what, errors.New("standard input is read once: one NEW LAYER ... FROM stdin"))
+				}
+				stdin = true
+			}
+			prog.steps = append(prog.steps, step{file: in.File, line: in.Line, what: what, run: func(s *state) error { return s.apply(op) }})
+			continue
+		}
+		if in.Keyword != "ARG" && len(chk.Layers) == 0 {
+			return nil, fail(what, errors.New("no layer yet: the first instruction that draws is NEW LAYER <name> (size: ...) or NEW LAYER <name> FROM <file>"))
 		}
 		switch in.Keyword {
 		case "ARG":
@@ -307,22 +334,14 @@ func Compile(instrs []Instruction, opts Options) (*Program, error) {
 			} else {
 				args[name] = nil
 			}
-		case "FROM":
-			if from {
-				return nil, fail(what, errors.New("FROM appears twice"))
-			}
-			from = true
-			st, err := compileFrom(words, params, in.Params != nil)
-			if err != nil {
-				return nil, fail(what, err)
-			}
-			st.file, st.line, st.what = in.File, in.Line, what
-			prog.steps = append(prog.steps, st)
 		case "WRITE":
 			if len(words) != 2 || !strings.EqualFold(words[0], "TO") {
 				return nil, fail(what, errors.New("WRITE TO <file> or WRITE TO stdout"))
 			}
 			what = "WRITE TO " + words[1]
+			if err := oneVisible(what); err != nil {
+				return nil, fail(what, err)
+			}
 			var wp writeParams
 			if err := fill(&wp, params); err != nil {
 				return nil, fail(what, err)
@@ -355,35 +374,13 @@ func Compile(instrs []Instruction, opts Options) (*Program, error) {
 				params = withDefaults(in.Keyword, words, params, defaults)
 			}
 			op, err := compileOp(in.Keyword, words, params)
+			if err == nil {
+				err = checkLayer(chk, op)
+			}
 			if err != nil {
 				return nil, fail(what, err)
 			}
-			// the layer sequence (§5): what would act on the base is an error
-			before, need := depth, 0
-			switch o := op.(type) {
-			case *ops.Layer, *ops.Duplicate:
-				depth++
-			case *ops.Load:
-				if o.Into == "layer" {
-					depth++
-				}
-			case *ops.Merge, *ops.Drop:
-				need = 1
-				depth--
-			case *ops.SetLayer:
-				need = 1
-			case *ops.Lower:
-				need = max(1, o.Steps) + 1
-			case *ops.Raise:
-				need = max(1, o.Steps) + 1
-			}
-			if before < need {
-				return nil, fail(what, fmt.Errorf("would act on the base layer: it needs %d layers above the base, and there are %d", need, before))
-			}
-			if depth+1 > opts.Limits.MaxLayers {
-				return nil, fail(what, fmt.Errorf("more than the limit of %d layers", opts.Limits.MaxLayers))
-			}
-			prog.steps = append(prog.steps, step{file: in.File, line: in.Line, what: what, run: func(s *state) error { return op.Apply(s.doc) }})
+			prog.steps = append(prog.steps, step{file: in.File, line: in.Line, what: what, run: func(s *state) error { return s.apply(op) }})
 		}
 	}
 	for name := range opts.Args {
@@ -392,10 +389,13 @@ func Compile(instrs []Instruction, opts Options) (*Program, error) {
 		}
 	}
 	switch {
-	case !from:
-		return nil, errors.New("no FROM")
+	case len(chk.Layers) == 0:
+		return nil, errors.New("no layer: the first is NEW LAYER <name> (size: ...) or NEW LAYER <name> FROM <file>")
 	case writes == 0:
 		return nil, errors.New("no WRITE: the image would go nowhere")
+	}
+	if err := oneVisible(""); err != nil {
+		return nil, fmt.Errorf("at the end of the Drawfile, %w", err)
 	}
 	return prog, nil
 }
@@ -466,50 +466,6 @@ func expand(instrs []Instruction, opts Options) ([]Instruction, error) {
 	return out, nil
 }
 
-func compileFrom(words []string, params []Param, hasParams bool) (step, error) {
-	if len(words) != 1 {
-		return step{}, errors.New("FROM scratch (size; fill), FROM stdin or FROM <file>")
-	}
-	switch words[0] {
-	case "scratch":
-		var c ops.Canvas
-		if err := fill(&c, params); err != nil {
-			return step{}, err
-		}
-		return step{run: func(s *state) (err error) { s.doc, err = c.New(s.opts.Limits); return err }}, nil
-	case "stdin":
-		if hasParams {
-			return step{}, errors.New("FROM stdin takes no parameters")
-		}
-		return step{run: func(s *state) error {
-			if s.opts.Stdin == nil {
-				return errors.New("standard input carries the Drawfile")
-			}
-			img, err := document.Decode(s.opts.Stdin, s.opts.Limits)
-			if err == nil {
-				s.doc, err = document.NewFromImage(img, s.opts.Limits)
-			}
-			return err
-		}}, nil
-	}
-	if hasParams {
-		return step{}, errors.New("FROM <file> takes no parameters")
-	}
-	name := words[0]
-	return step{run: func(s *state) error {
-		f, err := s.files.open(name)
-		if err != nil {
-			return err
-		}
-		defer func() { _ = f.Close() }()
-		img, err := document.Decode(f, s.opts.Limits)
-		if err == nil {
-			s.doc, err = document.NewFromImage(img, s.opts.Limits)
-		}
-		return err
-	}}, nil
-}
-
 // shaping reports whether a registry key is a DRAW, MASK or CROP step,
 // the ones SET default reaches.
 func shaping(key string) bool {
@@ -563,16 +519,7 @@ func withDefaults(keyword string, words []string, params []Param, defaults map[s
 
 func compileOp(keyword string, words []string, params []Param) (ops.Op, error) {
 	if keyword == "LOAD" {
-		if len(words) != 1 {
-			return nil, errors.New("LOAD <file> (...)")
-		}
-		for _, p := range params {
-			if p.Name == "path" {
-				return nil, errors.New("the file of LOAD is its word, not a parameter")
-			}
-		}
-		op := &ops.Load{}
-		return op, fill(op, append([]Param{{Name: "path", Value: words[0]}}, params...))
+		return nil, errors.New("LOAD FROM <file> [AS <name>] loads a font; an image is NEW LAYER <name> FROM <file>, or DRAW image (path: ...)")
 	}
 	key := keyword
 	switch {
@@ -603,7 +550,7 @@ func (p *Program) Run() (err error) {
 	// skipped font files are for the debug log: a system has many
 	finder := fontdir.NewFinder(fontdir.Dirs(p.opts.FontDirs, local, p.opts.SystemFonts), func(msg string) { slog.Debug(msg) })
 	defer finder.Close()
-	s := &state{files: f, opts: &p.opts, finder: finder}
+	s := &state{files: f, opts: &p.opts, finder: finder, doc: document.Empty(p.opts.Limits)}
 	for _, st := range p.steps {
 		slog.Debug("drawfile step", "file", st.file, "line", st.line, "instruction", st.what)
 		if err := s.step(st); err != nil {
@@ -621,11 +568,9 @@ func (s *state) step(st step) (err error) {
 			err = fmt.Errorf("internal error: %v", r)
 		}
 	}()
-	if s.doc != nil {
-		s.doc.Open = s.files.open
-		s.doc.Fonts = s.fonts
-		s.doc.FindFont = s.finder.Open
-	}
+	s.doc.Open = s.files.open
+	s.doc.Fonts = s.fonts
+	s.doc.FindFont = s.finder.Open
 	return st.run(s)
 }
 
@@ -663,9 +608,6 @@ func (s *state) loadFont(name, file string) error {
 }
 
 func (s *state) write(file string, line int, target string, wp writeParams) (err error) {
-	if names := s.doc.Unmerged(); len(names) > 0 && s.opts.Warn != nil {
-		s.opts.Warn(file, line, fmt.Sprintf("%d layers not merged (%s)", len(names), strings.Join(names, ", ")))
-	}
 	img := s.doc.Flatten()
 	if target == "stdout" {
 		return document.Encode(s.opts.Stdout, img, wp.Format, wp.Quality)
@@ -680,4 +622,33 @@ func (s *state) write(file string, line int, target string, wp writeParams) (err
 		}
 	}()
 	return document.Encode(f, img, wp.Format, wp.Quality)
+}
+
+// checkLayer runs a layer instruction on the checker's layers, which have
+// no pixels, or checks that a step has the layer it acts on (§5).
+func checkLayer(chk *document.Document, op ops.Op) error {
+	switch o := op.(type) {
+	case *ops.NewLayer, *ops.LayerFrom, *ops.DuplicateLayer, *ops.PickLayer, *ops.StackLayer, *ops.SetLayer,
+		*ops.RenameLayer, *ops.HideLayer, *ops.ShowLayer, *ops.DeleteLayer, *ops.MergeLayer, *ops.Flatten:
+		return op.Apply(chk)
+	case interface {
+		Check(*document.Document) error
+	}:
+		return o.Check(chk)
+	}
+	return nil
+}
+
+// apply runs a step's operation; NEW LAYER ... FROM stdin reads standard
+// input.
+func (s *state) apply(op ops.Op) error {
+	if f, ok := op.(*ops.LayerFrom); ok && f.Path == "stdin" {
+		s.doc.Open = func(string) (io.ReadCloser, error) {
+			if s.opts.Stdin == nil {
+				return nil, errors.New("standard input carries the Drawfile")
+			}
+			return io.NopCloser(s.opts.Stdin), nil
+		}
+	}
+	return op.Apply(s.doc)
 }

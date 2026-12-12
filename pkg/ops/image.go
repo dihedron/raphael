@@ -35,7 +35,7 @@ func fit(iw, ih int, sw, sh float64) (float64, float64, error) {
 	return sw, sh, nil
 }
 
-// Apply draws the image on the top layer.
+// Apply draws the image on the active layer.
 func (o *Image) Apply(d *document.Document) error {
 	img, err := d.Load(o.Path)
 	if err != nil {
@@ -64,60 +64,7 @@ func (o *Image) draw(d *document.Document, img image.Image, opacity float64) err
 	})
 }
 
-// Load adds a layer holding an image file, or draws it into the top layer.
-type Load struct {
-	Image
-	Name  string         `long:"name" description:"The name of the new layer, for messages"`
-	Blend document.Blend `long:"blend" description:"The blend mode of the new layer" default:"normal"`
-	Into  string         `long:"into" description:"layer: a new layer; top: the top layer" choice:"layer" choice:"top" default:"layer"`
-}
-
-// Apply loads the image.
-func (o *Load) Apply(d *document.Document) error {
-	img, err := d.Load(o.Path)
-	if err != nil {
-		return err
-	}
-	if o.Into == "top" {
-		return o.draw(d, img, o.Opacity)
-	}
-	name := o.Name
-	if name == "" {
-		name = o.Path
-	}
-	if _, err := d.Push(name, o.Opacity, o.Blend); err != nil {
-		return err
-	}
-	return o.draw(d, img, 1)
-}
-
-// Layer adds a transparent layer.
-type Layer struct {
-	Name    string         `long:"name" description:"The name of the layer, for messages"`
-	Opacity float64        `long:"opacity" description:"The opacity of the layer, from 0 to 1" default:"1"`
-	Blend   document.Blend `long:"blend" description:"How the layer mixes with the ones below" default:"normal"`
-}
-
-// Apply pushes the layer.
-func (o *Layer) Apply(d *document.Document) error {
-	if o.Opacity < 0 || o.Opacity > 1 {
-		return errors.New("the opacity is from 0 to 1")
-	}
-	name := o.Name
-	if name == "" {
-		name = "layer"
-	}
-	_, err := d.Push(name, o.Opacity, o.Blend)
-	return err
-}
-
-// Merge merges the top layer down.
-type Merge struct{}
-
-// Apply merges.
-func (o *Merge) Apply(d *document.Document) error { return d.Merge() }
-
-// Canvas is a new document: FROM scratch, raphael draw canvas.
+// Canvas is a new document: raphael draw canvas.
 type Canvas struct {
 	Size value.Size  `long:"size" description:"The size of the canvas, as width,height" required:"true"`
 	Fill value.Paint `long:"fill" description:"The paint of the canvas: none, a colour or a gradient" default:"none"`

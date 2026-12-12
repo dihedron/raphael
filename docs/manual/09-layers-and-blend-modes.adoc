@@ -1,45 +1,63 @@
 [[layers]]
 == Layers and blend modes
 
-=== The stack
+=== Named layers
 
-`FROM` makes the _base_ layer. Every other layer has the same size, a name (for messages), an opacity from 0 to 1 and a blend mode. Drawing, masks, filters and layer transforms act on the top layer.
+An image is a list of layers of one size, the lowest first. The first `NEW LAYER` sets the canvas (<<drawfiles>>); every other layer has its size. Each layer has a name, an opacity from 0 to 1 (default 1), a blend mode (default `normal`), and may be hidden.
+
+One layer is the _active_ one: `DRAW`, `MASK` and `APPLY` act on it. An instruction on layers acts on the active layer, `MOVE LAYER (offset: 4,4)`, or on the one it names, `MOVE LAYER Title (offset: 4,4)`; a layer named does not become active.
 
 [cols="2*",options="header"]
 |===
 |Instruction |Meaning
 
-|`LAYER (name; opacity; blend)`
-|push a transparent layer
+|`NEW LAYER <name> (fill; opacity; blend)`
+|a transparent layer, or filled with the paint `fill`, right above the active one; it becomes active
 
-|`LOAD <file> (...)`
-|push a layer holding an image (<<drawfiles>>)
+|`NEW LAYER <name> FROM <file> (point; size; rotate; opacity; blend)`
+|a layer holding an image (`stdin`: standard input), its top-left corner at `point`, scaled to `size` (a side of `0` keeps the ratio), right above the active one; it becomes active
 
-|`DUPLICATE (name; opacity; blend)`
-|push a copy of the top layer
+|`DUPLICATE LAYER [<name>] AS <new> (opacity; blend)`
+|a copy of the layer, right above it, with its opacity and blend mode unless given; the copy becomes active
 
-|`MERGE`
-|composite the top layer onto the one below, with its opacity and blend mode; the result keeps the lower layer's settings
+|`PICK LAYER <name>`
+|make the layer active
 
-|`LOWER (steps)`
-|move the top layer down `steps` places (default 1); the layer that was below it is the new top
+|`STACK LAYER [<name>] ABOVE <other>`, `BELOW <other>`, `TO TOP`, `TO BOTTOM`
+|move the layer in the order; the active layer stays the same
 
-|`RAISE (steps)`
-|move the layer `steps` places below the top to the top: `LOWER` undone
+|`SET LAYER [<name>] (opacity; blend)`
+|change the layer's settings; what is not given stays
 
-|`DROP`
-|discard the top layer
+|`RENAME LAYER [<name>] AS <new>`
+|give the layer another name
 
-|`SET layer (name; opacity; blend)`
-|change the top layer's settings; what is not given stays
+|`HIDE LAYER [<name>]`, `SHOW LAYER [<name>]`
+|leave the layer out of merges, `FLATTEN`, `WRITE` and `CROP auto`, or bring it back; image transforms and `CROP` still change it
 
-|`MOVE`, `ROTATE`, `SCALE`, `FLIP`, `SHEAR layer`
-|move the top layer's content inside the canvas; what leaves the canvas is lost
+|`DELETE LAYER [<name>]`
+|discard the layer; the only layer cannot be deleted
+
+|`MERGE LAYER [<name>] ONTO <other>`
+|composite the layer onto the other, with its opacity and blend mode, wherever the two are; the other keeps its name, place and settings, and becomes active
+
+|`MERGE LAYER [<name>]`
+|merge the layer onto the one right below it
+
+|`FLATTEN`
+|composite every visible layer into the lowest visible one, which becomes active; hidden layers stay
+
+|`MOVE`, `ROTATE`, `SCALE`, `FLIP`, `SHEAR LAYER [<name>]`
+|move the layer's content inside the canvas; what leaves the canvas is lost
 |===
 
-The base is never merged, lowered, raised, dropped or set: a Drawfile that would do so is refused before it runs. There are at most 32 layers, the base included (`--max-layers`).
+A name is one word or quoted (`Title`, `"My Background"`); names compare without regard to case or runs of spaces, so `title` is `Title`, and a name is used by one layer at a time. Where a name may stand, an unquoted keyword is the keyword: `DUPLICATE LAYER AS Copy` copies the active layer, `DUPLICATE LAYER "AS" AS Copy` the layer named `AS`.
 
-A typical use: `LAYER`, `DRAW image`, `MASK circle`, `APPLY shadow`, `MERGE` puts a round photo with a shadow on the picture; the mask and the shadow touch only the photo's layer.
+When the active layer is deleted or hidden, the one right below it becomes active, or the one right above if it was the lowest. A hidden layer is not merged, nor merged onto: `SHOW` it first. Merging two layers that are apart leaves the layers between them as they were, above the result.
+
+At each `WRITE`, and at the end of the Drawfile, exactly one layer is visible: every other is merged or hidden. raphael checks this, and every name, before anything runs, since a Drawfile has no branches: `Drawfile:31: WRITE TO card.png: 2 visible layers (Photo, Shadow): merge or hide all but one`. There are at most 32 layers, hidden ones included (`--max-layers`).
+
+A typical use: `NEW LAYER Photo FROM photo.jpg`, `MASK circle`, `APPLY shadow`, `MERGE LAYER` puts a round photo with a shadow on the picture; the mask and the shadow touch only the photo's layer. `_test/Redesign.Drawfile` in the source tree uses every instruction on layers.
 
 === Blend modes
 

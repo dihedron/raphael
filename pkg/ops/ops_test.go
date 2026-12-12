@@ -216,35 +216,53 @@ func TestImageAndLayers(t *testing.T) {
 		t.Error("a missing image was accepted")
 	}
 
-	// LOAD into a layer, and into the top layer
+	// NEW LAYER ... FROM: a layer holding the image, right above the active one
 	d = canvas(t, "--size=40,40", "--fill=#FFF")
 	d.Open = open
-	if err := run(t, d, &Load{}, "--path=red.png", "--point=10,10", "--opacity=0.5", "--blend=multiply"); err != nil {
+	if err := run(t, d, &LayerFrom{Name: "red"}, "--path=red.png", "--point=10,10", "--opacity=0.5", "--blend=multiply"); err != nil {
 		t.Fatal(err)
 	}
-	if len(d.Layers) != 2 || d.Top().Name != "red.png" || d.Top().Image.NRGBAAt(0, 0).A != 0 {
-		t.Errorf("LOAD made %d layers, top %q", len(d.Layers), d.Top().Name)
+	if len(d.Layers) != 2 || d.Active().Name != "red" || d.Active().Opacity != 0.5 || d.Active().Image.NRGBAAt(0, 0).A != 0 {
+		t.Errorf("NEW LAYER FROM made %d layers, active %+v", len(d.Layers), d.Active())
 	}
 	if got := at(d, 12, 12); !near(got, color.NRGBA{255, 128, 128, 255}, 2) {
 		t.Errorf("loaded layer %v", got)
 	}
-	if err := run(t, d, &Merge{}); err != nil || len(d.Layers) != 1 {
-		t.Fatal(err)
-	}
-	if err := run(t, d, &Load{}, "--path=red.png", "--into=top"); err != nil || len(d.Layers) != 1 {
-		t.Fatalf("into top: %v, %d layers", err, len(d.Layers))
-	}
-	if got := at(d, 2, 2); !near(got, red, 2) {
-		t.Errorf("into top %v", got)
-	}
-
-	if err := run(t, d, &Layer{}, "--name=glow", "--opacity=0.5", "--blend=screen"); err != nil || d.Top().Blend != "screen" {
-		t.Fatal(err)
-	}
-	if err := (&Layer{Opacity: 2, Blend: "normal"}).Apply(d); err == nil {
+	if err := (&LayerFrom{Name: "x", Image: Image{Path: "red.png", Opacity: 2}}).Apply(d); err == nil {
 		t.Error("opacity 2 was accepted")
 	}
-	var l Layer
+	// the first layer from an image is the image, without point or size
+	e := document.Empty(document.DefaultLimits)
+	e.Open = open
+	if err := run(t, e, &LayerFrom{Name: "first"}, "--path=red.png", "--point=1,1"); err == nil {
+		t.Error("a first layer with a point was accepted")
+	}
+	if err := run(t, e, &LayerFrom{Name: "first"}, "--path=red.png"); err != nil || e.Active().Name != "first" || !near(at(e, 0, 0), red, 0) {
+		t.Errorf("a first layer from an image: %v", err)
+	}
+	if err := (&MergeLayer{}).Apply(e); err == nil {
+		t.Error("the lowest layer was merged down")
+	}
+
+	if err := run(t, d, &NewLayer{Name: "glow"}, "--opacity=0.5", "--blend=screen", "--fill=#00F"); err != nil || d.Active().Blend != "screen" {
+		t.Fatal(err)
+	}
+	if got := d.Active().Image.NRGBAAt(0, 0); got != (color.NRGBA{0, 0, 255, 255}) {
+		t.Errorf("a filled layer %v", got)
+	}
+	if err := (&NewLayer{Name: "x", Opacity: 2, Blend: "normal"}).Apply(d); err == nil {
+		t.Error("opacity 2 was accepted")
+	}
+	if err := run(t, d, &NewLayer{Name: "x"}, "--size=4,4"); err == nil {
+		t.Error("a later layer with a size was accepted")
+	}
+	e = document.Empty(document.DefaultLimits)
+	for _, args := range [][]string{nil, {"--size=50%,50%"}, {"--size=20000,20000"}} {
+		if err := run(t, e, &NewLayer{Name: "x"}, args...); err == nil {
+			t.Errorf("a first layer with %v was accepted", args)
+		}
+	}
+	var l NewLayer
 	if _, err := flags.NewParser(&l, flags.None).ParseArgs([]string{"--blend=sparkle"}); err == nil {
 		t.Error("an unknown blend mode was accepted")
 	}
@@ -253,7 +271,7 @@ func TestImageAndLayers(t *testing.T) {
 func TestTransforms(t *testing.T) {
 	d := canvas(t, "--size=40,20", "--fill=#FFF")
 	_ = run(t, d, &DrawRectangle{}, "--size=10,20", "--fill=#F00")
-	_ = (&Layer{Opacity: 1, Blend: "normal"}).Apply(d)
+	_ = run(t, d, &NewLayer{Name: "top"})
 
 	if err := run(t, d, &FlipImage{}, "--axis=horizontal"); err != nil {
 		t.Fatal(err)

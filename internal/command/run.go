@@ -46,12 +46,6 @@ func (c *Run) Execute([]string) error {
 		Limits:      document.Limits{MaxPixels: c.MaxPixels, MaxLayers: c.MaxLayers},
 		Stdin:       stdin,
 		Stdout:      stdout,
-		Warn: func(file string, line int, msg string) {
-			if file == "" {
-				file = name
-			}
-			_, _ = fmt.Fprintf(stderr, "%s:%d: warning: %s\n", file, line, msg)
-		},
 	}
 	for _, a := range c.Args {
 		k, v, ok := strings.Cut(a, "=")

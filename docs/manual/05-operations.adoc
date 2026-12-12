@@ -18,7 +18,7 @@ The command line parses its flags into the struct; the Drawfile turns `name: val
 A shape's geometry is one struct (`ops.Rectangle`, `ops.Star`, `ops.Path`, `ops.Text`, ...) that gives its outline on a canvas: a path, whether it is closed, and its centre for rotation. Three generic operations add the rest:
 
 * `Draw[S]` adds a `Style` (fill and stroke paints, width, dash, caps, joins, opacity) and a `Turn` (rotation and pivot), and paints the outline with `gg`;
-* `Mask[S]` fills the outline on a blank canvas, takes its coverage (feathered by a Gaussian blur if asked), and multiplies the top layer's alpha by it, or by its inverse;
+* `Mask[S]` fills the outline on a blank canvas, takes its coverage (feathered by a Gaussian blur if asked), and multiplies the active layer's alpha by it, or by its inverse;
 * `Crop[S]` does the same to every layer, then cuts the canvas to the coverage's bounding box.
 
 So `DRAW star`, `MASK star` and `CROP star` accept the same geometry, and a new shape is one struct and its outline. Text is a shape whose coverage is its letters.
@@ -27,7 +27,7 @@ So `DRAW star`, `MASK star` and `CROP star` accept the same geometry, and a new 
 
 Filters come from `bild`, wrapped so that transparency is right. Filters that mix neighbouring pixels (`blur`, `sharpen`, `unsharp`, `emboss`, `edges`) run on premultiplied pixels, so a transparent neighbour does not darken an edge; filters that change each pixel on its own (`brightness`, `hue`, `invert`, ...) run on straight colours, the layer seen as opaque, and the alpha is put back after. `noise`, `tint` and `shadow` are our own.
 
-Layer transforms (`MOVE`, `ROTATE`, `SCALE`, `SHEAR layer`) are affine maps of the top layer, drawn with `golang.org/x/image/draw`'s bilinear interpolation into a transparent layer of the same size. Image transforms (`CROP`, `ROTATE`, `FLIP`, `SCALE`, `EXTEND image`) act on every layer through `Document.Transform`, which checks the limits.
+Layer transforms (`MOVE`, `ROTATE`, `SCALE`, `SHEAR LAYER`) are affine maps of a layer, the active one or the one named, drawn with `golang.org/x/image/draw`'s bilinear interpolation into a transparent layer of the same size. Image transforms (`CROP`, `ROTATE`, `FLIP`, `SCALE`, `EXTEND IMAGE`) act on every layer through `Document.Transform`, which checks the limits.
 
 === Workarounds
 

@@ -19,7 +19,7 @@ func TestSetDefault(t *testing.T) {
 	}
 	draw := func(src string) []byte {
 		t.Helper()
-		_, prog, err := compileIn(t, files, src+"\nWRITE TO stdout", nil)
+		_, prog, err := compileIn(t, files, src+"\nWRITE TO stdout")
 		if err != nil {
 			t.Fatalf("%q: %v", src, err)
 		}
@@ -30,7 +30,7 @@ func TestSetDefault(t *testing.T) {
 		}
 		return out.Bytes()
 	}
-	const canvas = "FROM scratch (size: 80,40; fill: #FFF)\n"
+	const canvas = "NEW LAYER Base (size: 80,40; fill: #FFF)\n"
 	want := draw(canvas + "DRAW text (point: 0,0; text: Hi; font: e.ttf; font-size: 30; fill: #F00)")
 	for _, src := range []string{
 		"SET default (font: e.ttf; font-size: 30; fill: #F00)\n" + canvas + "DRAW text (point: 0,0; text: Hi)",
@@ -56,7 +56,7 @@ func TestSetDefault(t *testing.T) {
 		"SET default":                "SET default (name: value; ...)",
 		"SET default x (fill: #F00)": "SET default (name: value; ...)",
 	} {
-		if _, _, err := compileIn(t, files, canvas+src+"\nWRITE TO a.png", nil); err == nil || !strings.Contains(err.Error(), want) {
+		if _, _, err := compileIn(t, files, canvas+src+"\nWRITE TO a.png"); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q: %v, want %q", src, err, want)
 		}
 	}

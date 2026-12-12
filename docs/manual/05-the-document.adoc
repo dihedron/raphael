@@ -1,11 +1,11 @@
 == The document and the compositor
 
-A `document.Document` is a stack of layers of one size. Each `Layer` is an `+*image.NRGBA+` (straight, non-premultiplied alpha), with a name, an opacity and a blend mode; `Layers[0]` is the base. The document also carries its `Limits` (pixels and layers) and the function that opens the files operations read, which the Drawfile runner replaces with one confined to its directories.
+A `document.Document` is a list of layers of one size, the lowest first, and the active layer. Each `Layer` is an `+*image.NRGBA+` (straight, non-premultiplied alpha), with a name, an opacity, a blend mode and a visibility. The document also carries its `Limits` (pixels and layers) and the function that opens the files operations read, which the Drawfile runner replaces with one confined to its directories.
 
-* `Draw(fn)` gives `fn` a `gg` context over the top layer, and keeps what it drew.
+* `Draw(fn)` gives `fn` a `gg` context over the active layer, and keeps what it drew.
 * `Transform(fn)` replaces every layer with `fn` of it, and checks the new size against the limits before keeping anything.
-* `Push`, `Duplicate`, `Merge`, `Lower`, `Raise` and `Drop` change the stack; none acts on the base.
-* `Flatten` composites a copy of the stack for `WRITE`, without changing it.
+* `Insert`, `Push`, `Duplicate`, `Restack`, `Rename`, `Hide`, `Show`, `Delete`, `Merge` and `FlattenLayers` are the instructions on layers; `Find` gives a layer by its name. They skip the pixels of a layer without an image, so the checker runs them on layers without pixels (`Checking`) and finds what the run will do.
+* `Flatten` composites the visible layers for `WRITE`, without changing them.
 * `Decode` reads an image's header with `image.DecodeConfig`, checks the size it claims, and only then decodes it.
 
 === The compositor

@@ -85,11 +85,11 @@ func table(b *strings.Builder, opts []*flags.Option, skip ...string) {
 func Instruction(action, object string) string {
 	switch action + " " + object {
 	case "draw canvas":
-		return "FROM scratch"
+		return "NEW LAYER <name> (size; fill)"
 	case "move image":
-		return "MOVE layer"
+		return "MOVE LAYER"
 	case "shear image":
-		return "SHEAR layer"
+		return "SHEAR LAYER"
 	case "show size", "show pixel", "run ", "fonts ", "version ":
 		return ""
 	}
@@ -97,26 +97,29 @@ func Instruction(action, object string) string {
 }
 
 // drawfileOnly are the instructions without a command: a single image has
-// no stack of layers.
+// one layer.
 var drawfileOnly = []struct {
 	name, about string
 	op          any
 	skip        []string
 }{
 	{"INCLUDE <file>", "Put the instructions of another Drawfile here.", &struct{}{}, nil},
-	{"LAYER", "Push a transparent layer.", &ops.Layer{}, nil},
-	{"SET default (...)", "Give defaults to the parameters of the `DRAW`, `MASK` and `CROP` lines that follow; it may come before `FROM`.", &struct{}{}, nil},
-	{"LOAD FROM <file> [AS <name>]", "Load a font file, by the names in it or under the name after `AS`, for the `font` of `DRAW text`, `MASK text` and `CROP text`; it may come before `FROM`.", &struct{}{}, nil},
-	{"LOAD <file>", "Push a layer holding an image file, or draw it into the top layer (`into: top`).", &ops.Load{}, []string{"path"}},
-	{"DUPLICATE", "Push a copy of the top layer.", &ops.Duplicate{}, nil},
-	{"MERGE", "Composite the top layer onto the one below, with its opacity and blend mode.", &ops.Merge{}, nil},
-	{"LOWER", "Move the top layer down; the layer below it becomes the top.", &ops.Lower{}, nil},
-	{"RAISE", "Bring the layer below the top up to the top.", &ops.Raise{}, nil},
-	{"DROP", "Discard the top layer.", &ops.Drop{}, nil},
-	{"SET layer", "Change the top layer's settings; what is not given stays.", &ops.SetLayer{}, nil},
-	{"ROTATE layer", "Turn the top layer's content inside the canvas.", &ops.RotateLayer{}, nil},
-	{"SCALE layer", "Resize the top layer's content inside the canvas.", &ops.ScaleLayer{}, nil},
-	{"FLIP layer", "Mirror the top layer.", &ops.FlipLayer{}, nil},
+	{"SET default (...)", "Give defaults to the parameters of the `DRAW`, `MASK` and `CROP` lines that follow; it may come before the first layer.", &struct{}{}, nil},
+	{"LOAD FROM <file> [AS <name>]", "Load a font file, by the names in it or under the name after `AS`, for the `font` of `DRAW text`, `MASK text` and `CROP text`; it may come before the first layer.", &struct{}{}, nil},
+	{"NEW LAYER <name> (...)", "Add a layer right above the active one, and make it active; the first sets the canvas, with `size`.", &ops.NewLayer{}, nil},
+	{"NEW LAYER <name> FROM <file> (...)", "Add a layer holding an image file (`stdin`: standard input) right above the active one, and make it active; the first takes the image's size.", &ops.LayerFrom{}, []string{"path"}},
+	{"DUPLICATE LAYER [<name>] AS <new> (...)", "Put a copy of the layer right above it, and make it active.", &ops.DuplicateLayer{}, nil},
+	{"PICK LAYER <name>", "Make the layer active.", &struct{}{}, nil},
+	{"STACK LAYER [<name>] ABOVE <other>", "Move the layer in the order: `ABOVE <other>`, `BELOW <other>`, `TO TOP` or `TO BOTTOM`.", &struct{}{}, nil},
+	{"SET LAYER [<name>] (...)", "Change the layer's settings; what is not given stays.", &ops.SetLayer{}, nil},
+	{"RENAME LAYER [<name>] AS <new>", "Give the layer another name.", &struct{}{}, nil},
+	{"HIDE LAYER [<name>]", "Leave the layer out of merges, `FLATTEN`, `WRITE` and `CROP auto`; `SHOW LAYER` undoes it.", &struct{}{}, nil},
+	{"DELETE LAYER [<name>]", "Discard the layer.", &struct{}{}, nil},
+	{"MERGE LAYER [<name>] [ONTO <other>]", "Composite the layer onto the other, or onto the one right below it; the other stays, and becomes active.", &struct{}{}, nil},
+	{"FLATTEN", "Composite every visible layer into the lowest visible one.", &ops.Flatten{}, nil},
+	{"ROTATE LAYER [<name>]", "Turn the layer's content inside the canvas.", &ops.RotateLayer{}, nil},
+	{"SCALE LAYER [<name>]", "Resize the layer's content inside the canvas.", &ops.ScaleLayer{}, nil},
+	{"FLIP LAYER [<name>]", "Mirror the layer.", &ops.FlipLayer{}, nil},
 }
 
 // generate gives the parameter reference.
@@ -207,7 +210,7 @@ func TestComplete(t *testing.T) {
 			t.Errorf("the manual does not describe the filter %s", f.Name)
 		}
 	}
-	for _, in := range []string{"ARG", "FROM", "WRITE TO", "INCLUDE", "SET default", "LOAD", "LAYER", "MERGE", "DRAW", "MASK", "CROP", "APPLY"} {
+	for _, in := range []string{"ARG", "WRITE TO", "INCLUDE", "SET default", "LOAD FROM", "NEW LAYER", "DUPLICATE LAYER", "PICK LAYER", "STACK LAYER", "SET LAYER", "RENAME LAYER", "HIDE LAYER", "SHOW LAYER", "DELETE LAYER", "MERGE LAYER", "FLATTEN", "DRAW", "MASK", "CROP", "APPLY"} {
 		if !strings.Contains(guide, "`"+in) {
 			t.Errorf("the manual does not describe %s", in)
 		}

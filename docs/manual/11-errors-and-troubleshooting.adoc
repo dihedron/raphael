@@ -8,7 +8,7 @@ A command prints its error on standard error and ends with status 1. A Drawfile'
 [source,text]
 ----
 Drawfile:12: DRAW rectangle: unknown parameter "colur"
-stdin:3: MERGE: would act on the base layer: it needs 1 layers above the base, and there are 0
+stdin:3: MERGE LAYER: the layer Sheet is the lowest: there is none below to merge it onto
 ----
 
 [cols="2*",options="header"]
@@ -33,8 +33,17 @@ stdin:3: MERGE: would act on the base layer: it needs 1 layers above the base, a
 |`argument x has no value`
 |`ARG x` without a default, and no `--arg x=...`
 
-|`would act on the base layer`
-|`MERGE`, `DROP`, `LOWER`, `RAISE` or `SET layer` with too few layers
+|`no layer yet`
+|a step before the first `NEW LAYER`, which sets the canvas
+
+|`no layer "Title"`
+|a layer name that no layer has, or no longer has (merged, deleted, renamed)
+
+|`2 visible layers (Photo, Shadow): merge or hide all but one`
+|at a `WRITE` or at the end of the Drawfile, more than one layer is visible (<<layers>>)
+
+|`the layer Sheet is the lowest`
+|`MERGE LAYER` without `ONTO` on the lowest layer
 
 |`outside the Drawfile's directory`
 |a path that leaves it (<<safety>>); `--allow-paths` or `--allow-parents`
@@ -43,7 +52,7 @@ stdin:3: MERGE: would act on the base layer: it needs 1 layers above the base, a
 |the canvas or an image is too large; `--max-pixels`
 
 |`more than the limit of 32 layers`
-|too many layers at once; merge sooner, or `--max-layers`
+|too many layers at once, hidden ones included; merge or delete sooner, or `--max-layers`
 
 |`unsupported output file type`
 |the extension is not `.png`, `.jpg`, `.jpeg`, `.gif` or `.bmp`
@@ -51,8 +60,6 @@ stdin:3: MERGE: would act on the base layer: it needs 1 layers above the base, a
 |`input: image: unknown format`
 |the input is not a PNG, JPEG, GIF or BMP image
 |===
-
-`warning: 2 layers not merged (photo, shadow)` is a warning: the layers are flattened into the file, and the status stays 0.
 
 === Troubleshooting
 

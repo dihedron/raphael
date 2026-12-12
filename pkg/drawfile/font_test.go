@@ -19,7 +19,7 @@ func TestLoadFont(t *testing.T) {
 	files := map[string]string{"economica.ttf": string(font), "bad.ttf": "not a font"}
 	draw := func(src string) []byte {
 		t.Helper()
-		_, prog, err := compileIn(t, files, src, nil)
+		_, prog, err := compileIn(t, files, src)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -30,24 +30,24 @@ func TestLoadFont(t *testing.T) {
 		}
 		return out.Bytes()
 	}
-	byName := draw("load from economica.ttf as My Font\nFROM scratch (size: 80,40; fill: #FFF)\nDRAW text (point: 0,0; text: Hi; font: My Font; font-size: 30)\nWRITE TO stdout")
-	byPath := draw("FROM scratch (size: 80,40; fill: #FFF)\nDRAW text (point: 0,0; text: Hi; font: economica.ttf; font-size: 30)\nWRITE TO stdout")
+	byName := draw("load from economica.ttf as My Font\nNEW LAYER Base (size: 80,40; fill: #FFF)\nDRAW text (point: 0,0; text: Hi; font: My Font; font-size: 30)\nWRITE TO stdout")
+	byPath := draw("NEW LAYER Base (size: 80,40; fill: #FFF)\nDRAW text (point: 0,0; text: Hi; font: economica.ttf; font-size: 30)\nWRITE TO stdout")
 	if !bytes.Equal(byName, byPath) {
 		t.Error("the named font draws differently from its file")
 	}
-	if bytes.Equal(byName, draw("FROM scratch (size: 80,40; fill: #FFF)\nDRAW text (point: 0,0; text: Hi; font-size: 30)\nWRITE TO stdout")) {
+	if bytes.Equal(byName, draw("NEW LAYER Base (size: 80,40; fill: #FFF)\nDRAW text (point: 0,0; text: Hi; font-size: 30)\nWRITE TO stdout")) {
 		t.Error("the named font draws as the default font")
 	}
 	// at the check
 	for src, want := range map[string]string{
-		"LOAD FROM economica.ttf AS a\nLOAD FROM economica.ttf AS a\nFROM scratch (size: 4,4)\nWRITE TO a.png":             "2: LOAD FROM economica.ttf AS a: the font a is loaded twice",
-		"LOAD FROM economica.ttf AS go-bold\nFROM scratch (size: 4,4)\nWRITE TO a.png":                                     "go-bold is a built-in font",
-		"LOAD FROM\nFROM scratch (size: 4,4)\nWRITE TO a.png":                                                              `LOAD FROM <file> [AS <name>]`,
-		"LOAD FROM economica.ttf AS a (size: 1,1)\nFROM scratch (size: 4,4)\nWRITE TO a.png":                               `LOAD FROM <file> [AS <name>]`,
-		"LOAD FROM economica.ttf AS\nFROM scratch (size: 4,4)\nWRITE TO a.png":                                             "a font name",
-		"FROM scratch (size: 4,4)\nDRAW text (point: 0,0; text: x; font: a)\nLOAD FROM economica.ttf AS a\nWRITE TO a.png": "",
+		"LOAD FROM economica.ttf AS a\nLOAD FROM economica.ttf AS a\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":             "2: LOAD FROM economica.ttf AS a: the font a is loaded twice",
+		"LOAD FROM economica.ttf AS go-bold\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":                                     "go-bold is a built-in font",
+		"LOAD FROM\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":                                                              `LOAD FROM <file> [AS <name>]`,
+		"LOAD FROM economica.ttf AS a (size: 1,1)\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":                               `LOAD FROM <file> [AS <name>]`,
+		"LOAD FROM economica.ttf AS\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":                                             "a font name",
+		"NEW LAYER Base (size: 4,4)\nDRAW text (point: 0,0; text: x; font: a)\nLOAD FROM economica.ttf AS a\nWRITE TO a.png": "",
 	} {
-		_, prog, err := compileIn(t, files, src, nil)
+		_, prog, err := compileIn(t, files, src)
 		if want == "" {
 			// a font is used before it is loaded: the name is a path then, and the run fails on it
 			if err != nil {
@@ -63,11 +63,11 @@ func TestLoadFont(t *testing.T) {
 	}
 	// at the run
 	for src, want := range map[string]string{
-		"LOAD FROM bad.ttf AS a\nFROM scratch (size: 4,4)\nWRITE TO a.png":     "1: LOAD FROM bad.ttf AS a: font bad.ttf",
-		"LOAD FROM missing.ttf AS a\nFROM scratch (size: 4,4)\nWRITE TO a.png": "missing.ttf",
-		"LOAD FROM ../x.ttf AS a\nFROM scratch (size: 4,4)\nWRITE TO a.png":    "outside the Drawfile's directory",
+		"LOAD FROM bad.ttf AS a\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":     "1: LOAD FROM bad.ttf AS a: font bad.ttf",
+		"LOAD FROM missing.ttf AS a\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png": "missing.ttf",
+		"LOAD FROM ../x.ttf AS a\nNEW LAYER Base (size: 4,4)\nWRITE TO a.png":    "outside the Drawfile's directory",
 	} {
-		_, prog, err := compileIn(t, files, src, nil)
+		_, prog, err := compileIn(t, files, src)
 		if err != nil {
 			t.Fatalf("%q: %v", src, err)
 		}
@@ -99,7 +99,7 @@ func TestFontsByName(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		instrs, err := Parse(strings.NewReader("FROM scratch (size: 120,40; fill: #FFF)\n" + src + "\nWRITE TO stdout"))
+		instrs, err := Parse(strings.NewReader("NEW LAYER Base (size: 120,40; fill: #FFF)\n" + src + "\nWRITE TO stdout"))
 		if err != nil {
 			t.Fatal(err)
 		}

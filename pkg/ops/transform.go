@@ -12,10 +12,12 @@ import (
 	"github.com/gogpu/gg"
 )
 
-// CropRectangle cuts every layer to a rectangle.
+// CropRectangle cuts every layer to a rectangle; inverted, it clears the
+// rectangle and keeps the size.
 type CropRectangle struct {
-	Point value.Point `long:"point" description:"The top-left corner, as x,y" default:"0,0"`
-	Size  value.Size  `long:"size" description:"The size, as width,height" required:"true"`
+	Point  value.Point `long:"point" description:"The top-left corner, as x,y" default:"0,0"`
+	Size   value.Size  `long:"size" description:"The size, as width,height" required:"true"`
+	Invert bool        `long:"invert" description:"Clear the inside of the rectangle instead, and keep the size"`
 }
 
 // Apply crops.
@@ -26,6 +28,12 @@ func (o *CropRectangle) Apply(d *document.Document) error {
 	r := image.Rect(int(math.Round(x)), int(math.Round(y)), int(math.Round(x+cw)), int(math.Round(y+ch))).Intersect(image.Rect(0, 0, w, h))
 	if r.Empty() {
 		return errors.New("the rectangle is outside the image")
+	}
+	if o.Invert {
+		for _, l := range d.Layers {
+			draw.Draw(l.Image, r, image.Transparent, image.Point{}, draw.Src)
+		}
+		return nil
 	}
 	return d.Transform(func(img image.Image) image.Image { return transform.Crop(img, r) })
 }

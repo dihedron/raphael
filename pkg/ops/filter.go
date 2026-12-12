@@ -20,17 +20,17 @@ import (
 // premultiplied, so that a transparent neighbour does not darken an edge
 // (ADR-4, AC-6).
 func convolve(d *document.Document, fn func(image.Image) *image.RGBA) {
-	src := d.Top().Image
+	src := d.Active().Image
 	pre := image.NewRGBA(src.Rect)
 	draw.Draw(pre, pre.Rect, src, image.Point{}, draw.Src)
-	d.Top().Image = document.ToNRGBA(fn(pre))
+	d.Active().Image = document.ToNRGBA(fn(pre))
 }
 
 // recolour runs a filter that changes each pixel's colour on its own, on
 // straight colours: the filter sees the layer as opaque, and the alpha is put
 // back after (ADR-4).
 func recolour(d *document.Document, fn func(image.Image) *image.RGBA) {
-	img := d.Top().Image
+	img := d.Active().Image
 	opaque := &image.RGBA{Pix: make([]uint8, len(img.Pix)), Stride: img.Stride, Rect: img.Rect}
 	copy(opaque.Pix, img.Pix)
 	for i := 3; i < len(opaque.Pix); i += 4 {
@@ -207,7 +207,7 @@ func (o *Noise) Apply(d *document.Document) error {
 		return errors.New("the amount is from 0 to 1")
 	}
 	rnd := rand.New(rand.NewPCG(o.Seed, o.Seed)) //nolint:gosec // reproducible noise, not a secret
-	img := d.Top().Image
+	img := d.Active().Image
 	for i := 0; i < len(img.Pix); i += 4 {
 		n := (rnd.Float64()*2 - 1) * o.Amount * 255
 		for c := range 3 {
@@ -233,7 +233,7 @@ func (o *Tint) Apply(d *document.Document) error {
 	}
 	a := o.Amount * o.Fill.A
 	c := [3]float64{o.Fill.R * 255, o.Fill.G * 255, o.Fill.B * 255}
-	img := d.Top().Image
+	img := d.Active().Image
 	for i := 0; i < len(img.Pix); i += 4 {
 		for k := range 3 {
 			img.Pix[i+k] = uint8(math.Round(float64(img.Pix[i+k])*(1-a) + c[k]*a))
@@ -258,7 +258,7 @@ func (o *Shadow) Apply(d *document.Document) error {
 	}
 	w, h := d.Size()
 	dx, dy := o.Offset.Resolve(w, h)
-	top := d.Top().Image
+	top := d.Active().Image
 	shadow := image.NewNRGBA(top.Rect)
 	c := [4]uint8{uint8(math.Round(o.Fill.R * 255)), uint8(math.Round(o.Fill.G * 255)), uint8(math.Round(o.Fill.B * 255))}
 	ox, oy := int(math.Round(dx)), int(math.Round(dy))
@@ -281,6 +281,6 @@ func (o *Shadow) Apply(d *document.Document) error {
 	}
 	out := document.ToNRGBA(under)
 	draw.Draw(out, out.Rect, top, image.Point{}, draw.Over)
-	d.Top().Image = out
+	d.Active().Image = out
 	return nil
 }

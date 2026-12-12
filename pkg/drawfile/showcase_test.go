@@ -20,10 +20,19 @@ func TestShowcase(t *testing.T) {
 		}
 		src += strings.ReplaceAll(string(data), "\r\n", "\n") // CRLF on a Windows checkout
 	}
-	have := func(s string) bool { return strings.Contains(src, s+" (") || strings.Contains(src, s+"\n") }
+	lower := strings.ToLower(src)
+	have := func(s string) bool {
+		s = strings.ToLower(s)
+		return strings.Contains(lower, s+" (") || strings.Contains(lower, s+"\n") || strings.Contains(lower, s+" ")
+	}
 	for key := range registry {
 		if !have(key) {
 			t.Errorf("the showcase has no %s", key)
+		}
+	}
+	for verb := range layerUsage {
+		if !have(verb + " LAYER") {
+			t.Errorf("the showcase has no %s LAYER", verb)
 		}
 	}
 	for _, s := range []string{"ARG photo", "INCLUDE", "SET default", "LOAD FROM", " AS ", "WRITE TO stdout", "WRITE TO ${", "\\$", "linear ", "radial ", "conic ", "%"} {
