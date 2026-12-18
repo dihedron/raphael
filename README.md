@@ -11,20 +11,23 @@ Raphael draws shapes, text and images onto a picture, transforms it, and compose
 
 ## Status
 
-Version **3.2.0**.
+Version **3.3.0**.
 
-New in 3.2.0:
+New in 3.3.0:
 
-- **Blurs are 15 to 30 times faster:** `blur`, `shadow`, `unsharp` and the `feather` of masks use raphael's own Gaussian, with a SIMD loop (AVX2 on x86-64, NEON on ARM64) in the release builds; a 250-pixel blur of 4 megapixels takes 0.09 s instead of 2.7 s, in less memory (B-11).
-- **Larger blurs:** the radius of `blur`, `shadow` and `feather` goes up to 1000 (it was 250); one blur of radius 750 replaces three of 250. `unsharp` stays at 250.
+- **Text in a box:** `size` on `DRAW text`, `MASK text` and `CROP text` makes `point` the corner of a box and `anchor` the place in it (`anchor: centre` centres the text), so a label shares the numbers of its rectangle (B-12).
+- **`REQUIRE <range>`:** a Drawfile says which raphael it needs (`REQUIRE >=3.3.0 <4.0.0`, `^3.3`, `~3.3.1`) and is refused, before anything else is checked, by one outside the range (B-13). A build from a checkout (version 0.0.0) skips it, or takes `RAPHAEL_ASSUME_VERSION`.
+- **`raphael version -u` (`--check-for-updates`):** asks GitHub for the latest release and adds `(3.4.0 available)` to the line, or `Latest Version` to `--verbose`. It is off unless asked for: it is the only thing raphael does on the network (B-14).
 
-Before upgrading: Drawfiles of 3.1.0 work as before; blurred pixels may change by up to 3/255 (the new blur rounds where bild truncated, so blurs no longer darken by half a level). Go API: the new package `pkg/blur` (`Gaussian`, `GaussianGray`, `Unsharp`). Building from source: `GOEXPERIMENT=simd go build` builds as the releases do; without it the blurs use a plain loop.
+Before upgrading: Drawfiles of 3.2.0 work as before. `raphael version --verbose` names its first entry `Current Version`. Go API: `metadata.Print` and `metadata.PrintFull` take a second argument (the newer or latest version, or an empty string); `PrintFull` writes to its writer; the new package `pkg/semver` reads versions and ranges.
 
 Known limits (items of `.specs/raphael-backlog.md`):
 
 - Blurs and feathers fade slightly (by about 2/255) near the edge of the canvas (B-8).
 - `unsharp` blurs at five times its radius, so its limit is 250 (B-7).
 - WebP is written lossless only.
+- Text in a box is not wrapped (`size` and `width` do not go together), and `centre` centres the line box, so capitals sit slightly high.
+- `REQUIRE` has no `||`, wildcards or pre-release versions, and a build whose version is not `MAJOR.MINOR.PATCH` fails every `REQUIRE`.
 
 See 3.0.0's release notes for the move from 2.x, and 2.0.0's for the move from 1.x.
 
