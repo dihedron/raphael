@@ -44,22 +44,22 @@ func recolour(d *document.Document, fn func(image.Image) *image.RGBA) {
 
 // Blur blurs the top layer: APPLY blur.
 type Blur struct {
-	Radius value.Length `long:"radius" description:"The size of the blur: a Gaussian of sigma √(2×radius), so 8 is a sigma of 4 and 250 of about 22 (at most 250 pixels)" required:"true"`
+	Radius value.Length `long:"radius" description:"The size of the blur: a Gaussian of sigma √(2×radius), so 8 is a sigma of 4, 250 of about 22 and 1000 of about 45 (at most 1000 pixels)" required:"true"`
 }
 
 // Apply blurs.
 func (o *Blur) Apply(d *document.Document) error {
-	r, err := blurRadius(d, o.Radius)
+	r, err := blurRadius(d, o.Radius, maxBlur)
 	if r > 0 {
 		convolve(d, func(img image.Image) *image.RGBA { return blur.Gaussian(img.(*image.RGBA), r) }) // convolve passes an *image.RGBA
 	}
 	return err
 }
 
-func blurRadius(d *document.Document, l value.Length) (float64, error) {
+func blurRadius(d *document.Document, l value.Length, limit int) (float64, error) {
 	r := l.Resolve(shorter(d))
-	if r < 0 || r > maxBlur {
-		return 0, fmt.Errorf("a radius from 0 to %d pixels", maxBlur)
+	if r < 0 || r > float64(limit) {
+		return 0, fmt.Errorf("a radius from 0 to %d pixels", limit)
 	}
 	return r, nil
 }
@@ -78,7 +78,7 @@ type Unsharp struct {
 
 // Apply sharpens.
 func (o *Unsharp) Apply(d *document.Document) error {
-	r, err := blurRadius(d, o.Radius)
+	r, err := blurRadius(d, o.Radius, maxUnsharp)
 	if err == nil {
 		convolve(d, func(img image.Image) *image.RGBA { return blur.Unsharp(img.(*image.RGBA), r, o.Amount) })
 	}
@@ -246,13 +246,13 @@ func (o *Tint) Apply(d *document.Document) error {
 // APPLY shadow.
 type Shadow struct {
 	Offset value.Point  `long:"offset" description:"Where the shadow falls, as dx,dy" default:"4,4"`
-	Radius value.Length `long:"radius" description:"The blur of the shadow, as the radius of blur: a Gaussian of sigma √(2×radius) (at most 250 pixels)" default:"4"`
+	Radius value.Length `long:"radius" description:"The blur of the shadow, as the radius of blur: a Gaussian of sigma √(2×radius) (at most 1000 pixels)" default:"4"`
 	Fill   value.Colour `long:"fill" description:"The colour of the shadow" default:"#00000080"`
 }
 
 // Apply draws the shadow.
 func (o *Shadow) Apply(d *document.Document) error {
-	r, err := blurRadius(d, o.Radius)
+	r, err := blurRadius(d, o.Radius, maxBlur)
 	if err != nil {
 		return err
 	}

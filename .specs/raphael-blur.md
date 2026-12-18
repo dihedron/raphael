@@ -168,7 +168,8 @@ About 1 day for phase 1 with its tests and the golden images, 1–2 days for pha
 - **Q-3:** no box-blur mode. It breaks down at small radii: 29/255 at r = 7.3 and 141/255 at r = 0.4.
 - **Q-4:** round to the nearest level, not truncate: a layer of one colour keeps its colour (AC-2), and the half-level darkening goes.
 - **Q-5:** later, once raphael's version has settled.
-- **Not changed here:** the edge handling (B-8) and the radius of `unsharp` (B-7, still `5 × radius`).
+- **The limit (owner, 2026-12-18):** the radius of `blur`, `shadow` and a `feather` goes from 250 to 1000; `unsharp` keeps 250 (its blur is `5 × radius`, B-7). With the 4σ cut the taps grow as √radius, so a radius of 1000 (359 taps) costs about twice one of 250 (179 taps). Why: the memos cover of the owner's test set blurs three times at 250 for a sigma of 39; one blur of 750 gives the same picture (within 1/255) in less time (the whole run: 1.41 s → 1.08 s with SIMD; 18 s with bild).
+- **Not changed here:** the edge handling (B-8).
 
 ### Measured (2026-12-18, 16-core Xeon, Go 1.27.5)
 
@@ -179,4 +180,4 @@ About 1 day for phase 1 with its tests and the golden images, 1–2 days for pha
 | shadow/4MP/r250 | 2.82 s | 0.251 s (11×) | 0.155 s (18×) |
 | blur/4MP/r10 | 0.168 s | 0.074 s | 0.062 s |
 
-The blur alone (`BenchmarkGaussian`, 2000×2000, r = 250) is 0.157 s scalar and 0.053 s SIMD; the rest of `BenchmarkLimits` is the conversion of the layer to and from premultiplied RGBA. Memory per megapixel: 16.6 MB for `blur`, against 26 MB with bild. The scalar loop runs four taps at a time; the AVX2 loop keeps 64 outputs in eight registers. The card's golden image changed by at most 2/255 on 3% of its pixels (the shadow), checked by eye (AC-6).
+The blur alone (`BenchmarkGaussian`, 2000×2000, r = 250) is 0.157 s scalar and 0.053 s SIMD; the rest of `BenchmarkLimits` is the conversion of the layer to and from premultiplied RGBA. Memory per megapixel: 16.6 MB for `blur`, against 26 MB with bild. At the new limit, 16MP/r1000: blur 0.49 s, feather 0.30 s, shadow 0.77 s with SIMD; 1.18, 0.49 and 1.46 s scalar. The scalar loop runs four taps at a time; the AVX2 loop keeps 64 outputs in eight registers. The card's golden image changed by at most 2/255 on 3% of its pixels (the shadow), checked by eye (AC-6).

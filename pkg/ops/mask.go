@@ -12,8 +12,12 @@ import (
 	"github.com/gogpu/gg"
 )
 
-// maxBlur bounds a blur radius, and a feather (T-2).
-const maxBlur = 250
+// maxBlur bounds the radius of a blur, a shadow and a feather; maxUnsharp the
+// radius of unsharp, whose blur is 5 times its radius (T-2).
+const (
+	maxBlur    = 1000
+	maxUnsharp = 250
+)
 
 // silhouette gives the coverage of a shape on the canvas, one byte a pixel
 // from 0 (outside) to 255 (inside): a geometric shape is filled, text is
@@ -66,7 +70,7 @@ func keep(img *image.NRGBA, cover []uint8) {
 type Mask[S any, P interface{ *S }] struct {
 	Shape   S
 	Invert  bool         `long:"invert" description:"Keep the outside of the shape instead"`
-	Feather value.Length `long:"feather" description:"Soften the edge with a Gaussian blur of sigma √(2×feather) (at most 250 pixels)"`
+	Feather value.Length `long:"feather" description:"Soften the edge with a Gaussian blur of sigma √(2×feather) (at most 1000 pixels)"`
 	Turn
 }
 

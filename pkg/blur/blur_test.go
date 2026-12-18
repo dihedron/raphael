@@ -52,7 +52,7 @@ func abs(v int) int {
 // AC-1: within 3/255 of bild, on every size and radius of the spec.
 func TestGaussianMatchesBild(t *testing.T) {
 	sizes := [][2]int{{1, 1}, {1, 37}, {37, 1}, {64, 64}, {101, 77}, {250, 251}}
-	radii := []float64{0.4, 1, 7.3, 8, 10, 32, 33, 40.6, 100, 250}
+	radii := []float64{0.4, 1, 7.3, 8, 10, 32, 33, 40.6, 100, 250, 750, 1000}
 	for _, s := range sizes {
 		for _, r := range radii {
 			if testing.Short() && r > 40 && s[0]*s[1] > 10000 {
@@ -184,7 +184,7 @@ func FuzzGaussian(f *testing.F) {
 	f.Add(uint8(7), uint8(5), 3.0, uint64(1))
 	f.Add(uint8(1), uint8(1), 250.0, uint64(2))
 	f.Fuzz(func(t *testing.T, w, h uint8, r float64, seed uint64) {
-		if w == 0 || h == 0 || !(r >= 0 && r <= 250) {
+		if w == 0 || h == 0 || !(r >= 0 && r <= 1000) {
 			return
 		}
 		src := image.NewRGBA(image.Rect(0, 0, int(w), int(h)))
@@ -207,7 +207,7 @@ func BenchmarkGaussian(b *testing.B) {
 	for _, c := range []struct {
 		side int
 		r    float64
-	}{{1000, 10}, {2000, 250}} {
+	}{{1000, 10}, {2000, 250}, {2000, 1000}} {
 		src := testImage(c.side, c.side)
 		b.Run(fmt.Sprintf("%d/r%g", c.side, c.r), func(b *testing.B) {
 			for b.Loop() {
