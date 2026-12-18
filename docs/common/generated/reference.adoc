@@ -825,10 +825,15 @@ Write text.
 |`+12+`
 |+The size of the font, in points+
 
+|`size`
+|size
+|—
+|+Put the text in a box of this size, width,height, whose top-left corner is the point: --anchor then says where in the box (not with --width)+
+
 |`anchor`
 |top-left, top, top-right, left, centre, right, bottom-left, bottom, bottom-right
 |`+top-left+`
-|+Which part of the text is at the point+
+|+Which part of the text is at the point, or in the box+
 
 |`width`
 |length
@@ -1289,10 +1294,15 @@ Keep the inside of the letters.
 |`+12+`
 |+The size of the font, in points+
 
+|`size`
+|size
+|—
+|+Put the text in a box of this size, width,height, whose top-left corner is the point: --anchor then says where in the box (not with --width)+
+
 |`anchor`
 |top-left, top, top-right, left, centre, right, bottom-left, bottom, bottom-right
 |`+top-left+`
-|+Which part of the text is at the point+
+|+Which part of the text is at the point, or in the box+
 
 |`width`
 |length
@@ -1659,10 +1669,15 @@ Cut the image to the letters.
 |`+12+`
 |+The size of the font, in points+
 
+|`size`
+|size
+|—
+|+Put the text in a box of this size, width,height, whose top-left corner is the point: --anchor then says where in the box (not with --width)+
+
 |`anchor`
 |top-left, top, top-right, left, centre, right, bottom-left, bottom, bottom-right
 |`+top-left+`
-|+Which part of the text is at the point+
+|+Which part of the text is at the point, or in the box+
 
 |`width`
 |length

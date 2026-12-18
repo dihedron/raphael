@@ -150,7 +150,7 @@ Every shape takes:
 | `sector` | `point` (centre), `radius`, `range`; a pie slice |
 | `ring` | `point` (centre), `radius` (`outer,inner`) |
 | `path` | `d`: SVG path data (`M L H V C S Q T A Z`, absolute and relative) |
-| `text` | `point`, `text`, `font`, `font-size`, `anchor` (`top-left` ... `bottom-right`, `centre`), `width` (wraps the text), `align` (`left`, `centre`, `right`), `line-spacing` |
+| `text` | `point`, `text`, `font`, `font-size`, `anchor` (`top-left` ... `bottom-right`, `centre`), `size` (a box: `point` is its corner and `anchor` the place in it; not with `width`), `width` (wraps the text), `align` (`left`, `centre`, `right`), `line-spacing` |
 | `image` | `path`, `point` (top-left), `size` (scaled to it; one side `0` keeps the ratio) |
 
 `font` is a path, or one of the built-in Go fonts (`go`, `go-bold`, `go-italic`, `go-mono`, ...; BSD licence, already in `golang.org/x/image`). Default `go`. Today's `circular-arc` and `elliptical-arc` become `arc`.

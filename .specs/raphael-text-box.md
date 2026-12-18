@@ -1,6 +1,6 @@
 # raphael: text centred in a box
 
-- **Status:** Approved by the owner on 2026-12-18, with the decisions of section 4. Backlog item B-12.
+- **Status:** Approved by the owner on 2026-12-18, with the decisions of section 4; implemented. Backlog item B-12.
 - **Baseline:** `.specs/raphael-drawfile.md`.
 - **Asked by:** the owner, on 2026-12-15, while laying out the covers of a book: "a centre command in raphael".
 

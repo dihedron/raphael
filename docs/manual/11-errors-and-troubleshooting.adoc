@@ -67,7 +67,7 @@ Nothing appears::
 A shape outside the canvas, or a colour with alpha `0` (`+#FFF0+`). `raphael show pixel --point=x,y` prints the colour at a point, alpha included.
 
 Text is cut or misplaced::
-`anchor` says which part of the text is at `point`: `top-left` by default. `--anchor=centre` centres it.
+`anchor` says which part of the text is at `point`: `top-left` by default. `--anchor=centre` centres it. To centre text in a rectangle, give `text` the `point` and `size` of the rectangle and `anchor: centre` (`anchor: top` centres it across the box): the box and its text then share the same numbers.
 
 A gradient shows one colour::
 Its points are in canvas coordinates: `linear 0,0 100%,0` spans the whole width even for a small shape.

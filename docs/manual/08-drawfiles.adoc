@@ -106,6 +106,16 @@ DRAW text (point: 50%,50%; anchor: centre; text: Hello; font: Economica Bold; fo
 WRITE TO hello.png
 ----
 
+With `size`, `point` and `size` are a box, and `anchor` says where in it the text goes, so a label shares the numbers of its rectangle:
+
+[source,text]
+----
+DRAW rectangle (point: 100,40; size: 300,80; fill: #B20000)
+DRAW text (point: 100,40; size: 300,80; anchor: centre; text: Hello; font-size: 40; fill: #FFF)
+----
+
+A text wider than its box overflows evenly on both sides. A box needs a width and a height above 0, and cannot be used with `width`. `centre` centres the line box, so capitals sit slightly high.
+
 The system's fonts are off by default: with them, the same Drawfile draws differently on two machines.
 
 `LOAD FONT [<name>] FROM <file>` loads a TrueType or OpenType font file kept elsewhere, for instance next to the Drawfile:
