@@ -1,6 +1,6 @@
 # raphael: faster blurs (analysis and proposal)
 
-- **Status:** Draft, 2026-12-18, asked by the owner: the analysis of why blurs are slow, whether SIMD helps, and a proposal to implement it. Not approved: no code before the owner chooses among the options of §6 (AGENTS.md rule 1).
+- **Status:** Approved by the owner on 2026-12-18, with the decisions of §10: SIMD from the start, a scalar path on every other platform.
 - **Baseline:** `.specs/raphael_specification.md`; the blur limit and its cost are T-2 of `.specs/raphael-drawfile.md`.
 - **Backlog:** B-11 (new); touches B-7 and B-8.
 - **Sources:** `.specs/raphael-blur/bench/`, the Go and C programs that produced every number below, and `run.sh`, which runs them again.
@@ -130,10 +130,10 @@ About 1 day for phase 1 with its tests and the golden images, 1–2 days for pha
 
 ## 7. Acceptance criteria
 
-- **AC-1** On the test image of `bench/main.go`, `blur.Gaussian` of raphael differs from bild v0.17.1 by at most 2/255 per channel, for radii 1, 8, 10, 32, 33, 100 and 250, on canvases of 1×1, 1×N, N×1, odd and even sizes (unless Q-4 chooses rounding, then at most 3/255 and the mean difference no longer negative).
+- **AC-1** On the test image of `bench/main.go`, `blur.Gaussian` of raphael differs from bild v0.17.1 by at most 3/255 per channel (Q-4: rounding), for radii 0.4, 1, 7.3, 8, 10, 32, 33, 40.6, 100 and 250, on canvases of 1×1, 1×N, N×1, odd and even sizes. `blur.GaussianGray` gives the same values as `Gaussian` on a grey image.
 - **AC-2** A layer of one colour, fully opaque, stays that colour after any blur (no darkening at the centre); a fully transparent layer stays transparent.
 - **AC-3** The SIMD path and the scalar path give outputs that differ by at most 1/255 per channel (FMA rounds once where the scalar loop rounds twice); a fuzz test (`FuzzGaussian`) compares them on random sizes, radii and pixels.
-- **AC-4** `BenchmarkLimits` (pkg/ops), blur/4MP/r250: at least 8× faster than bild with phase 1, at least 50× with phase 2, on the same machine.
+- **AC-4** `BenchmarkLimits` (pkg/ops), blur/4MP/r250: at least 8× faster than bild with the scalar path, at least 30× with the SIMD path, on the same machine. (The prototype of §10 measured 11–13× and 38–48× on 16 cores; the 100× of C came with SIMD for the conversions too, which can follow.)
 - **AC-5** `GOOS=windows`, `GOOS=darwin` and `GOARCH=arm64` builds pass with `CGO_ENABLED=0`, with and without the SIMD build flag.
 - **AC-6** The golden images of `pkg/drawfile` are regenerated once, in the commit that changes the blur, and reviewed by eye.
 - **AC-7** T-2 of `raphael-drawfile.md` states the new cost per megapixel, measured again; AGENTS.md no longer says that bild is used only for crop, rotate, flip and resize, if that changes.
@@ -155,3 +155,17 @@ About 1 day for phase 1 with its tests and the golden images, 1–2 days for pha
 - **Q-3** A box-blur mode: none, an opt-in parameter (`quality: fast`), or the engine of `unsharp` only?
 - **Q-4** Keep bild's truncation, so that the output stays within 2/255 of today's, or round, which removes the half-level darkening (B-8 may be partly this) and changes more golden images?
 - **Q-5** Offer the 4σ cut and the restructured loop to bild upstream?
+
+## 10. Decisions (2026-12-18)
+
+- **Q-1:** `pkg/blur`, public: `Gaussian(*image.RGBA, radius)`, `GaussianGray(*image.Gray, radius)` (the feather of a mask, one channel: a quarter of the work), `Unsharp(*image.RGBA, radius, amount)`.
+- **Q-2:** SIMD from the start, through `simd/archsimd`. Go 1.27 still needs `GOEXPERIMENT=simd` for it, so:
+  - the SIMD files carry `//go:build goexperiment.simd`, one for amd64 (AVX2 and FMA, detected at run time: `goamd64` v1 and v2 binaries run on CPUs without them) and one for arm64 (NEON, always present);
+  - every other build, and a build without the experiment, uses the scalar loop, which is also the reference of the tests (AC-3);
+  - the release builds set `GOEXPERIMENT=simd`; CI runs the tests of `pkg/blur` with the experiment on an amd64 and an arm64 runner, and without it everywhere.
+  - One kernel serves both layouts: a row is a flat slice of float32 with a stride of 4 (RGBA) or 1 (grey), and `out[i] = Σ k[t]·buf[i + t·stride]` is vectorised over consecutive `i`, eight (amd64) or four (arm64) at a time.
+  - Measured with the prototype on a 16-core Xeon (AVX-512 machine, AVX2 path), 2000×2000, r = 250: bild 2.5 s, scalar 0.20 s, SIMD 0.056–0.069 s.
+- **Q-3:** no box-blur mode. It breaks down at small radii: 29/255 at r = 7.3 and 141/255 at r = 0.4.
+- **Q-4:** round to the nearest level, not truncate: a layer of one colour keeps its colour (AC-2), and the half-level darkening goes.
+- **Q-5:** later, once raphael's version has settled.
+- **Not changed here:** the edge handling (B-8) and the radius of `unsharp` (B-7, still `5 × radius`).
