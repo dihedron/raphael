@@ -9,6 +9,7 @@
 - **B-6 A published VS Code extension.** `editors/vscode` with a client for B-5 (about 100 lines of TypeScript), on the VS Code Marketplace and Open VSX: does it find `raphael` on the `PATH` or bundle it for each platform? Was OI-12.
 - **B-7 The radius of `unsharp` escapes the blur limit.** `unsharp` blurs with a Gaussian of `5 × radius` (sigma √(10 × radius)), so the limit of 250 on its radius allows the cost of a 1250 blur, five times what T-2 of `raphael-drawfile.md` measured. Cap the radius of `unsharp` at 50, or count `5 × radius` against the limit.
 - **B-8 Blurs fade near the edge.** Blurs, feathers and shadows lose about 2/255 near the edge of the canvas (the edge is read as transparent). Known limit of 2.2.0.
+- **B-11 Blurs are slow.** A 250-pixel blur costs about 0.63 s per megapixel on 16 cores (T-2): bild's kernel is about three times longer than its σ needs and its vertical pass misses the cache. A Gaussian of our own, then a SIMD path, measured at 10× and about 100× faster: `.specs/raphael-blur.md` (draft).
 
 ## Done
 
