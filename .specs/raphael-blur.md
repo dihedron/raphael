@@ -169,3 +169,14 @@ About 1 day for phase 1 with its tests and the golden images, 1–2 days for pha
 - **Q-4:** round to the nearest level, not truncate: a layer of one colour keeps its colour (AC-2), and the half-level darkening goes.
 - **Q-5:** later, once raphael's version has settled.
 - **Not changed here:** the edge handling (B-8) and the radius of `unsharp` (B-7, still `5 × radius`).
+
+### Measured (2026-12-18, 16-core Xeon, Go 1.27.5)
+
+| `BenchmarkLimits` | bild | scalar | SIMD (AVX2) |
+|---|---|---|---|
+| blur/4MP/r250 | 2.69 s | 0.190 s (14.2×) | 0.089 s (30.2×) |
+| feather/4MP/r250 | 2.75 s | 0.097 s (28×) | 0.076 s (36×) |
+| shadow/4MP/r250 | 2.82 s | 0.251 s (11×) | 0.155 s (18×) |
+| blur/4MP/r10 | 0.168 s | 0.074 s | 0.062 s |
+
+The blur alone (`BenchmarkGaussian`, 2000×2000, r = 250) is 0.157 s scalar and 0.053 s SIMD; the rest of `BenchmarkLimits` is the conversion of the layer to and from premultiplied RGBA. Memory per megapixel: 16.6 MB for `blur`, against 26 MB with bild. The scalar loop runs four taps at a time; the AVX2 loop keeps 64 outputs in eight registers. The card's golden image changed by at most 2/255 on 3% of its pixels (the shadow), checked by eye (AC-6).

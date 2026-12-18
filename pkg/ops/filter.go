@@ -9,9 +9,9 @@ import (
 	"math/rand/v2"
 
 	"github.com/anthonynsimon/bild/adjust"
-	"github.com/anthonynsimon/bild/blur"
 	"github.com/anthonynsimon/bild/effect"
 	"github.com/anthonynsimon/bild/segment"
+	"github.com/dihedron/raphael/pkg/blur"
 	"github.com/dihedron/raphael/pkg/document"
 	"github.com/dihedron/raphael/pkg/value"
 )
@@ -51,7 +51,7 @@ type Blur struct {
 func (o *Blur) Apply(d *document.Document) error {
 	r, err := blurRadius(d, o.Radius)
 	if r > 0 {
-		convolve(d, func(img image.Image) *image.RGBA { return blur.Gaussian(img, r) })
+		convolve(d, func(img image.Image) *image.RGBA { return blur.Gaussian(img.(*image.RGBA), r) }) // convolve passes an *image.RGBA
 	}
 	return err
 }
@@ -80,7 +80,7 @@ type Unsharp struct {
 func (o *Unsharp) Apply(d *document.Document) error {
 	r, err := blurRadius(d, o.Radius)
 	if err == nil {
-		convolve(d, func(img image.Image) *image.RGBA { return effect.UnsharpMask(img, r, o.Amount) })
+		convolve(d, func(img image.Image) *image.RGBA { return blur.Unsharp(img.(*image.RGBA), r, o.Amount) })
 	}
 	return err
 }

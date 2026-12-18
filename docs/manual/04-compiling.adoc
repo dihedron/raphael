@@ -16,6 +16,8 @@ go build -o raphael ./cmd/raphael
 
 A build this way has no version information (`raphael version` shows empty fields).
 
+The releases are built with `GOEXPERIMENT=simd`, which turns on the SIMD loop of the blurs (AVX2 on x86-64, NEON on ARM64; Go 1.27 still calls it an experiment). Without it the blurs use a plain loop: the same pictures, two or three times slower at large radii. To build as the releases do: `GOEXPERIMENT=simd go build -o raphael ./cmd/raphael`.
+
 === With make
 
 The build of the releases needs Go, GoReleaser and golangci-lint. Every build checks the code first (gofmt, go vet, golangci-lint), then builds into `dist/`:

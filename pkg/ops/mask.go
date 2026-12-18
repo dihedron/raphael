@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"image"
 
-	"github.com/anthonynsimon/bild/blur"
 	"github.com/anthonynsimon/bild/transform"
+	"github.com/dihedron/raphael/pkg/blur"
 	"github.com/dihedron/raphael/pkg/document"
 	"github.com/dihedron/raphael/pkg/value"
 	"github.com/gogpu/gg"
@@ -82,10 +82,7 @@ func (o *Mask[S, P]) Apply(d *document.Document) error {
 			return fmt.Errorf("a feather of at most %d pixels", maxBlur)
 		}
 		g := &image.Gray{Pix: cover, Stride: w, Rect: image.Rect(0, 0, w, h)}
-		blurred := blur.Gaussian(g, f)
-		for i := range cover {
-			cover[i] = blurred.Pix[4*i]
-		}
+		copy(cover, blur.GaussianGray(g, f).Pix)
 	}
 	if o.Invert {
 		for i, c := range cover {
