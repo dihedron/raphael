@@ -333,8 +333,11 @@ func TestBlurFringe(t *testing.T) {
 	if a := img.NRGBAAt(48, 30).A; a == 0 || a == 255 {
 		t.Errorf("the edge is not soft: %d", a)
 	}
-	if err := run(t, d, &Blur{}, "--radius=300"); err == nil {
-		t.Error("a radius of 300 was accepted")
+	if err := run(t, d, &Blur{}, "--radius=1001"); err == nil {
+		t.Error("a radius of 1001 was accepted")
+	}
+	if err := run(t, d, &Unsharp{}, "--radius=251"); err == nil {
+		t.Error("an unsharp radius of 251 was accepted")
 	}
 }
 
@@ -396,7 +399,7 @@ func TestFilters(t *testing.T) {
 		{&Noise{}, []string{"--amount=2"}},
 		{&Tint{}, []string{"--fill=#F00", "--amount=-1"}},
 		{&Unsharp{}, []string{"--radius=-1"}},
-		{&Shadow{}, []string{"--radius=999"}},
+		{&Shadow{}, []string{"--radius=1001"}},
 	} {
 		if err := run(t, grey(), c.op, c.args...); err == nil {
 			t.Errorf("%T %v accepted", c.op, c.args)

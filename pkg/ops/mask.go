@@ -5,15 +5,19 @@ import (
 	"fmt"
 	"image"
 
-	"github.com/anthonynsimon/bild/blur"
 	"github.com/anthonynsimon/bild/transform"
+	"github.com/dihedron/raphael/pkg/blur"
 	"github.com/dihedron/raphael/pkg/document"
 	"github.com/dihedron/raphael/pkg/value"
 	"github.com/gogpu/gg"
 )
 
-// maxBlur bounds a blur radius, and a feather (T-2).
-const maxBlur = 250
+// maxBlur bounds the radius of a blur, a shadow and a feather; maxUnsharp the
+// radius of unsharp, whose blur is 5 times its radius (T-2).
+const (
+	maxBlur    = 1000
+	maxUnsharp = 250
+)
 
 // silhouette gives the coverage of a shape on the canvas, one byte a pixel
 // from 0 (outside) to 255 (inside): a geometric shape is filled, text is
@@ -66,7 +70,7 @@ func keep(img *image.NRGBA, cover []uint8) {
 type Mask[S any, P interface{ *S }] struct {
 	Shape   S
 	Invert  bool         `long:"invert" description:"Keep the outside of the shape instead"`
-	Feather value.Length `long:"feather" description:"Soften the edge with a Gaussian blur of sigma √(2×feather) (at most 250 pixels)"`
+	Feather value.Length `long:"feather" description:"Soften the edge with a Gaussian blur of sigma √(2×feather) (at most 1000 pixels)"`
 	Turn
 }
 
@@ -82,10 +86,7 @@ func (o *Mask[S, P]) Apply(d *document.Document) error {
 			return fmt.Errorf("a feather of at most %d pixels", maxBlur)
 		}
 		g := &image.Gray{Pix: cover, Stride: w, Rect: image.Rect(0, 0, w, h)}
-		blurred := blur.Gaussian(g, f)
-		for i := range cover {
-			cover[i] = blurred.Pix[4*i]
-		}
+		copy(cover, blur.GaussianGray(g, f).Pix)
 	}
 	if o.Invert {
 		for i, c := range cover {

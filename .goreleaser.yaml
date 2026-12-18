@@ -12,6 +12,8 @@ project_name: raphael
 
 env:
   - CGO_ENABLED=0
+  # the SIMD loop of pkg/blur (simd/archsimd is still an experiment in Go 1.27)
+  - GOEXPERIMENT=simd
 #  - _GO_MK_VARS_NAME={{ .Env._GO_MK_VARS_NAME}}
 #  - _GO_MK_VARS_METADATA_PACKAGE={{ .Env._GO_MK_VARS_METADATA_PACKAGE }}
 before:

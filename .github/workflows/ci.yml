@@ -96,6 +96,30 @@ jobs:
       - name: Test
         run: go test -count=1 ./...
 
+  # the SIMD loop of pkg/blur, built as the releases are: AVX2 on amd64, NEON on arm64
+  simd:
+    name: Test with SIMD (${{ matrix.runner }})
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    env:
+      GOEXPERIMENT: simd
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go compiler
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: "go.mod"
+
+      - name: Test
+        run: go test -count=1 ./...
+
+      - name: Fuzz the SIMD loop against the scalar one
+        run: go test ./pkg/blur -run '^$' -fuzz FuzzGaussian -fuzztime 30s
+
   secrets:
     name: Secret scans
     if: github.event_name != 'pull_request'

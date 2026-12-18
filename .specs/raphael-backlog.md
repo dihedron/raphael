@@ -11,6 +11,7 @@
 - **B-8 Blurs fade near the edge.** Blurs, feathers and shadows lose about 2/255 near the edge of the canvas (the edge is read as transparent). Known limit of 2.2.0.
 
 ## Done
+- 2026-12-18 B-11, blurs are slow: `pkg/blur`, bild's Gaussian cut at 4σ with both passes along rows and a SIMD loop (AVX2 on amd64, NEON on arm64, release builds): blur/4MP/r250 from 2.69 s to 0.19 s (scalar) and 0.09 s (SIMD) (`.specs/raphael-blur.md`).
 
 - **B-2, B-3, B-4** TIFF and WebP, read and written, WebP written lossless only (`raphael-drawfile.md` 1.3.0, D-20). Lossy WebP is not written.
 - **B-1** Release v3.0.0, on 2026-12-12: named layers, `*.dro`, `LOAD FONT`, the VS Code grammar, TIFF and WebP.
