@@ -1,6 +1,6 @@
 # raphael: REQUIRE in Drawfiles, and the update check of `raphael version`
 
-- **Status:** Approved by the owner on 2026-12-18, with the decisions of section 4 as proposed (own range parser; development builds skip REQUIRE; `unknown (reason)`). Backlog items B-13 and B-14.
+- **Status:** Approved by the owner on 2026-12-18, with the decisions of section 4 as proposed (own range parser; development builds skip REQUIRE; `unknown (reason)`); implemented. Backlog items B-13 and B-14.
 - **Baseline:** `.specs/raphael-drawfile.md`.
 - **Asked by:** the owner, on 2026-12-18.
 
@@ -50,7 +50,7 @@ REQUIRE >=3.3.0 <4.0.0
 
 - `GET https://api.github.com/repos/dihedron/raphael/releases/latest` (the latest release that is not a draft or a pre-release), with `Accept: application/vnd.github+json` and `User-Agent: raphael`. No token, no cookie.
 - A client with a timeout of 5 seconds and a `context.Context` from the command; it follows no redirect; the proxy variables of the environment apply; TLS is verified as usual.
-- The answer is read to at most 64 KiB; only `tag_name` is used. It must be `vMAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH`; anything else is a failed check.
+- The answer is read to at most 1 MiB (the one for 3.2.0, with its 39 assets, is 68 KB: a first cap of 64 KiB, found too small against the real service on 2026-12-18); only `tag_name` is used. It must be `vMAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH`; anything else is a failed check.
 - The comparison is the same one as in section 1 (`MAJOR.MINOR.PATCH`, numbers).
 - The address is a variable of the package, so that a test can aim it at `httptest`.
 
@@ -72,7 +72,7 @@ REQUIRE >=3.3.0 <4.0.0
 - **Failing closed** is the point: a range that is not understood, a version that cannot be read and an unmet requirement all stop the run. The only way past a `REQUIRE` is a development build, which an attacker who can choose the binary does not need.
 - **A `REQUIRE` hidden after other instructions** is an error, so a file cannot run part of itself before the check; an `INCLUDE`d file is checked when it is read, before its instructions are.
 - **The update check** sends nothing but a plain HTTPS request: the address of the machine reaches GitHub, as for any download, and the `User-Agent` is `raphael`, with no version, user or host name. It runs only when asked with `-u`.
-- **The answer is untrusted.** It is size-capped, the only field used is parsed as three numbers, and only those numbers are printed: never the text of the answer, so there is nothing to inject into the terminal. A redirect to another host is not followed. A rate-limited or slow GitHub costs 5 seconds at most, once, and only with `-u`.
+- **The answer is untrusted.** It is size-capped (1 MiB), the only field used is parsed as three numbers, and only those numbers are printed: never the text of the answer, so there is nothing to inject into the terminal. A redirect to another host is not followed. A rate-limited or slow GitHub costs 5 seconds at most, once, and only with `-u`.
 - **No downgrade or install:** the check cannot change anything on the machine.
 
 ## 6. Acceptance
@@ -93,7 +93,7 @@ Update check:
 - **AC-9** Without `-u`, `raphael version` and `raphael version -v` make no request (a test server counts zero) and print what they print today, except that `Version` reads `Current Version`.
 - **AC-10** With `-u`, a server that answers `{"tag_name":"v3.4.7"}` to the running version 3.4.6 gives `... (3.4.7 available)` at the end of the compact line, and with `-v` the entries `Current Version : 3.4.6` and `Latest Version : 3.4.7`, in this order.
 - **AC-11** With the same version as the running one, or an older one: no note in the compact line, and `Latest Version` equal to the answer in verbose mode.
-- **AC-12** A server that is down, slow (more than 5 seconds), answers 403 or 500, answers more than 64 KiB, an invalid JSON, a `tag_name` that is not a version (`3.4`, `3.4.7-rc1`, `<script>`), or redirects to another host: exit 0, a `warn` in the log, no note, and `Latest Version : unknown (...)` in verbose mode.
+- **AC-12** A server that is down, slow (more than 5 seconds), answers 403 or 500, answers more than 1 MiB, an invalid JSON, a `tag_name` that is not a version (`3.4`, `3.4.7-rc1`, `<script>`), or redirects to another host: exit 0, a `warn` in the log, no note, and `Latest Version : unknown (...)` in verbose mode.
 - **AC-13** The text of the answer is never printed: a `tag_name` of `v3.4.7\x1b[31m` is a failed check.
 - **AC-14** `PrintFull` writes to the writer it is given.
 - **AC-15** The manual's reference lists `--check-for-updates` and `-u` (`go test ./docs -update`), and the completion scripts offer them.

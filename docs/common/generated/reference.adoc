@@ -2146,6 +2146,11 @@ Show the version and exit.
 |true or false
 |—
 |+Print verbose information about the application.+
+
+|`check-for-updates`
+|true or false
+|—
+|+Ask GitHub for the latest release and say if it is newer (the only thing raphael does on the network).+
 |===
 
 ==== Instructions without a command
