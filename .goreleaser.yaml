@@ -35,6 +35,7 @@ builds:
     goarch:
       - amd64
       - arm64
+    # v1 runs on any x86-64 CPU; v2 and v3 are optimized variants
     goamd64:
       - v1
       - v2
@@ -81,7 +82,7 @@ archives:
       {{- else if eq .Arch "386" }}i386
       {{- else }}{{ .Arch }}{{ end }}
       {{- if .Arm }}{{ .Arm }}{{ end }}
-      {{- if .Amd64 }}{{ .Amd64 }}{{ end }}
+      {{- if and .Amd64 (ne .Amd64 "v1") }}{{ .Amd64 }}{{ end }}
     files:
       - LICENSE
       - README.md

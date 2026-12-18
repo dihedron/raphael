@@ -11,7 +11,9 @@ Raphael draws shapes, text and images onto a picture, transforms it, and compose
 
 ## Status
 
-Version **3.3.0**.
+Version **3.3.1**.
+
+New in 3.3.1: the baseline x86-64 archives are named `..._x86_64.tar.gz` (no `v1`), as in aldvs; the `v2` and `v3` archives and packages are unchanged.
 
 New in 3.3.0:
 
