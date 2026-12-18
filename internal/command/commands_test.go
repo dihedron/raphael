@@ -168,6 +168,15 @@ WRITE TO out.png
 	if _, err := run(t, nil, "run", filepath.Join(dir, "missing")); err == nil {
 		t.Error("a missing Drawfile was accepted")
 	}
+	// REQUIRE: a Drawfile that needs a newer raphael is refused, even by --check
+	t.Setenv("RAPHAEL_ASSUME_VERSION", "3.4.0")
+	req := filepath.Join(dir, "req.dro")
+	if err := os.WriteFile(req, []byte("REQUIRE >=9.0.0\nNEW LAYER Base (size: 4,4)\nWRITE TO out.png\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(t, nil, "run", "--check", req); err == nil || !strings.Contains(err.Error(), "req.dro:1: REQUIRE >=9.0.0: this is raphael 3.4.0 (assumed 3.4.0)") {
+		t.Errorf("an unmet REQUIRE: %v", err)
+	}
 	// an error in an included file names that file, not the one that runs
 	if err := os.WriteFile(filepath.Join(dir, "frame.dro"), []byte("NEW LAYER frame\nDRAW rectangle (colur: #FFF)\n"), 0o600); err != nil {
 		t.Fatal(err)

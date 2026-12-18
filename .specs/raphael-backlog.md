@@ -11,6 +11,10 @@
 - **B-8 Blurs fade near the edge.** Blurs, feathers and shadows lose about 2/255 near the edge of the canvas (the edge is read as transparent). Known limit of 2.2.0.
 
 ## Done
+
+- **B-13** REQUIRE in Drawfiles, on 2026-12-18 (`raphael-require-and-update-check.md`): `REQUIRE <range>` read before the rest of the file, with `pkg/semver`; development builds skip it or take `RAPHAEL_ASSUME_VERSION`.
+- **B-14** The update check, on 2026-12-18 (same specification): `raphael version -u` (`--check-for-updates`), off by default.
+- **B-12** Text centred in a box, on 2026-12-18: `size` on `DRAW text`, `MASK text` and `CROP text` (`raphael-text-box.md`). Wrapping inside a box and centring on the cap height are not done.
 - 2026-12-18 B-11, blurs are slow: `pkg/blur`, bild's Gaussian cut at 4σ with both passes along rows and a SIMD loop (AVX2 on amd64, NEON on arm64, release builds): blur/4MP/r250 from 2.69 s to 0.19 s (scalar) and 0.09 s (SIMD) (`.specs/raphael-blur.md`).
 
 - **B-2, B-3, B-4** TIFF and WebP, read and written, WebP written lossless only (`raphael-drawfile.md` 1.3.0, D-20). Lossy WebP is not written.

@@ -168,3 +168,17 @@ func TestFontsByName(t *testing.T) {
 		t.Errorf("a bad file: %v", err)
 	}
 }
+
+// AC-5: a box with a side of 0 or less is refused at the check, with its line.
+func TestTextBoxCheck(t *testing.T) {
+	for src, want := range map[string]string{
+		"NEW LAYER Base (size: 40,40)\nDRAW text (point: 0,0; size: 0,10; text: Hi)\nWRITE TO a.png":             "2: DRAW text",
+		"NEW LAYER Base (size: 40,40)\nMASK text (point: 0,0; size: -5,10; text: Hi)\nWRITE TO a.png":            "2: MASK text",
+		"NEW LAYER Base (size: 40,40)\nDRAW text (point: 0,0; size: 20,20; width: 10; text: Hi)\nWRITE TO a.png": "2: DRAW text",
+	} {
+		_, _, err := compileIn(t, nil, src)
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: got %v, want an error with %q", src, err, want)
+		}
+	}
+}

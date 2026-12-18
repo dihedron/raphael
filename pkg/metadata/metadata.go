@@ -91,9 +91,15 @@ func init() {
 	}
 }
 
-func Print(writer io.Writer) {
+// Print writes the one-line version; available, when not empty, is the newer
+// version that exists and goes at the end of the line.
+func Print(writer io.Writer, available string) {
+	note := ""
+	if available != "" {
+		note = " (" + available + " available)"
+	}
 	_, _ = fmt.Fprintf(writer,
-		"\n  %s v%s.%s.%s (%s - %s/%s) - %s - %s\n\n",
+		"\n  %s v%s.%s.%s (%s - %s/%s) - %s - %s%s\n\n",
 		program(),
 		VersionMajor,
 		VersionMinor,
@@ -102,33 +108,39 @@ func Print(writer io.Writer) {
 		GoOS,
 		GoArch,
 		Copyright,
-		Description)
+		Description,
+		note)
 }
 
-func PrintFull(writer io.Writer) {
-	fmt.Printf("  - Name                      : %s\n", Name)
-	fmt.Printf("  - Description               : %s\n", Description)
-	fmt.Printf("  - Copyright                 : %s\n", Copyright)
-	fmt.Printf("  - License                   : %s\n", License)
-	fmt.Printf("  - License URL               : %s\n", LicenseURL)
-	fmt.Printf("  - Version                   : %s\n", Version)
-	fmt.Printf("  - Major Version             : %s\n", VersionMajor)
-	fmt.Printf("  - Minor Version             : %s\n", VersionMinor)
-	fmt.Printf("  - Patch Version             : %s\n", VersionPatch)
-	fmt.Printf("  - Vendor                    : %s\n", Vendor)
-	fmt.Printf("  - Maintainer                : %s\n", Maintainer)
-	fmt.Printf("  - Built on                  : %s\n", BuildTime)
-	fmt.Printf("  - GoReleaser Version        : %s\n", GoReleaserVersion)
-	fmt.Printf("  - Compiler                  : %s\n", GoVersion)
-	fmt.Printf("  - Operating System          : %s\n", GoOS)
-	fmt.Printf("  - Architecture              : %s\n", GoArch)
-	fmt.Printf("  - Git Time                  : %s\n", GitTime)
-	fmt.Printf("  - Git Tag                   : %s\n", GitTag)
-	fmt.Printf("  - Git Branch                : %s\n", GitBranch)
-	fmt.Printf("  - Git Tree State            : %s\n", GitTreeState)
-	fmt.Printf("  - Git Time                  : %s\n", GitTime)
-	fmt.Printf("  - Build Commit              : %s\n", GitCommit)
-	fmt.Printf("  - Variable Name (.env)      : %s\n", DotEnvVarName)
+// PrintFull writes the version and the build, one entry a line; latest, when
+// not empty, is the Latest Version entry that follows the current one.
+func PrintFull(writer io.Writer, latest string) {
+	entry := func(name, value string) { _, _ = fmt.Fprintf(writer, "  - %-26s: %s\n", name, value) }
+	entry("Name", Name)
+	entry("Description", Description)
+	entry("Copyright", Copyright)
+	entry("License", License)
+	entry("License URL", LicenseURL)
+	entry("Current Version", Version)
+	if latest != "" {
+		entry("Latest Version", latest)
+	}
+	entry("Major Version", VersionMajor)
+	entry("Minor Version", VersionMinor)
+	entry("Patch Version", VersionPatch)
+	entry("Vendor", Vendor)
+	entry("Maintainer", Maintainer)
+	entry("Built on", BuildTime)
+	entry("GoReleaser Version", GoReleaserVersion)
+	entry("Compiler", GoVersion)
+	entry("Operating System", GoOS)
+	entry("Architecture", GoArch)
+	entry("Git Time", GitTime)
+	entry("Git Tag", GitTag)
+	entry("Git Branch", GitBranch)
+	entry("Git Tree State", GitTreeState)
+	entry("Build Commit", GitCommit)
+	entry("Variable Name (.env)", DotEnvVarName)
 }
 
 // program is the name the program runs as, without directory and, on

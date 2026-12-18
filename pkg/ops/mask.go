@@ -29,6 +29,9 @@ func silhouette(d *document.Document, sh any, t *Turn) ([]uint8, error) {
 	white := gg.Solid(gg.RGBA{R: 1, G: 1, B: 1, A: 1})
 	switch s := sh.(type) {
 	case *Text:
+		if err := s.check(); err != nil {
+			return nil, err
+		}
 		src, err := s.face(d)
 		if err != nil {
 			return nil, err
@@ -73,6 +76,20 @@ type Mask[S any, P interface{ *S }] struct {
 	Feather value.Length `long:"feather" description:"Soften the edge with a Gaussian blur of sigma √(2×feather) (at most 1000 pixels)"`
 	Turn
 }
+
+// checkShape runs the check of a shape that has one: text, so far.
+func checkShape(sh any) error {
+	if c, ok := sh.(interface{ check() error }); ok {
+		return c.check()
+	}
+	return nil
+}
+
+// Check is run on the checker's layers, before any step draws.
+func (o *Mask[S, P]) Check(*document.Document) error { return checkShape(P(&o.Shape)) }
+
+// Check is run on the checker's layers, before any step draws.
+func (o *Crop[S, P]) Check(*document.Document) error { return checkShape(P(&o.Shape)) }
 
 // Apply masks the top layer.
 func (o *Mask[S, P]) Apply(d *document.Document) error {

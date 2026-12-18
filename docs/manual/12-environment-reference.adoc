@@ -16,6 +16,9 @@ More directories in which `font:` finds fonts by name, a list like `PATH` (`:` b
 RAPHAEL_SYSTEM_FONTS::
 `true` looks among the fonts installed on the system too, as `--system-fonts` does. Default: off.
 
+RAPHAEL_ASSUME_VERSION::
+A version, such as `3.5.0`, that a build from a source checkout (version `0.0.0`) takes as its own when it checks a Drawfile's `REQUIRE`. A release build ignores it. For developers.
+
 RAPHAEL_CPU_PROFILE::
 A file to write a Go CPU profile to, for `go tool pprof`. For developers.
 

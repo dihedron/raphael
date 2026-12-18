@@ -13,6 +13,15 @@ raphael version --verbose
 
 The first prints one line with the version, the Go version and the platform; the second adds the licence, the author, and the commit, time and tools of the build.
 
+To find out whether a newer release exists, add `--check-for-updates` (`-u`):
+
+[source,sh]
+----
+raphael version --check-for-updates
+----
+
+raphael then asks GitHub for its latest release, with one HTTPS request: the line ends with `(3.4.7 available)` when there is a newer one, and with `--verbose` the `Latest Version` entry follows `Current Version`. The check is off unless you ask for it: no other command, and no setting, ever connects to the network. When GitHub cannot be reached or does not answer in time, the command still succeeds, logs a warning, and `Latest Version` says `unknown`, with the reason.
+
 === A first image
 
 [source,bash]

@@ -100,7 +100,8 @@ type Text struct {
 	Text        string       `long:"text" description:"The text" required:"true"`
 	Font        string       `long:"font" description:"A font file, a built-in Go font (go, go-bold, go-italic, go-bold-italic, go-medium, go-mono, go-mono-bold, go-smallcaps), a family name in the font directories (\"DejaVu Sans Bold\") or, in a Drawfile, a font loaded with LOAD FONT" default:"go"`
 	FontSize    float64      `long:"font-size" description:"The size of the font, in points" default:"12"`
-	Anchor      string       `long:"anchor" description:"Which part of the text is at the point" choice:"top-left" choice:"top" choice:"top-right" choice:"left" choice:"centre" choice:"right" choice:"bottom-left" choice:"bottom" choice:"bottom-right" default:"top-left"`
+	Size        value.Size   `long:"size" description:"Put the text in a box of this size, width,height, whose top-left corner is the point: --anchor then says where in the box (not with --width)"`
+	Anchor      string       `long:"anchor" description:"Which part of the text is at the point, or in the box" choice:"top-left" choice:"top" choice:"top-right" choice:"left" choice:"centre" choice:"right" choice:"bottom-left" choice:"bottom" choice:"bottom-right" default:"top-left"`
 	Width       value.Length `long:"width" description:"Wrap the text to this width"`
 	Align       string       `long:"align" description:"The alignment of wrapped lines" choice:"left" choice:"centre" choice:"right" default:"left"`
 	LineSpacing float64      `long:"line-spacing" description:"The spacing of wrapped lines, in lines" default:"1"`
@@ -113,6 +114,26 @@ type DrawText struct {
 	Opacity float64     `long:"opacity" description:"The opacity of the text, from 0 to 1" default:"1"`
 	Turn
 }
+
+// boxed says whether the text goes in a box: --size 0,0 is no box.
+func (o *Text) boxed() bool { return o.Size != (value.Size{}) }
+
+// check refuses a box with a side of 0 or less, and a box with --width.
+func (o *Text) check() error {
+	if !o.boxed() {
+		return nil
+	}
+	if o.Size.W.V <= 0 || o.Size.H.V <= 0 {
+		return errors.New("size: the box needs a width and a height above 0")
+	}
+	if o.Width != (value.Length{}) {
+		return errors.New("size and width together: wrapping inside a box is not supported")
+	}
+	return nil
+}
+
+// Check is run on the checker's layers, before any step draws.
+func (o *DrawText) Check(*document.Document) error { return o.Shape.check() }
 
 func (o *Text) face(d *document.Document) (*text.FontSource, error) {
 	data, ok := d.Fonts[fontdir.Norm(o.Font)]
@@ -138,6 +159,9 @@ func (o *Text) face(d *document.Document) (*text.FontSource, error) {
 
 // Apply writes the text on the top layer.
 func (o *DrawText) Apply(d *document.Document) error {
+	if err := o.Shape.check(); err != nil {
+		return err
+	}
 	src, err := o.Shape.face(d)
 	if err != nil {
 		return err
@@ -173,6 +197,10 @@ func (o *DrawText) Apply(d *document.Document) error {
 func (o *Text) write(dc *gg.Context, src *text.FontSource, w, h int, brush gg.Brush, t *Turn) {
 	x, y := o.Point.Resolve(w, h)
 	a := anchors[o.Anchor]
+	if o.boxed() { // the anchor is a place in the box: its corner is the point
+		bw, bh := o.Size.Resolve(w, h)
+		x, y = x+a[0]*bw, y+a[1]*bh
+	}
 	t.apply(dc, w, h, x, y)
 	dc.SetFont(src.Face(o.FontSize))
 	dc.SetFillBrush(brush)

@@ -150,7 +150,7 @@ Every shape takes:
 | `sector` | `point` (centre), `radius`, `range`; a pie slice |
 | `ring` | `point` (centre), `radius` (`outer,inner`) |
 | `path` | `d`: SVG path data (`M L H V C S Q T A Z`, absolute and relative) |
-| `text` | `point`, `text`, `font`, `font-size`, `anchor` (`top-left` ... `bottom-right`, `centre`), `width` (wraps the text), `align` (`left`, `centre`, `right`), `line-spacing` |
+| `text` | `point`, `text`, `font`, `font-size`, `anchor` (`top-left` ... `bottom-right`, `centre`), `size` (a box: `point` is its corner and `anchor` the place in it; not with `width`), `width` (wraps the text), `align` (`left`, `centre`, `right`), `line-spacing` |
 | `image` | `path`, `point` (top-left), `size` (scaled to it; one side `0` keeps the ratio) |
 
 `font` is a path, or one of the built-in Go fonts (`go`, `go-bold`, `go-italic`, `go-mono`, ...; BSD licence, already in `golang.org/x/image`). Default `go`. Today's `circular-arc` and `elliptical-arc` become `arc`.
@@ -263,6 +263,10 @@ They act on every layer, hidden ones too. `EXTEND IMAGE` paints its `fill` into 
 The directories are scanned once, when a name first needs them: `.ttf` and `.otf` files (font collections, `.ttc`, are not read), at most 8 levels deep and 20,000 files in all, each through an `os.Root` on its directory, so that a link does not lead out of it; a file over 32 MiB or that is not a font is skipped. A font's name is its typographic family and style from its `name` table (IDs 16 and 17), else its family and subfamily (1 and 2). `raphael fonts [--font-dir DIR]... [--system-fonts]` lists the names it finds, with their files.
 
 The system's fonts are off by default: with them, the same Drawfile draws differently on two machines, and someone else's Drawfile could choose among the fonts installed on yours (T-6).
+
+### 4.13 `REQUIRE <range>`
+
+Specified in `raphael-require-and-update-check.md` (B-13): the Drawfile needs a raphael inside the range (`>=3.3.0 <4.0.0`, `^3.3`, `~3.3.1`), read before any other instruction; an unmet or unreadable one stops the run, with its line, ahead of any other error. Development builds (0.0.0) skip it, or take `RAPHAEL_ASSUME_VERSION`.
 
 ### 4.12 `SET default (...)`
 

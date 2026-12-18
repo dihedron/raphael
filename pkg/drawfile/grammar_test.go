@@ -25,7 +25,7 @@ func TestGrammar(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lines := []string{"ARG", "INCLUDE", "WRITE", "SET default", "LOAD font", "FLATTEN"}
+	lines := []string{"ARG", "INCLUDE", "WRITE", "SET default", "LOAD font", "FLATTEN", "REQUIRE"}
 	for k := range registry {
 		lines = append(lines, k)
 	}
