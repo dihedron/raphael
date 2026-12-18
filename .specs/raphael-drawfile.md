@@ -264,6 +264,10 @@ The directories are scanned once, when a name first needs them: `.ttf` and `.otf
 
 The system's fonts are off by default: with them, the same Drawfile draws differently on two machines, and someone else's Drawfile could choose among the fonts installed on yours (T-6).
 
+### 4.13 `REQUIRE <range>`
+
+Specified in `raphael-require-and-update-check.md` (B-13): the Drawfile needs a raphael inside the range (`>=3.3.0 <4.0.0`, `^3.3`, `~3.3.1`), read before any other instruction; an unmet or unreadable one stops the run, with its line, ahead of any other error. Development builds (0.0.0) skip it, or take `RAPHAEL_ASSUME_VERSION`.
+
 ### 4.12 `SET default (...)`
 
 `SET default (name: value; ...)` gives defaults to the parameters of the `DRAW`, `MASK` and `CROP` lines that follow it: `SET default (font: Economica Bold; font-size: 24; fill: #1B2A41; stroke-width: 2)`.

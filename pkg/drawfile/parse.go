@@ -203,6 +203,7 @@ func Parse(r io.Reader) ([]Instruction, error) {
 	}
 	l := &lexer{s: string(data), line: 1}
 	var out []Instruction
+	required := false // an instruction other than REQUIRE has been read
 	for {
 		l.blanks(true)
 		if l.eof() {
@@ -251,6 +252,15 @@ func Parse(r io.Reader) ([]Instruction, error) {
 			in.Words = append(in.Words, w)
 			in.Quoted = append(in.Quoted, quoted)
 		}
+		if in.Keyword == "REQUIRE" {
+			// checked now, before the rest is read: an unmet requirement is the
+			// likely cause of whatever is wrong later, and the one to act on
+			if err := require(in, !required); err != nil {
+				return nil, err
+			}
+			continue
+		}
+		required = true
 		out = append(out, in)
 	}
 }

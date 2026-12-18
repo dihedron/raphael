@@ -152,6 +152,21 @@ WRITE TO card.png
 * It may come before the first layer, and an included file can hold it: the defaults hold after the `INCLUDE`.
 * It does not reach `APPLY`, `LOAD FONT`, the layer instructions or the image transforms.
 
+=== Requiring a version
+
+`REQUIRE <range>` makes a Drawfile refuse to run on a raphael that cannot run it, instead of failing half-way or drawing something else. It goes at the top of the file, after the comments:
+
+[source,text]
+----
+REQUIRE >=3.3.0 <4.0.0
+----
+
+A range is comparators separated by blanks, which must all hold: `>=`, `>`, `<=`, `<`, `=` (or none) and a version. `^3.3` stands for `>=3.3.0 <4.0.0` and `~3.3.1` for `>=3.3.1 <3.4.0`; `MAJOR.MINOR` and `MAJOR` are completed with zeros. A range with spaces can be quoted. There are no pre-release versions, no `||` and no wildcards. Several `REQUIRE`s must all hold; one after any other instruction is an error, and so is a range that cannot be read or that no version satisfies.
+
+When the running raphael is outside the range, nothing is drawn, and the error is the first one reported, ahead of any unknown instruction or parameter the file uses: `card.dro:1: REQUIRE >=3.5.0: this is raphael 3.4.0`. An included file may have its own `REQUIRE`s. `raphael run --check` checks them too.
+
+A build from a source checkout has version `0.0.0` and skips the check, so that you can develop; `RAPHAEL_ASSUME_VERSION=3.5.0` makes it behave as that version (a release build ignores the variable), to try a Drawfile against a version that does not exist yet.
+
 === Including other Drawfiles
 
 `INCLUDE <file>` puts the instructions of another Drawfile where it stands, as if they were written there. They share the arguments, the layers and the checks with the file that includes them, so one file can hold the `ARG`s of a series of images, another a frame drawn on each of them:
