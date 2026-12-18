@@ -11,20 +11,19 @@ Raphael draws shapes, text and images onto a picture, transforms it, and compose
 
 ## Status
 
-Version **3.1.0**.
+Version **3.2.0**.
 
-New in 3.1.0:
+New in 3.2.0:
 
-- **Half-transparent colours are kept:** a step no longer rounds the pixels it does not draw on (they lost about 2/255 at each step), and a colour filling a whole canvas or layer is set exactly (B-9).
-- **Anti-aliased edges:** shapes and strokes have smooth edges; until 3.0.0 they were drawn without anti-aliasing.
-- **Shell completion** for bash, zsh, fish and PowerShell: `raphael completion <shell>` prints the script; the Linux packages install bash's, zsh's and fish's, and the archives hold all four in `completions/`.
+- **Blurs are 15 to 30 times faster:** `blur`, `shadow`, `unsharp` and the `feather` of masks use raphael's own Gaussian, with a SIMD loop (AVX2 on x86-64, NEON on ARM64) in the release builds; a 250-pixel blur of 4 megapixels takes 0.09 s instead of 2.7 s, in less memory (B-11).
+- **Larger blurs:** the radius of `blur`, `shadow` and `feather` goes up to 1000 (it was 250); one blur of radius 750 replaces three of 250. `unsharp` stays at 250.
 
-Before upgrading: the command line and the Drawfiles of 3.0.0 work as before, but images change at the edges of shapes and strokes (anti-aliased) and where half-transparent pixels were drawn over. Go API: `document.Document.DrawOn` and `value.Colour.NRGBA` are new; `Draw` now draws on a blank context and composites it over the layer.
+Before upgrading: Drawfiles of 3.1.0 work as before; blurred pixels may change by up to 3/255 (the new blur rounds where bild truncated, so blurs no longer darken by half a level). Go API: the new package `pkg/blur` (`Gaussian`, `GaussianGray`, `Unsharp`). Building from source: `GOEXPERIMENT=simd go build` builds as the releases do; without it the blurs use a plain loop.
 
 Known limits (items of `.specs/raphael-backlog.md`):
 
 - Blurs and feathers fade slightly (by about 2/255) near the edge of the canvas (B-8).
-- The radius of `unsharp` allows five times the cost of the largest blur (B-7).
+- `unsharp` blurs at five times its radius, so its limit is 250 (B-7).
 - WebP is written lossless only.
 
 See 3.0.0's release notes for the move from 2.x, and 2.0.0's for the move from 1.x.
